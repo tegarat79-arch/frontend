@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "local-execution-bridge"
+version = "0.1.0"
+description = "Secure local execution plane for a GitHub-based development workflow"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = ["keyring>=24,<26"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pyinstaller>=6"]
+
+[project.scripts]
+local-bridge = "bridge.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["bridge*"]
+exclude = ["tests*"]

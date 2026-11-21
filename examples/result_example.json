@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "task_id": "example-diagnostic-001",
+  "project_id": "local-game",
+  "operation": "diagnostic.ping",
+  "status": "completed",
+  "nonce": "roundtrip-abc-123",
+  "checks": [
+    {
+      "name": "project_directory",
+      "ok": true,
+      "detail": "/path/to/project",
+      "required": true
+    }
+  ],
+  "logs": [
+    "Safe diagnostic started. No repository code was executed.",
+    "Safe diagnostic finished. No files were modified."
+  ],
+  "error": "",
+  "started_at": "2026-01-01T00:00:01Z",
+  "finished_at": "2026-01-01T00:00:02Z",
+  "author": "authorized-user",
+  "meta": {
+    "bridge_version": "0.1.0"
+  }
+}
