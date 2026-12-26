@@ -115,6 +115,7 @@ export function makeFact(input: {
   salience?: number
   links?: string[]
   pinned?: boolean
+  offscreen?: boolean
 }): Fact {
   return {
     id: input.id ?? '',
@@ -125,5 +126,6 @@ export function makeFact(input: {
     links: input.links ?? [],
     turn: 0,
     ...(input.pinned ? { pinned: true } : {}),
+    ...(input.offscreen ? { offscreen: true } : {}),
   }
 }

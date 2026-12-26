@@ -349,32 +349,66 @@ interface OfflineOptions {
  * one thing they already know, and it thinks from there — nothing about the
  * street it has not seen.
  */
-function mindVoice(state: GameState): Line {
-  const origin = state.origin
+function mindVoice(state: GameState, lastText = ''): Line {
   const trim = (text: string) => text.trim().replace(/[.،؛!؟]+$/u, '')
+  const origin = state.origin
   const self = trim(
     origin?.past[state.lang] ??
       (state.lang === 'fa' ? 'هنوز چیزی از خودت نگفته‌ای' : 'you have not said who you are'),
   )
   const temperament = trim(origin?.temperament[state.lang] ?? '')
   const known = [...state.facts]
-    .filter((fact) => fact.status !== 'resolved')
-    .sort((a, b) => Number(b.pinned ?? false) - Number(a.pinned ?? false) || b.salience - a.salience)[0]
-  const fact = known?.text[state.lang] ?? (state.lang === 'fa' ? 'این‌که هنوز چیزی نمی‌دانی' : 'the fact that you know nothing yet')
+    .filter((fact) => fact.status !== 'resolved' && !fact.offscreen)
+    .sort((a, b) => Number(b.pinned ?? false) - Number(a.pinned ?? false) || b.salience - a.salience)
+  const fact = known[0]?.text[state.lang] ?? (state.lang === 'fa' ? 'هنوز چیزی نمی‌دانی' : 'you know nothing yet')
+  const second = known[1]?.text[state.lang]
   const trade = state.player.skills.find((skill) => skill.level >= 2)?.name[state.lang]
+  const body =
+    state.player.vitals.thirst > 70
+      ? state.lang === 'fa'
+        ? 'زبانت به سقف دهانت چسبیده'
+        : 'your tongue is stuck to the roof of your mouth'
+      : state.player.vitals.stamina < 35
+        ? state.lang === 'fa'
+          ? 'پاهایت سنگین‌اند و نفس کم داری'
+          : 'your legs are heavy and you are short of breath'
+        : state.lang === 'fa'
+          ? 'بدنت هنوز جواب می‌دهد'
+          : 'your body still answers'
 
-  const fa = [
-    `تو همان کسی هستی که ${self}. پس چرا دستت وقتی این را می‌گویی می‌لرزد؟\n\nیک چیز را می‌دانی: ${fact}\n\nو یک چیز را نه — و همان یک چیز است که تا صبح بیدارت نگه می‌دارد.`,
-    `«${temperament}» — این را خودت دربارهٔ خودت گفته‌ای. حالا همین آدم باید تصمیم بگیرد.\n\nمی‌دانی: ${fact}\n\nاگر راست باشد، پس کدام حرف قبلی‌ات دیگر راست نیست؟`,
-    `${trade ? `دستت کارِ ${trade} را بلد است؛ سرت هنوز نه.` : 'سرت هنوز عادت ندارد که آرام بگیرد.'}\n\nبرمی‌گردی به تنها چیزی که مطمئنی: ${fact}\n\nهمین کافی است که بلند شوی، یا کافی نیست که بمانی. کدام؟`,
+  const shapes: Line[] = [
+    {
+      fa: `تو همان کسی هستی که ${self}. پس چرا دستت وقتی این را می‌گویی می‌لرزد؟\n\nیک چیز را می‌دانی: ${fact}\n\nو یک چیز را نه — و همان یک چیز است که تا صبح بیدارت نگه می‌دارد.`,
+      en: `You are the one who ${self}. So why does your hand shake when you say it?\n\nOne thing you know: ${fact}\n\nAnd one thing you do not — and that is the thing keeping you awake.`,
+    },
+    {
+      fa: `«${temperament || (state.lang === 'fa' ? 'همان‌قدر که خودت گفتی' : 'as much as you said')}» — این را خودت دربارهٔ خودت گفته‌ای. حالا همین آدم باید تصمیم بگیرد.\n\nمی‌دانی: ${fact}\n\nاگر راست باشد، کدام حرف قبلی‌ات دیگر راست نیست؟`,
+      en: `“${temperament || 'as much as you said'}” — your own words about yourself. Now that person has to decide.\n\nYou know this: ${fact}\n\nIf it is true, which earlier sentence of yours is not?`,
+    },
+    {
+      fa: `${trade ? `دستت کارِ ${trade} را بلد است؛ سرت هنوز نه.` : 'سرت هنوز عادت ندارد آرام بگیرد.'}\n\nبرمی‌گردی به تنها چیزی که مطمئنی: ${fact}\n\nهمین کافی است که بلند شوی، یا کافی نیست که بمانی. کدام؟`,
+      en: `${trade ? `Your hand knows ${trade}. Your head does not yet.` : 'Your head has not learned to stay quiet yet.'}\n\nYou go back to the one thing you are sure of: ${fact}\n\nIt is enough to get up, or not enough to stay. Which?`,
+    },
+    {
+      fa: `${body.charAt(0).toUpperCase()}${body.slice(1)}. ${second ? `و آن چیز دوم که کنار گذاشته‌ای: ${second}` : 'و هیچ چیز دومی نداری که به آن تکیه کنی.'}\n\nکدام را اول می‌گذاری: بدنت را، یا آن چیزی که از آن فرار می‌کنی؟`,
+      en: `${body.charAt(0).toUpperCase()}${body.slice(1)}. ${second ? `And the second thing you have set aside: ${second}` : 'And you have no second thing to lean on.'}\n\nWhich do you deal with first: your body, or the thing you are avoiding?`,
+    },
+    {
+      fa: `این را در سرت می‌چرخی: اگر آن شب جای دیگری بودی، حالا این‌جا نبودی.\n\n${fact}\n\nیک نفر این را می‌داند و او حرف نمی‌زند. اسمش را که می‌آوری، چه حسی داری؟`,
+      en: `You turn this over: if you had been somewhere else that night, you would not be here now.\n\n${fact}\n\nOne person knows this and is not talking. When you bring their name to mind, what do you feel?`,
+    },
+    {
+      fa: `${temperament ? `تو کسی هستی که ${temperament} — و همین باعث شد دیشب سکوت کنی.` : 'دیشب سکوت کردی و هنوز دلیلش را نگفته‌ای.'}\n\nآن‌چه را که واقعاً می‌دانی: ${fact}\n\nاگر امشب هم سکوت کنی، فردا چه چیزی عوض می‌شود؟`,
+      en: `${temperament ? `You are someone who is ${temperament} — and that is why you stayed quiet last night.` : 'You stayed quiet last night and have not said why.'}\n\nWhat you actually know: ${fact}\n\nIf you stay quiet tonight as well, what changes tomorrow?`,
+    },
   ]
-  const en = [
-    `You are the one who ${self}. So why does your hand shake when you say it?\n\nOne thing you know: ${fact}\n\nAnd one thing you do not — and that is the thing keeping you awake.`,
-    `“${temperament}” — your own words about yourself. Now that person has to decide.\n\nYou know this: ${fact}\n\nIf it is true, which earlier sentence of yours is not?`,
-    `${trade ? `Your hand knows ${trade}. Your head does not yet.` : 'Your head has not learned to stay quiet yet.'}\n\nYou go back to the one thing you are sure of: ${fact}\n\nIt is enough to get up, or not enough to stay. Which?`,
-  ]
-  const index = state.turn % fa.length
-  return { fa: fa[index]!, en: en[index]! }
+
+  // Deterministic, but never the line the player just read.
+  for (let offset = 0; offset < shapes.length; offset += 1) {
+    const shape = shapes[(state.turn + offset) % shapes.length]!
+    if (shape[state.lang] !== lastText) return shape
+  }
+  return shapes[0]!
 }
 
 export function offlineTurn({
@@ -386,6 +420,7 @@ export function offlineTurn({
   inspection,
 }: OfflineOptions): NarratorReply {
   const seed = fnv1a(`${state.seed}:${state.turn}:${input}`)
+  const lastText = state.log.filter((entry) => entry.role === 'narrator').at(-1)?.text[state.lang] ?? ''
 
   // Handling gear is a scene of its own: the answer comes from the engine, so
   // the fallback narrates the discovery rather than a status readout.
@@ -404,10 +439,23 @@ export function offlineTurn({
           : inspection.wasHidden
             ? 'Save that one shot for when the distance is under twenty paces.'
             : 'You have to decide: spend the time to fix it, or go on with it as it is.'
+    const ORDER: Record<string, number> = { sound: 0, worn: 1, failing: 2, broken: 3 }
+    const worsened =
+      inspection.previousBand !== undefined &&
+      (ORDER[inspection.band] ?? 0) > (ORDER[inspection.previousBand ?? 'sound'] ?? 0)
+    const again = inspection.repeat
+      ? state.lang === 'fa'
+        ? `\n\nاز ساعت ${inspection.lastSeen?.time ?? 'قبل'} تا حالا چیزی عوض نشده؛ همان است که دیدی، و دانستنِ دوباره درست‌ترش نمی‌کند.`
+        : `\n\nNothing has changed since ${inspection.lastSeen?.time ?? 'last time'}; it is what you saw, and knowing it again does not make it better.`
+      : worsened
+        ? state.lang === 'fa'
+          ? `\n\nاین همان چیزی نیست که ${inspection.lastSeen?.time ?? 'قبل'} دیدی؛ از آن موقع بدتر شده و تو در این فاصله با آن کار کردی.`
+          : `\n\nThis is not what you saw at ${inspection.lastSeen?.time ?? 'last time'}; it has got worse since, and you were using it in between.`
+        : ''
     return {
       narration:
         state.lang === 'fa'
-          ? `${name} را برمی‌داری؛ فلز سرد است و بوی روغن کهنه می‌دهد. ${finding}\n\n${cost}`
+          ? `${name} را برمی‌داری؛ فلز سرد است و بوی روغن کهنه می‌دهد. ${finding}${again}\n\n${cost}`
           : `You pick up the ${name}; the metal is cold and smells of old oil. ${finding}\n\n${cost}`,
       delta: {
         scene: { time: advanceClock(state.scene.time, 6) },
@@ -433,14 +481,13 @@ export function offlineTurn({
       ...(anchor ? { links: [anchor] } : {}),
     })
     return {
-      narration: mindVoice(state)[state.lang],
+      narration: mindVoice(state, lastText)[state.lang],
       delta: { vitals: { mind: -1 }, facts: [insight] },
     }
   }
   // The attempt decides what is being narrated. Falling back to `observe` for
   // every typed action was the bug that made free text read like a card.
   const kind = card?.kind ?? attempt?.kind ?? 'observe'
-  const lastText = state.log.filter((entry) => entry.role === 'narrator').at(-1)?.text.fa ?? ''
   // Rotate with the turn so two consecutive turns never repeat a fixture, and
   // keep the seed so a session still replays identically.
   const line = pickFresh(LINES[kind] ?? LINES.observe, seed + state.turn, lastText)
@@ -673,11 +720,26 @@ export function offlineTurn({
   }
 
   if (waiting) {
+    const WAIT_LINES: ReadonlyArray<Line> = [
+      {
+        fa: 'کاری نمی‌کنی و همین سخت‌ترین کار است. جایی می‌نشینی که دیوار پشتت باشد و منتظر می‌مانی؛ بدنت آرام می‌گیرد و سرت شروع می‌کند به شمردن چیزهایی که نمی‌خواهی بشماری.',
+        en: 'You do nothing, and that is the hardest thing available. You sit where the wall covers your back and wait; your body settles and your head starts counting things you would rather not count.',
+      },
+      {
+        fa: 'پشت دیوار می‌نشینی و به ساعت نگاه نمی‌کنی. صدای شهر عوض می‌شود: اول باد، بعد یک موتور که دور می‌شود، بعد هیچ‌چیز. انتظار، خودش یک کار است و بدنت بابتش صورت‌حساب می‌فرستد.',
+        en: 'You sit behind the wall and stop checking the time. The city changes its sound: wind first, then an engine going away, then nothing. Waiting is work, and your body sends the bill.',
+      },
+      {
+        fa: 'تکان نمی‌خوری. خاکستری که روی شانه‌ات نشسته، همان‌جا می‌ماند؛ اگر کسی از این‌جا بگذرد، جای نشستنت را می‌بیند و می‌داند کسی عجله نداشته.',
+        en: 'You do not move. The ash on your shoulder stays where it is; if anyone passes, they will see where you sat and know that someone here was in no hurry.',
+      },
+    ]
+    const waitLine = pickFresh(WAIT_LINES, state.turn + seed, lastText)
     return {
       narration:
         state.lang === 'fa'
-          ? `کاری نمی‌کنی و همین سخت‌ترین کار است. جایی می‌نشینی که دیوار پشتت باشد و منتظر می‌مانی؛ بدنت آرام می‌گیرد و سرت شروع می‌کند به شمردن چیزهایی که نمی‌خواهی بشماری.\n\n${beatLine.fa}`
-          : `You do nothing, and that is the hardest thing available. You sit where the wall covers your back and wait; your body settles and your head starts counting things you would rather not count.\n\n${beatLine.en}`,
+          ? `${waitLine.fa}\n\n${beatLine.fa}`
+          : `${waitLine.en}\n\n${beatLine.en}`,
       delta: {
         vitals: { stamina: 4, mind: -1, hunger: 1 },
         scene: { time: advanceClock(state.scene.time, 20) },

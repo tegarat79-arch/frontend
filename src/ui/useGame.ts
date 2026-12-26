@@ -14,7 +14,12 @@ import {
   writeSave,
   type ProviderSettings,
 } from '../core/persistence.ts'
-import { createDirectTransport, createProxyTransport, probeNarrator } from '../core/transport.ts'
+import {
+  createDirectTransport,
+  createProxyTransport,
+  lookupViaProxy,
+  probeNarrator,
+} from '../core/transport.ts'
 import { applyOrigin } from '../core/origin.ts'
 import { runTurn } from '../core/turn.ts'
 import type { ActionCard, Channel, GameState, Lang, Mission, Origin } from '../core/types.ts'
@@ -73,18 +78,33 @@ export function useGame(): GameApi {
   const [channel, setChannel] = useState<Channel>('scene')
   const lastAttempt = useRef<{ input: string; card?: ActionCard } | undefined>(undefined)
 
+  // The badge and the behaviour share one answer. When the gateway is down the
+  // engine narrates offline immediately instead of holding the player for the
+  // length of a request that is going to fail; the probe retries, so a gateway
+  // that comes back is picked up without a reload.
   useEffect(() => {
     let cancelled = false
-    void probeNarrator()
-      .then((result) => {
-        if (cancelled) return
-        setHealth(result as Health)
-      })
-      .catch(() => setHealth({ mode: 'offline' }))
+    const probe = () => {
+      void probeNarrator()
+        .then((result) => {
+          if (cancelled) return
+          setHealth((previous) =>
+            previous.mode === 'model' && result.mode === 'offline' && !result.detail
+              ? previous
+              : (result as Health),
+          )
+        })
+        .catch(() => {
+          if (!cancelled) setHealth({ mode: 'offline' })
+        })
+    }
+    probe()
+    const timer = setInterval(probe, 45_000)
     return () => {
       cancelled = true
+      clearInterval(timer)
     }
-  }, [])
+  }, [settings.mode, settings.baseUrl, settings.model])
 
   useEffect(() => {
     writeSave({ ...state, lang })
@@ -103,17 +123,29 @@ export function useGame(): GameApi {
       setError(undefined)
       lastAttempt.current = { input: trimmed, ...(card ? { card } : {}) }
       try {
-        const outcome = await runTurn(state, trimmed, card, { transport, channel })
+        // The research desk answers beside the scene: a lookup lands on the
+        // state for the next turn, never inside this one.
+        // No transport when the probe says there is nothing to talk to: the
+        // offline narrator answers at once and the badge stays honest.
+        const online = settings.mode === 'direct' || health.mode === 'model'
+        const outcome = await runTurn(state, trimmed, card, {
+          ...(online ? { transport } : {}),
+          channel,
+          research: lookupViaProxy,
+        })
         setState(outcome.state)
         setLastSource(outcome.result.source)
         setLastFallback(outcome.result.fallbackReason)
+        // A transport that failed mid-session is a fact about the gateway, not a
+        // secret: the badge goes offline and the next probe may bring it back.
+        if (outcome.result.fallbackReason) setHealth({ mode: 'offline', detail: outcome.result.fallbackReason })
       } catch (failure) {
         setError(failure instanceof Error ? failure.message : 'turn failed')
       } finally {
         setBusy(false)
       }
     },
-    [busy, state, transport, channel],
+    [busy, state, transport, channel, health.mode, settings.mode],
   )
 
   const retry = useCallback(async () => {

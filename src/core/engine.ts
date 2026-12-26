@@ -8,6 +8,7 @@ import { resolveLoc } from './loc.ts'
 import { recordDecisions } from './decisions.ts'
 import { expireThreads, mergeThread } from './missions.ts'
 import { rememberFacts, resolveFactList } from './memory.ts'
+import { samePerson } from './names.ts'
 import type {
   ActionCard,
   CharacterPatch,
@@ -118,6 +119,11 @@ function addCharacter(
   incoming: GameState['characters'][number],
 ): GameState['characters'] {
   if (characters.some((character) => character.id === incoming.id)) return characters
+  // One person, one name. A narrator improvising a second «کریم» would make the
+  // directory lie, so the duplicate is refused here rather than deduplicated in
+  // the UI after the fact. Unnamed strangers are exempt: they are placeholders.
+  const named = incoming.nameKnown !== false
+  if (named && characters.some((character) => samePerson(character, incoming))) return characters
   return [...characters, incoming]
 }
 

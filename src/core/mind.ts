@@ -20,7 +20,7 @@ import type { GameState, Lang } from './types.ts'
 /** The facts a person actually carries around: ranked, pinned first. */
 function heldFacts(state: GameState, lang: Lang, limit = 7): string[] {
   return [...state.facts]
-    .filter((fact) => fact.status !== 'resolved')
+    .filter((fact) => fact.status !== 'resolved' && !fact.offscreen)
     .sort((a, b) => Number(b.pinned ?? false) - Number(a.pinned ?? false) || b.salience - a.salience)
     .slice(0, limit)
     .map((fact) => `· ${resolveLoc(fact.text, lang)}`)

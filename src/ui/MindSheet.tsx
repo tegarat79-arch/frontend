@@ -1,5 +1,6 @@
 import { visibleCast } from '../core/agents.ts'
 import { relationshipLine } from '../core/decisions.ts'
+import { dossierLines } from '../core/dossier.ts'
 import { num, t } from '../core/i18n.ts'
 import type { Dict } from '../core/i18n.ts'
 import { resolveLoc } from '../core/loc.ts'
@@ -60,6 +61,7 @@ export function MindSheet({
 }) {
   const facts = openFacts(state)
   const cast = visibleCast(state)
+  const desk = dossierLines(state.dossier)
   const rhythm = analyseRhythm(state)
 
   return (
@@ -140,6 +142,21 @@ export function MindSheet({
           </ul>
         ) : (
           <p className="empty">{t(lang, 'insightsEmpty')}</p>
+        )}
+      </section>
+
+      <section className="mind__section" data-empty={desk.length ? undefined : 'true'}>
+        <h3>{t(lang, 'researchDesk')}</h3>
+        {desk.length ? (
+          <ul className="facts facts--desk">
+            {desk.map((line) => (
+              <li key={line} className="fact" data-kind="insight">
+                <p className="fact__text">{line}</p>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="empty">{t(lang, 'researchDeskEmpty')}</p>
         )}
       </section>
 

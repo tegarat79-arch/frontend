@@ -377,6 +377,10 @@ export function coerceDelta(value: unknown): GameDelta | undefined {
   const cards = asCards(value.cards)
   if (cards) delta.cards = cards
 
+  // The narrator's research desk: one short question, answered next turn.
+  const lookup = asString(value.lookup)
+  if (lookup && lookup.trim()) delta.lookup = lookup.trim().slice(0, 160)
+
   return Object.keys(delta).length ? delta : undefined
 }
 

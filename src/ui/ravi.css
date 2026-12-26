@@ -2108,6 +2108,15 @@ button:disabled {
   color: var(--dsh-label-quaternary);
 }
 
+.origin__blank {
+  margin: 0.15rem 0 0;
+  padding-block-start: 0.7rem;
+  border-block-start: 1px solid var(--dsh-border-l1);
+  font-size: 0.68rem;
+  line-height: 1.6;
+  color: var(--dsh-label-quaternary);
+}
+
 .origin__error {
   margin: 0.8rem 0 0;
   font-size: 0.74rem;

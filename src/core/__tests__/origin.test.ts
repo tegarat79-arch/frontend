@@ -10,7 +10,14 @@
 import { describe, expect, it } from 'vitest'
 import { seedState } from '../content.ts'
 import { improvBrief, improvSection, unknownReferences } from '../improv.ts'
-import { applyOrigin, emptyOriginInput, isValidOrigin, makeOrigin, originDigest } from '../origin.ts'
+import {
+  applyOrigin,
+  emptyOriginInput,
+  isValidOrigin,
+  makeOrigin,
+  originDigest,
+  unfilledFields,
+} from '../origin.ts'
 import { buildSystemPrompt } from '../prompt.ts'
 import { exportSave, importSave } from '../persistence.ts'
 import type { GameState } from '../types.ts'
@@ -46,6 +53,33 @@ describe('the origin form', () => {
     const first = next.log.find((entry) => entry.role === 'narrator')!
     expect(first.text.fa).toContain('سارا')
     expect(first.text.fa).toContain('لاغر')
+  })
+
+  it('carries a free starting point into the prompt, and lets a place be recorded from it', () => {
+    const withStart = applyOrigin(
+      state(),
+      makeOrigin({
+        ...filled,
+        start: 'سه شب است در زیرزمین متروک ایستگاه شرقی پنهان شده‌ام.',
+        want: 'قوطی آب',
+        fear: 'صدای موتور',
+        keepsake: 'فندک برادرم',
+      }),
+    )
+    const system = buildSystemPrompt(withStart, 'scene')
+    expect(system).toContain('WHERE THEY BEGIN')
+    expect(system).toContain('ایستگاه شرقی')
+    expect(system).toContain('remember_place')
+    expect(system).not.toContain('UNANSWERED')
+  })
+
+  it('hands the blanks to the narrator instead of refusing them', () => {
+    const sparse = { name: 'سارا', temperament: 'آرام', looks: '', past: 'مهندس بودم', context: '', start: '' }
+    expect(unfilledFields(sparse)).toEqual(['looks', 'context', 'want', 'fear', 'keepsake'])
+    const system = buildSystemPrompt(applyOrigin(state(), makeOrigin(sparse)), 'scene')
+    expect(system).toContain('UNANSWERED (the player left these to you)')
+    expect(system).toContain('looks, context, want, fear, keepsake')
+    expect(system).toContain('cannot be re-invented later')
   })
 
   it('lets a skipped form keep the default body', () => {

@@ -12,6 +12,7 @@
  */
 
 import { tickAgendas } from './agents.ts'
+import { addNote } from './dossier.ts'
 import { composeCards } from './cards.ts'
 import {
   inspectItem,
@@ -39,11 +40,26 @@ import { parseReply } from './parse.ts'
 import { assessAttempt, attemptLine } from './resolve.ts'
 import type { Attempt } from './resolve.ts'
 import { buildPromptBundle } from './prompt.ts'
-import type { ActionCard, Channel, GameDelta, GameState, Scene, TurnResult } from './types.ts'
+import type {
+  ActionCard,
+  Channel,
+  GameDelta,
+  GameState,
+  ResearchNote,
+  Scene,
+  TurnResult,
+} from './types.ts'
 import type { NarratorTransport } from './transport.ts'
+
+export type Researcher = (query: string) => Promise<ResearchNote | undefined>
 
 export interface RunTurnOptions {
   transport?: NarratorTransport
+  /**
+   * The narrator's research desk. Never awaited before the prose: a lookup
+   * requested this turn lands on the state for the *next* one.
+   */
+  research?: Researcher
   /** Disable the offline narrator to surface errors in tests and diagnostics. */
   allowOffline?: boolean
   now?: () => number
@@ -182,6 +198,20 @@ export async function runTurn(
   // compiled from the state the turn actually produced — the world decides what
   // is possible, not a deck.
   let next = applyDelta(staged, delta)
+
+  // The desk runs beside the story, not inside it: the note is on the state
+  // before the next prompt is built, and the current scene was written without it.
+  const lookup = typeof delta?.lookup === 'string' ? delta.lookup.trim().slice(0, 160) : ''
+  if (lookup && options.research) {
+    try {
+      const note = await options.research(lookup)
+      const dossier = addNote(next.dossier, note)
+      if (dossier) next = { ...next, dossier }
+    } catch {
+      // A desk that cannot answer is not an error the story has to report.
+    }
+  }
+
   const modelCards = delta?.cards?.length ? sanitiseCards(delta.cards) : undefined
   next = { ...next, cards: modelCards ?? next.cards }
 
@@ -226,6 +256,7 @@ export async function runTurn(
             fa: `بیرون از صحنه — ${pulse.beat.text.fa}`,
             en: `Offscreen — ${pulse.beat.text.en}`,
           },
+          tags: ['offscreen'],
         },
         seed + 30,
       )
@@ -241,6 +272,7 @@ export async function runTurn(
           role: 'system',
           channel: 'scene',
           text: { fa: development, en: development },
+          tags: ['offscreen'],
         },
         seed + 10 + index,
       )

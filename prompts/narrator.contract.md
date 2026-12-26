@@ -43,6 +43,7 @@ Reply with **one** JSON object and nothing else, inside a ```json fence:
         "urgency": 1
       }
     ],
+    "lookup": "how a Z3 safety catch works, in one phrase",
     "decisions": [
       {
         "characterId": "mira",
@@ -127,5 +128,14 @@ are called: the player's declared intent, the band (`sure`, `likely`, `risky`,
   may only report what they do.
 - `edges` records a connection the narration just established, so later turns can
   find it again.
+- `lookup` is the research desk. When a scene turns on a fact about the real
+  world that you are not sure of — a mechanism, a material, a drug's onset, a
+  place's weather, the correct word for a part — put the question in it, in one
+  short line. The engine fetches a readable answer and hands it back as a
+  `RESEARCH DESK` section on your **next** call. Answer the current scene without
+  it: never stall the prose waiting for a lookup, never announce that you are
+  checking, and never use it to decide what happens. It is reference for detail,
+  not an oracle for plot, and a character may only use a detail the scene gave
+  them.
 - If you have nothing to add, return `"delta": {}`. A prose-only turn is legal
   and the interface will keep the previous cards.

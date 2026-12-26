@@ -372,6 +372,7 @@ export function seedState(lang: 'fa' | 'en', seed = Date.now() % 100000): GameSt
     edges,
     cards: [],
     decisions: [],
+    dossier: [],
     world: {
       attention: 0,
       ripples: [],

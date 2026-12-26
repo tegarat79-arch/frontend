@@ -9,12 +9,16 @@
  *    for users who want to bring their own gateway and know about CORS.
  */
 
+import type { ResearchNote } from './types.ts'
+
 export interface NarrateRequest {
   system: string
   messages: Array<{ role: 'user' | 'assistant'; content: string }>
   lang: 'fa' | 'en'
   temperature?: number
   maxTokens?: number
+  /** Ceiling on one completion, so a stalled provider cannot freeze the game. */
+  timeoutMs?: number
 }
 
 export interface NarrateResponse {
@@ -31,6 +35,8 @@ export interface ProviderConfig {
   apiKey?: string
   temperature?: number
   maxTokens?: number
+  /** Ceiling on one completion, so a stalled provider cannot freeze the game. */
+  timeoutMs?: number
 }
 
 import { ANONYMOUS_TOKEN, DEFAULT_MODEL, KILO_BASE_URL, chatEndpoint } from './freeModels.ts'
@@ -47,13 +53,29 @@ export class TransportError extends Error {
 export { KILO_BASE_URL }
 export const KILO_DEFAULT_MODEL = DEFAULT_MODEL
 
-export function createProxyTransport(endpoint = '/api/narrate'): NarratorTransport {
+export function createProxyTransport(
+  endpoint = '/api/narrate',
+  /** A hung gateway must not hang the game: past this, the offline narrator takes over. */
+  timeoutMs = 40_000,
+): NarratorTransport {
   return async (request) => {
-    const response = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(request),
-    })
+    let response: Response
+    try {
+      response = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(request),
+        signal: AbortSignal.timeout(timeoutMs),
+      })
+    } catch (error) {
+      throw new TransportError(
+        error instanceof Error && error.name === 'TimeoutError'
+          ? `narrator did not answer in ${Math.round(timeoutMs / 1000)}s`
+          : error instanceof Error
+            ? error.message
+            : 'narrator unreachable',
+      )
+    }
     const payload = (await response.json().catch(() => ({}))) as {
       raw?: string
       error?: string
@@ -87,6 +109,7 @@ export function createDirectTransport(config: ProviderConfig): NarratorTransport
         max_tokens: config.maxTokens ?? 900,
         messages: [{ role: 'system', content: request.system }, ...request.messages],
       }),
+      signal: AbortSignal.timeout(config.timeoutMs ?? 40_000),
     })
 
     if (!response.ok) {
@@ -104,6 +127,34 @@ export function createDirectTransport(config: ProviderConfig): NarratorTransport
     const raw = payload.choices?.[0]?.message?.content
     if (!raw) throw new TransportError('provider returned no content')
     return { raw, source: 'model', ...(payload.model ? { model: payload.model } : {}) }
+  }
+}
+
+/**
+ * The narrator's research desk, over the same origin as the narrator.
+ *
+ * It returns `undefined` for every failure — no network, no route, no answer —
+ * because a missing lookup is not a missing turn: the scene was already written
+ * without it.
+ */
+export async function lookupViaProxy(query: string, endpoint = '/api/research'): Promise<ResearchNote | undefined> {
+  try {
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ query }),
+    })
+    if (!response.ok) return undefined
+    const payload = (await response.json()) as Partial<ResearchNote> & { found?: boolean }
+    if (!payload.found || typeof payload.answer !== 'string' || !payload.answer.trim()) return undefined
+    return {
+      query: typeof payload.query === 'string' && payload.query ? payload.query : query,
+      answer: payload.answer,
+      sources: Array.isArray(payload.sources) ? payload.sources.filter((url) => typeof url === 'string') : [],
+      at: typeof payload.at === 'number' ? payload.at : Date.now(),
+    }
+  } catch {
+    return undefined
   }
 }
 

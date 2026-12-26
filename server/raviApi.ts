@@ -14,6 +14,7 @@
 import { readFileSync } from 'node:fs'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { Plugin } from 'vite'
+import { lookUp } from './research.ts'
 import {
   ANONYMOUS_TOKEN,
   DEFAULT_MODEL,
@@ -28,6 +29,8 @@ interface ProviderEnv {
   model: string
   apiKey?: string
   mock: boolean
+  /** `RAVI_RESEARCH=0` turns the narrator's web desk off. */
+  research: boolean
 }
 
 function readDotEnv(): Record<string, string> {
@@ -54,6 +57,7 @@ function providerEnv(): ProviderEnv {
     model: pick('RAVI_MODEL') ?? DEFAULT_MODEL,
     ...(apiKey ? { apiKey } : {}),
     mock: pick('RAVI_MOCK') === '1',
+    research: pick('RAVI_RESEARCH') !== '0',
   }
 }
 
@@ -220,6 +224,32 @@ async function catalog(env: ProviderEnv, res: ServerResponse): Promise<void> {
   }
 }
 
+/**
+ * The narrator's research desk. Deliberately small: one short query in, at most
+ * ~900 readable characters out, and `found: false` (a 200) when the web has
+ * nothing better than silence. Set RAVI_RESEARCH=0 to turn it off.
+ */
+async function research(req: IncomingMessage, res: ServerResponse): Promise<void> {
+  if (providerEnv().research === false) {
+    json(res, 200, { found: false, detail: 'research disabled' })
+    return
+  }
+  let query = ''
+  try {
+    const body = JSON.parse(await readBody(req, 8 * 1024)) as { query?: unknown }
+    query = typeof body.query === 'string' ? body.query : ''
+  } catch {
+    json(res, 400, { found: false, error: 'bad request' })
+    return
+  }
+  const note = await lookUp(query)
+  if (!note) {
+    json(res, 200, { found: false })
+    return
+  }
+  json(res, 200, { found: true, ...note })
+}
+
 function handler(req: IncomingMessage, res: ServerResponse): void {
   const url = req.url ?? '/'
   if (url.startsWith('/api/health')) {
@@ -254,6 +284,10 @@ function handler(req: IncomingMessage, res: ServerResponse): void {
       return
     }
     void catalog(env, res)
+    return
+  }
+  if (url.startsWith('/api/research') && req.method === 'POST') {
+    void research(req, res)
     return
   }
   if (url.startsWith('/api/narrate') && req.method === 'POST') {

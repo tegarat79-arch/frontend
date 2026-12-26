@@ -34,6 +34,15 @@ export type Dict = {
   originLooksHint: string
   originPastHint: string
   originContextHint: string
+  originStartPoint: string
+  originStartPointHint: string
+  originWant: string
+  originWantHint: string
+  originFear: string
+  originFearHint: string
+  originKeepsake: string
+  originKeepsakeHint: string
+  originBlankNote: string
   originStart: string
   originSkip: string
   originRequired: string
@@ -120,6 +129,8 @@ export type Dict = {
   insightsEmpty: string
   clues: string
   network: string
+  researchDesk: string
+  researchDeskEmpty: string
   cast: string
   want: string
   fear: string
@@ -178,6 +189,15 @@ export const fa: Dict = {
   originLooksHint: 'قد، لاغری، زخم‌ها، چیزی که مردم اول می‌بینند.',
   originPastHint: 'از کجا آمده‌ای و چه چیزی را پشت سر گذاشتی.',
   originContextHint: 'چرا همین حالا، همین‌جا، در این وضعیت ایستاده‌ای.',
+  originStartPoint: 'نقطهٔ شروع (به دلخواه خودت)',
+  originStartPointHint: 'از کجا و در چه وضعی باز می‌شود؟ مثلاً «سه شب است در زیرزمین متروک ایستگاه شرقی پنهان شده‌ام».',
+  originWant: 'دنبال چه هستی',
+  originWantHint: 'چیزی که برایش خطر می‌کنی — نه هدف بزرگ، یک چیز نزدیک.',
+  originFear: 'از چه می‌ترسی یا چه چیزی را دور می‌زنی',
+  originFearHint: 'چیزی که باعث می‌شود مسیرت را عوض کنی.',
+  originKeepsake: 'چیزی که همراهت داری',
+  originKeepsakeHint: 'یک شیء کوچک که معنی دارد، از دارایی‌های اولیه جداست.',
+  originBlankNote: 'هر کدام از این‌ها را خالی بگذاری، راوی از روی همین چند خط یکی می‌سازد — و بعد همان می‌ماند.',
   originStart: 'شروع',
   originSkip: 'رد کن و پیش‌فرض را بپذیر',
   originRequired: 'دست‌کم یک نام لازم است.',
@@ -264,6 +284,8 @@ export const fa: Dict = {
   insightsEmpty: 'ذهنت فعلاً ساکت است.',
   clues: 'سرنخ‌ها',
   network: 'شبکهٔ صحنه',
+  researchDesk: 'دفتر پژوهش',
+  researchDeskEmpty: 'هنوز چیزی برای راوی روشن نبوده؛ وقتی صحنه به یک واقعیت بیرونی تکیه کند، اینجا می‌آید.',
   cast: 'آدم‌ها',
   want: 'می‌خواهد',
   fear: 'می‌ترسد از',
@@ -321,6 +343,15 @@ export const en: Dict = {
   originLooksHint: 'Height, build, scars, the first thing people notice.',
   originPastHint: 'Where you came from, and what it cost.',
   originContextHint: 'Why you are here, now, in this state.',
+  originStartPoint: 'Starting point (your call)',
+  originStartPointHint: 'Where and in what state does it open? e.g. "three nights hidden in the abandoned basement of the east station".',
+  originWant: 'What you are after',
+  originWantHint: 'The thing you would take a risk for — not a grand goal, something near.',
+  originFear: 'What you fear or avoid',
+  originFearHint: 'The thing that makes you change course.',
+  originKeepsake: 'What you carry',
+  originKeepsakeHint: 'A small object that means something, separate from your starting kit.',
+  originBlankNote: 'Anything you leave blank, the narrator builds from these lines — and then it stays.',
   originStart: 'Begin',
   originSkip: 'Skip and keep the default',
   originRequired: 'At least a name is required.',
@@ -407,6 +438,8 @@ export const en: Dict = {
   insightsEmpty: 'Your head is quiet for now.',
   clues: 'Clues',
   network: 'Scene network',
+  researchDesk: 'Research desk',
+  researchDeskEmpty: 'Nothing yet. When a scene turns on a real-world fact, the answer lands here.',
   cast: 'Cast',
   want: 'Wants',
   fear: 'Fears',

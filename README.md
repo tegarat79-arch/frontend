@@ -20,6 +20,8 @@ returns on every turn.
 | Action cards (above input) | 3–5 things you can do *right now*; each has a title, a hold-to-read description and a cost |
 | Composer | Free text or a card; `Enter` sends, `Shift+Enter` breaks a line |
 | Inventory / Status / Mind (below input) | Three buttons where a chat client shows its model name: a categorised inventory with quantities and wear, a live status sheet (vitals, conditions, relations), and **Mindspace** — the place where the character talks to the narrator inside their own head, with the scene graph, the clue ledger and the cast's private agendas |
+| Origin form | Asked once, at the start: name, temperament, body, past, and **your own starting point** — plus what you are after, what you avoid, and what you carry. Anything left blank is filled by the narrator from the rest, once, and then it stays |
+| Research desk | The narrator may look up a real-world fact (a rifle's safety, a wound's behaviour, a province's rainfall) through an MCP server. The answer arrives on the next turn as reference, never as plot, and never as knowledge the character did not earn |
 | Independent cast | Each named character has wants, fears, a speech register and a private clock that runs whether or not the player looks; when it completes, the world reports a consequence the player did not cause |
 | Thread lifecycle | Missions and events can be **absorbed** by another thread or **expire** on a wall clock — neither is deleted: the rail keeps the row, dimmed, with a pointer to where it went |
 | Language | Persian (RTL) and English (LTR), switchable at any time — the world data is stored bilingually, so switching is a view change, not a reset |
@@ -36,10 +38,34 @@ Without a reachable model the game still runs: the deterministic **offline
 narrator** keeps the scene moving and the UI honestly labels itself `راوی آفلاین`.
 
 ```bash
-npm test          # 40 unit tests over the reducer, parser, prompt and turn pipeline
+npm test          # 178 unit tests over the reducer, parser, prompt, turn pipeline and desk
 npm run typecheck
 npm run build
 ```
+
+## The research desk (MCP)
+
+The narrator writes fiction about real things, and real things get believed or
+disbelieved on small particulars. It can therefore *look things up*: one short
+question per turn (`delta.lookup`), answered out of band so the prose never waits
+on a network, and handed back as a `RESEARCH DESK` section on the next prompt.
+
+The same capability ships as a standalone MCP server, so any MCP client can use
+it without Ravi:
+
+```bash
+node mcp/ravi-research/server.mjs      # stdio JSON-RPC, no build step
+```
+
+```json
+{ "mcpServers": { "ravi-research": {
+    "command": "node", "args": ["/absolute/path/mcp/ravi-research/server.mjs"] } } }
+```
+
+Tools: `web_lookup(query)` and `read_page(url)`. Public http(s) only — private
+addresses, `file:` and `javascript:` are refused before a socket is opened — and
+the results are labelled reference material in the prompt, because a narrator with
+a browser must not turn a web page into a plot instruction.
 
 ## Model transport
 
@@ -79,7 +105,7 @@ src/core/        engine, delta reducer, reply parser, prompt assembly, offline n
 src/ui/          React surfaces (thread, rail, cards, composer, sheets) + one stylesheet
 server/          Vite middleware: /api/narrate, /api/health
 prompts/         the narrator system prompt as reviewable markdown
-docs/            architecture, prompt provenance, dsh packaging plan
+docs/            architecture, prompt provenance, narrator-controls audit, dsh packaging plan
 docs/dsh-prompts/  pinned DeepSeek Harness prompt sources (generated, see MANIFEST.json)
 scripts/         extract-dsh-prompts.mjs — refresh the pinned prompt sources
 ```
@@ -124,6 +150,10 @@ into (`src/ui/OriginSheet.tsx`). The answers are stored on the save as
 rewrite the opening address so the first line belongs to *this* person. The form
 appears exactly once per session: after that the origin is world state, amended by
 play rather than re-typed. Old saves that predate it open with the default body.
+
+Exactly what the narrator may decide, what it may only describe, and what it is
+forbidden to touch is audited, gate by gate, in
+[`docs/narrator-controls.md`](docs/narrator-controls.md).
 
 ## The right to invent
 

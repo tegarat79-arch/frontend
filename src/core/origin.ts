@@ -23,7 +23,23 @@ export interface OriginInput {
   looks: string
   past: string
   context: string
+  /** Later additions; older callers (and tests) may omit them. */
+  start?: string
+  want?: string
+  fear?: string
+  keepsake?: string
 }
+
+/** The fields a player may leave blank — the narrator fills those from the rest. */
+export const OPTIONAL_FIELDS: Array<keyof OriginInput> = [
+  'temperament',
+  'looks',
+  'past',
+  'context',
+  'want',
+  'fear',
+  'keepsake',
+]
 
 /** The same text in both languages — the player types one language, we keep it. */
 function both(text: string): Loc {
@@ -32,7 +48,17 @@ function both(text: string): Loc {
 }
 
 export function emptyOriginInput(): OriginInput {
-  return { name: '', temperament: '', looks: '', past: '', context: '' }
+  return {
+    name: '',
+    temperament: '',
+    looks: '',
+    past: '',
+    context: '',
+    start: '',
+    want: '',
+    fear: '',
+    keepsake: '',
+  }
 }
 
 /** Only the name is load-bearing; the rest may be left to the narrator. */
@@ -47,8 +73,22 @@ export function makeOrigin(input: OriginInput, now = Date.now()): Origin {
     looks: both(input.looks),
     past: both(input.past),
     context: both(input.context),
+    start: both(input.start ?? ''),
+    want: both(input.want ?? ''),
+    fear: both(input.fear ?? ''),
+    keepsake: both(input.keepsake ?? ''),
     recordedAt: now,
   }
+}
+
+/**
+ * Answers the player left blank. The narrator is allowed to invent these once,
+ * from the résumé that *is* filled in — and from then on they are as binding as
+ * anything typed. This is what keeps the form short without making the character
+ * thin.
+ */
+export function unfilledFields(input: OriginInput): Array<keyof OriginInput> {
+  return OPTIONAL_FIELDS.filter((key) => (input[key] ?? '').trim().length === 0)
 }
 
 /** Write the origin into the world the player is about to enter. */
@@ -102,9 +142,28 @@ export function originDigest(state: GameState, lang: Lang = 'en'): string {
   add('body', origin.looks)
   add('past', origin.past)
   add('why here, now', origin.context)
+  add('what they are after', origin.want ?? { fa: '', en: '' })
+  add('what they avoid', origin.fear ?? { fa: '', en: '' })
+  add('what they carry', origin.keepsake ?? { fa: '', en: '' })
+
+  const blank = (['temperament', 'looks', 'past', 'context', 'want', 'fear', 'keepsake'] as const).filter(
+    (key) => !resolveLoc(origin[key] ?? { fa: '', en: '' }, lang),
+  )
+  const gaps = blank.length
+    ? `\nUNANSWERED (the player left these to you): ${blank.join(', ')}.
+- fill them here, now, out of the answers above — one concrete detail each, not a
+  paragraph. A body detail from a trade, a fear from a loss, a keepsake from a past.
+- once stated they are part of WHO THE PLAYER IS and cannot be re-invented later.`
+    : ''
+
+  const start = resolveLoc(origin.start ?? { fa: '', en: '' }, lang)
 
   return `WHO THE PLAYER IS (their own words; keep it true)
-${lines.join('\n')}
+${lines.join('\n')}${gaps}${
+    start
+      ? `\nWHERE THEY BEGIN (the player chose this; the first scene happens here, and if it\nnames a place, record it with remember_place and keep it):\n- ${start}`
+      : ''
+  }
 - this never overrides STATE: a body that is wounded is wounded, and a past that
   claims a skill does not conjure the tool for it.`
 }

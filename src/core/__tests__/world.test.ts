@@ -3,7 +3,7 @@ import { seedState } from '../content.ts'
 import { ageRipples, consequences, settleAttention, stir, sourceOf } from '../ripple.ts'
 import { assessAttempt } from '../resolve.ts'
 import { runTurn } from '../turn.ts'
-import { BEAT_BANK, worldPulse } from '../worldbeat.ts'
+import { beatDue, worldPulse } from '../worldbeat.ts'
 
 const base = () => seedState('fa', 11)
 
@@ -56,19 +56,40 @@ describe('the player is a disturbance, not the centre', () => {
     expect(settleAttention(loud).world.attention).toBeLessThan(88)
   })
 
-  it('the offscreen clock runs without the player and never repeats', () => {
-    let state = { ...base(), turn: 2 }
-    const seen = new Set<string>()
-    for (let turn = 2; turn < 2 + BEAT_BANK.length * 3; turn += 1) {
+  it('composes offscreen events from the state, without a fixed script', () => {
+    // Walk a session forward and collect what the world says. The beats must be
+    // different in kind — not one bank of sentences on a metronome.
+    let state = { ...base(), turn: 1 }
+    const seen: string[] = []
+    for (let turn = 1; turn < 60; turn += 1) {
       const pulse = worldPulse({ ...state, turn })
       if (pulse.beat) {
-        expect(seen.has(pulse.beat.id)).toBe(false)
-        seen.add(pulse.beat.id)
+        seen.push(pulse.beat.text.fa)
         expect(pulse.beat.text.fa.length).toBeGreaterThan(40)
+        // Composed, not quoted: the sentence names who, where and the need.
+        expect(pulse.beat.text.fa).toMatch(/ در /)
+        expect(pulse.beat.text.fa).toMatch(/آب|برق|سرپناه|دارو|معامله|انتقام|ترس|صدا/)
       }
       state = { ...(pulse.state ?? state), turn }
     }
-    expect(seen.size).toBeGreaterThanOrEqual(3)
+    expect(seen.length).toBeGreaterThanOrEqual(5)
+    expect(new Set(seen).size).toBe(seen.length)
+  })
+
+  it('lets the state decide when the world speaks, not a turn counter', () => {
+    const quiet = base()
+    const loud = { ...base(), world: { ...base().world, attention: 95 } }
+    // Over the same window, a loud city produces at least as much news as a quiet
+    // one — and the trigger is a condition rather than turn % 3.
+    let quietDue = 0
+    let loudDue = 0
+    for (let turn = 1; turn < 60; turn += 1) {
+      if (beatDue({ ...quiet, turn })) quietDue += 1
+      if (beatDue({ ...loud, turn })) loudDue += 1
+    }
+    expect(loudDue).toBeGreaterThan(quietDue)
+    expect(quietDue).toBeGreaterThan(0)
+    expect(beatDue({ ...base(), world: { ...base().world, beats: [{ id: 'x', turn: 9, text: { fa: 'x', en: 'x' } }] } })).toBe(false)
   })
 
   it('a played shot raises attention and shows up in the world digest', async () => {

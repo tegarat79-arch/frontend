@@ -70,6 +70,7 @@ function normalise(parsed: GameState, lang: Lang): GameState {
     edges: array(parsed.edges),
     cards: array(parsed.cards),
     decisions: array(parsed.decisions),
+    dossier: array(parsed.dossier),
     log: array(parsed.log),
     // Older saves predate the living world; give them an empty one rather than
     // making the app crash on a save it wrote itself two builds ago.

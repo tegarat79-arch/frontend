@@ -18,6 +18,7 @@ import rulesMd from '../../prompts/narrator.rules.md?raw'
 import styleMd from '../../prompts/narrator.style.md?raw'
 import { castDigest } from './agents.ts'
 import { decisionDigest } from './decisions.ts'
+import { dossierDigest } from './dossier.ts'
 import { gearDigest, inspectionDirective } from './kit.ts'
 import { mindDigest } from './mind.ts'
 import { skillsDigest } from './skills.ts'
@@ -110,6 +111,9 @@ function stateBlock(state: GameState, lang: Lang): string {
 function recentThread(state: GameState, lang: Lang, channel: Channel): string {
   const tail = state.log
     .filter((entry) => (entry.channel ?? 'scene') === channel)
+    // In the mind channel the character cannot recall what they never saw: the
+    // offscreen bars stay out of the head, exactly like the beats themselves.
+    .filter((entry) => channel !== 'mind' || !entry.tags?.includes('offscreen'))
     .slice(-6)
   if (!tail.length) return '(this channel has no history yet)'
   return tail
@@ -135,6 +139,12 @@ export function buildSystemPrompt(
 
   const decisions = decisionDigest(state, lang)
   const origin = originDigest(state, lang)
+  // A mind prompt may not carry knowledge the character never acquired, so the
+  // ledger it reads has the unwitnessed entries removed before it is rendered.
+  const visible =
+    channel === 'mind'
+      ? { ...state, facts: state.facts.filter((fact) => !fact.offscreen) }
+      : state
 
   // Section order matters: the director's beat is read right before the state so
   // the model knows what the scene owes before it writes a line of it.
@@ -161,8 +171,9 @@ export function buildSystemPrompt(
     origin,
     castDigest(state, lang),
     decisions ? `RELATIONSHIP LEDGER (what the player actually did)\n${decisions}` : '',
-    factDigest(state, lang),
-    graphDigest(state, lang),
+    dossierDigest(state.dossier, lang),
+    factDigest(visible, lang),
+    graphDigest(visible, lang),
     // The mind channel gets a different universe: only what the head contains.
     channel === 'mind' ? mindDigest(state, lang) : '',
     contractMd.trim().replaceAll('{{LANG}}', langName(lang)),

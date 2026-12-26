@@ -35,6 +35,10 @@ export function OriginSheet({
     { key: 'looks', label: t(lang, 'originLooks'), hint: t(lang, 'originLooksHint'), lines: 2 },
     { key: 'past', label: t(lang, 'originPast'), hint: t(lang, 'originPastHint'), lines: 2 },
     { key: 'context', label: t(lang, 'originContext'), hint: t(lang, 'originContextHint'), lines: 2 },
+    { key: 'start', label: t(lang, 'originStartPoint'), hint: t(lang, 'originStartPointHint'), lines: 2 },
+    { key: 'want', label: t(lang, 'originWant'), hint: t(lang, 'originWantHint'), lines: 2 },
+    { key: 'fear', label: t(lang, 'originFear'), hint: t(lang, 'originFearHint'), lines: 2 },
+    { key: 'keepsake', label: t(lang, 'originKeepsake'), hint: t(lang, 'originKeepsakeHint'), lines: 2 },
   ]
 
   const submit = () => {
@@ -81,6 +85,7 @@ export function OriginSheet({
               <small>{field.hint}</small>
             </label>
           ))}
+          <p className="origin__blank">{t(lang, 'originBlankNote')}</p>
         </div>
 
         {touched && !isValidOrigin(values) ? (

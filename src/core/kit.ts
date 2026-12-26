@@ -202,6 +202,12 @@ export function describeItem(item: Item, lang: Lang): GearState {
 export interface Inspection {
   itemId: string
   item: Item
+  /** True when the player has checked this before and nothing has changed. */
+  repeat?: boolean
+  /** When the previous check happened, so the prose can say how long ago. */
+  lastSeen?: { day: number; time: string }
+  /** The band the player knew before this check, when they had checked before. */
+  previousBand?: WearBand
   /** The sentence the narrator gets: what handling it actually told you. */
   finding: Loc
   band: WearBand
@@ -258,8 +264,18 @@ export function inspectItem(item: Item, state: GameState): Inspection {
         }
       : { fa: resolveLoc(model?.failure ?? BAND_HEADLINE[band], 'fa'), en: resolveLoc(model?.failure ?? BAND_HEADLINE[band], 'en') }
 
+  const previousBand = item.seen !== undefined ? wearBand(item.seen.wear) : undefined
+  const sameBand = previousBand !== undefined && previousBand === band
   const seen = { wear, day: state.scene.day, time: state.scene.time }
-  return { itemId: item.id, item: { ...item, seen }, finding, band, wasHidden: hidden }
+  return {
+    itemId: item.id,
+    item: { ...item, seen },
+    finding,
+    band,
+    wasHidden: hidden,
+    ...(item.seen ? { lastSeen: item.seen, ...(previousBand ? { previousBand } : {}) } : {}),
+    ...(sameBand ? { repeat: true } : {}),
+  }
 }
 
 const COLD = /سرما|سرد|نمناک|برف|باران|یخ|cold|damp|snow|rain|ice/i

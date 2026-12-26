@@ -22,6 +22,8 @@ const lantern = {
   looks: 'لاغر، قد متوسط، جای سوختگی روی ساعد راست.',
   past: 'دو سال در انبار غربی کار می‌کرد تا وقتی فهرست عوض شد.',
   context: 'برای پیدا کردن برادرش آمده و یک شب بیشتر وقت ندارد.',
+  start: 'سه شب است در زیرزمین متروک ایستگاه شرقی پنهان شده‌ام.',
+  want: 'یک قوطی آب تمیز و یک شب بی‌صدای دیگر.',
 }
 
 const turns = [
@@ -74,7 +76,21 @@ try {
   await page.type('.origin__field[data-field="looks"] textarea', lantern.looks)
   await page.type('.origin__field[data-field="past"] textarea', lantern.past)
   await page.type('.origin__field[data-field="context"] textarea', lantern.context)
+  await page.type('.origin__field[data-field="start"] textarea', lantern.start)
+  await page.type('.origin__field[data-field="want"] textarea', lantern.want)
   await shoot(page, '01-origin-fa')
+
+  // 1b — the bottom of the form: the blanks the narrator is allowed to fill
+  await page.evaluate(() => {
+    const panel = document.querySelector('.origin__panel')
+    if (panel) panel.scrollTop = panel.scrollHeight
+  })
+  await new Promise((resolve) => setTimeout(resolve, 300))
+  await shoot(page, '01b-origin-blank-fa')
+  await page.evaluate(() => {
+    const panel = document.querySelector('.origin__panel')
+    if (panel) panel.scrollTop = 0
+  })
 
   // 2 — the session, after three played turns
   await page.click('.origin__start')

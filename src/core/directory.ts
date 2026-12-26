@@ -19,6 +19,7 @@
  */
 
 import { fnv1a } from './hash.ts'
+import { normaliseName } from './names.ts'
 import { resolveLoc } from './loc.ts'
 import type { Character, GameState, Lang, Loc, PlaceEntry, Relation } from './types.ts'
 
@@ -188,8 +189,11 @@ export function directoryPlaces(state: GameState): PlaceView[] {
 /** Record the place the player is standing in, once per visit. */
 export function rememberPlace(state: GameState): GameState {
   const here = state.scene.place
+  // «مخزن شرقی» and «مخزن شرقی » are the same place; so are two spellings that
+  // differ only by a ZWNJ. The register is keyed on the normalised name.
+  const key = normaliseName(here.fa)
   const exists = state.world.places.some(
-    (place) => place.name.fa === here.fa && place.name.en === here.en,
+    (place) => normaliseName(place.name.fa) === key || normaliseName(place.name.en) === normaliseName(here.en),
   )
   if (exists) return state
 

@@ -248,6 +248,8 @@ export interface Fact {
   links: string[]
   turn: number
   pinned?: boolean
+  /** True for developments the character has not witnessed (offscreen beats). */
+  offscreen?: boolean
 }
 
 /* ------------------------------------------------------------------ *
@@ -319,6 +321,14 @@ export interface Origin {
   looks: Loc
   past: Loc
   context: Loc
+  /** Where the player wants the first scene to begin, in their own words. */
+  start?: Loc
+  /** What they are after — the thing they would take a risk for. */
+  want?: Loc
+  /** What they are afraid of, or avoiding. */
+  fear?: Loc
+  /** Something they carry, named by them rather than seeded. */
+  keepsake?: Loc
   recordedAt?: number
 }
 
@@ -336,6 +346,8 @@ export interface GameState {
   cards: ActionCard[]
   /** The relationship ledger: acts the player committed, newest last. */
   decisions: Decision[]
+  /** What the narrator looked up, newest last. Reference material only. */
+  dossier?: ResearchNote[]
   /** Filled in once by the origin form; absent for sessions that skipped it. */
   origin?: Origin
   log: NarrativeEntry[]
@@ -456,6 +468,16 @@ export interface GameDelta {
   /** Gear the player handled: the engine answers what they found — a model only narrates it. */
   inspections?: ItemRef[]
   cards?: ActionCard[]
+  /** A real-world question for the research desk; the answer lands next turn. */
+  lookup?: string
+}
+
+/** One line on the narrator's research desk. Reference, never plot. */
+export interface ResearchNote {
+  query: string
+  answer: string
+  sources: string[]
+  at: number
 }
 
 export interface NarratorReply {

@@ -89,7 +89,7 @@ describe('sheets', () => {
     expect(inventory).not.toContain('inventory__condition')
   })
 
-  it('asks the five origin questions exactly once, at the start', () => {
+  it('asks who the player is once, with a free starting point and room to leave blanks', () => {
     const html = renderToString(<OriginSheet lang="fa" onStart={() => {}} onSkip={() => {}} />)
     for (const key of [
       'originName',
@@ -97,13 +97,18 @@ describe('sheets', () => {
       'originLooks',
       'originPast',
       'originContext',
+      'originStartPoint',
+      'originWant',
+      'originFear',
+      'originKeepsake',
     ] as const) {
       expect(html).toContain(fa[key])
     }
     expect(html).toContain(fa.originStart)
     expect(html).toContain(fa.originSkip)
     expect(html).toContain('origin__field')
-    expect(html.match(/<textarea/g)?.length).toBe(4)
+    expect(html).toContain(fa.originBlankNote)
+    expect(html.match(/<textarea/g)?.length).toBe(8)
   })
 
   it('draws the scene graph, ledger and cast in the mind sheet', () => {
