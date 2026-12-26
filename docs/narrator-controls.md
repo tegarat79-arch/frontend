@@ -56,7 +56,8 @@ The model's output is therefore an *offer*: the state after step 13 is the truth
 | `SKILLS` | engine | no — a level gates professional work |
 | `WHO THE PLAYER IS` | origin form | keeps it true; may fill blanks **once** |
 | `CAST`, `RELATIONSHIP LEDGER` | engine | no — stance/trust are recomputed from decisions |
-| `FACTS`, `GRAPH` | engine | it may add and resolve; it may not rewrite a pinned fact |
+| `FACTS`, `GRAPH` | engine | it may add and resolve; it may not rewrite a pinned fact. Both are capped so a long session cannot flood the prompt |
+| `CHRONICLE` | engine + narrator | one line per turn; the narrator may write it (`delta.chronicle`), the engine guarantees the opening lines are never dropped |
 | `RESEARCH DESK` | real web, looked up | **no** — explicitly reference-only, never plot |
 | `MIND` | engine | mind channel only |
 | `narrator.contract.md` | ours | the JSON shape |
@@ -90,7 +91,9 @@ own head cannot contain news they never witnessed (`prompt.ts`, `turn.ts`).
 | Attempt | Gate |
 |---|---|
 | Win a failed action | `CHECK` restates the outcome; `turn.ts` re-applies the price |
-| Add a skill level | `skills.ts → practise` is the only mover, and only from a scene attempt |
+| Add a competence figure | `skills.ts → practise` is the only mover, and only from a scene attempt (0–20, diminishing returns) |
+| Print a competence as a number to the player | the status sheet renders band prose only; the figure is in the narrator's prompt (`skills.ts → skillsDigest`) |
+| Move the calendar backwards, or skip a day | `missions.ts → tickClock` owns day + time together |
 | Decide what the player found inside a tool | `kit.ts → inspectItem`, knowledge-gated |
 | Add a named person who already exists under another spelling | `engine.ts → addCharacter` + `names.ts → samePerson` |
 | Add the same place twice | `directory.ts → rememberPlace` |

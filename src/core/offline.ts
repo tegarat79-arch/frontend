@@ -9,7 +9,7 @@
 import { makeDecision } from './decisions.ts'
 import { fnv1a } from './hash.ts'
 import { unknownReferences } from './improv.ts'
-import { advanceClock } from './missions.ts'
+import { tickClock } from './missions.ts'
 import { makeFact } from './memory.ts'
 import { analyseRhythm } from './rhythm.ts'
 import type { Beat } from './rhythm.ts'
@@ -619,7 +619,7 @@ export function offlineTurn({
           ? `${name} را برمی‌داری؛ فلز سرد است و بوی روغن کهنه می‌دهد. ${finding}${again}\n\n${cost}`
           : `You pick up the ${name}; the metal is cold and smells of old oil. ${finding}\n\n${cost}`,
       delta: {
-        scene: { time: advanceClock(state.scene.time, 6) },
+        scene: { ...tickClock(state.scene.day, state.scene.time, 6) },
         vitals: { stamina: -1 },
         inspections: [{ id: inspection.itemId }],
       },
@@ -640,7 +640,8 @@ export function offlineTurn({
       kind: 'insight',
       salience: 55,
       ...(anchor ? { links: [anchor] } : {}),
-    })
+          turn: state.turn,
+        })
     return {
       narration: mindVoice(state, lastText)[state.lang],
       delta: { vitals: { mind: -1 }, facts: [insight] },
@@ -691,7 +692,7 @@ export function offlineTurn({
             : `You pour the iodine over the cut. It burns, then goes numb; your hand no longer smells wrong.\n\n${beatLine.en}`,
       delta: {
         ...(drinking ? { vitals: { thirst: -14, stamina: 2 } } : { vitals: { health: 5, mind: 1 } }),
-        scene: { time: advanceClock(state.scene.time, 3) },
+        scene: { ...tickClock(state.scene.day, state.scene.time, 3) },
         ...(intent ?? {}),
       },
     }
@@ -714,7 +715,7 @@ export function offlineTurn({
           ? `${hands.fa}\n\n${grounding[state.lang]}\n\n${beatLine.fa}`
           : `${hands.en}\n\n${grounding[state.lang]}\n\n${beatLine.en}`,
       delta: {
-        scene: { time: advanceClock(state.scene.time, 8) },
+        scene: { ...tickClock(state.scene.day, state.scene.time, 8) },
         vitals: { stamina: -2, mind: -2 },
         ...(intent ?? {}),
       },
@@ -747,7 +748,7 @@ export function offlineTurn({
           ? `${fa}${echo ? `\n\n${echo.text.fa}` : ''}${witness ? ` ${witness.text.fa}` : ''}\n\n${beatLine.fa}`
           : `${en}${echo ? `\n\n${echo.text.en}` : ''}${witness ? ` ${witness.text.en}` : ''}\n\n${beatLine.en}`,
       delta: {
-        scene: { time: advanceClock(state.scene.time, 4), threat },
+        scene: { ...tickClock(state.scene.day, state.scene.time, 4), threat },
         vitals: { stamina: -2, mind: -1 },
         ...(jammed
           ? {
@@ -761,7 +762,8 @@ export function offlineTurn({
                   kind: 'fact',
                   salience: 86,
                   pinned: true,
-                }),
+          turn: state.turn,
+        }),
               ],
             }
           : {}),
@@ -772,7 +774,7 @@ export function offlineTurn({
 
   const delta: NonNullable<NarratorReply['delta']> = {
     scene: {
-      time: advanceClock(state.scene.time, kind === 'move' ? 35 : 12),
+      ...tickClock(state.scene.day, state.scene.time, kind === 'move' ? 35 : 12),
       threat,
       ...(kind === 'move' ? { place } : {}),
     },
@@ -822,7 +824,8 @@ export function offlineTurn({
         kind: 'clue',
         salience: 68,
         ...(anchor ? { links: [anchor] } : []),
-      }),
+          turn: state.turn,
+        }),
     ]
   }
 
@@ -878,7 +881,7 @@ export function offlineTurn({
           ? `${built.fa}\n\nاسمش را نمی‌دانی و همین کافی است که بفهمی از تو نمی‌ترسد.\n\n${beatLine.fa}`
           : `${built.en}\n\nYou do not have their name, and that is enough to know they are not afraid of you.\n\n${beatLine.en}`,
       delta: {
-        scene: { time: advanceClock(state.scene.time, 5) },
+        scene: { ...tickClock(state.scene.day, state.scene.time, 5) },
         addCharacters: [stranger],
         facts: [
           makeFact({
@@ -887,7 +890,8 @@ export function offlineTurn({
             kind: 'clue',
             salience: 72,
             ...(anchor ? { links: [anchor] } : {}),
-          }),
+          turn: state.turn,
+        }),
         ],
         ...(intent ?? {}),
       },
@@ -917,7 +921,7 @@ export function offlineTurn({
           : `${waitLine.en}\n\n${beatLine.en}`,
       delta: {
         vitals: { stamina: 4, mind: -1, hunger: 1 },
-        scene: { time: advanceClock(state.scene.time, 20) },
+        scene: { ...tickClock(state.scene.day, state.scene.time, 20) },
         ...(intent ?? {}),
       },
     }
@@ -969,7 +973,8 @@ export function offlineTurn({
         kind: rhythm.beat === 'turn' ? 'fact' : 'clue',
         salience: rhythm.beat === 'turn' ? 78 : 62,
         ...(anchor ? { links: [anchor] } : {}),
-      }),
+          turn: state.turn,
+        }),
     ]
     return {
       narration: `${line[state.lang]}${partial}\n\n${grounding[state.lang]}\n\n${beatLine[state.lang]}\n\n${invented.text[state.lang]}`,

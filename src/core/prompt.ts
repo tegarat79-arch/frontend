@@ -18,6 +18,7 @@ import rulesMd from '../../prompts/narrator.rules.md?raw'
 import styleMd from '../../prompts/narrator.style.md?raw'
 import { castDigest } from './agents.ts'
 import { decisionDigest } from './decisions.ts'
+import { chronicleDigest } from './chronicle.ts'
 import { dossierDigest } from './dossier.ts'
 import { gearDigest, inspectionDirective } from './kit.ts'
 import { mindDigest } from './mind.ts'
@@ -64,14 +65,21 @@ function stateBlock(state: GameState, lang: Lang): string {
     .join(', ')
   // Deliberately no wear figure here: the model must not be handed a number it
   // could then put in the prose. The GEAR section explains what is known.
-  const inventory = state.inventory
-    .map(
-      (item) =>
-        `${item.id}×${item.qty} (${resolveLoc(item.name, lang)}${
-          item.seen ? '' : ', unchecked'
-        })`,
-    )
-    .join(', ')
+  const inventory = (() => {
+    // The bag fills up over a long session; the STATE line lists the first few
+    // and counts the rest, so the prompt does not grow with every spoon.
+    const shown = state.inventory.slice(0, 10)
+    const rest = state.inventory.length - shown.length
+    const listed = shown
+      .map(
+        (item) =>
+          `${item.id}×${item.qty} (${resolveLoc(item.name, lang)}${
+            item.seen ? '' : ', unchecked'
+          })`,
+      )
+      .join(', ')
+    return rest > 0 ? `${listed} … +${rest} more` : listed
+  })()
   const relations = state.relations
     .map(
       (relation) =>
@@ -172,6 +180,7 @@ export function buildSystemPrompt(
     castDigest(state, lang),
     decisions ? `RELATIONSHIP LEDGER (what the player actually did)\n${decisions}` : '',
     dossierDigest(state.dossier, lang),
+    chronicleDigest(state, lang),
     factDigest(visible, lang),
     graphDigest(visible, lang),
     // The mind channel gets a different universe: only what the head contains.

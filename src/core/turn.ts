@@ -13,6 +13,7 @@
 
 import { tickAgendas } from './agents.ts'
 import { addNote } from './dossier.ts'
+import { rememberTurn } from './chronicle.ts'
 import { composeCards } from './cards.ts'
 import {
   inspectItem,
@@ -24,6 +25,7 @@ import type { Inspection } from './kit.ts'
 import { rememberPlace } from './directory.ts'
 import { ageRipples, consequences, settleAttention, stir } from './ripple.ts'
 import { practise } from './skills.ts'
+import { exertionOf } from './traits.ts'
 import { worldPulse } from './worldbeat.ts'
 import {
   appendEntry,
@@ -35,7 +37,7 @@ import {
   tickConditions,
 } from './engine.ts'
 import { offlineTurn } from './offline.ts'
-import { advanceClock } from './missions.ts'
+import { tickClock } from './missions.ts'
 import { parseReply } from './parse.ts'
 import { assessAttempt, attemptLine } from './resolve.ts'
 import type { Attempt } from './resolve.ts'
@@ -220,7 +222,7 @@ export async function runTurn(
     // the numbers cannot: the world still charges for the attempt.
     const price = attempt.cost
     const scene: Partial<Scene> = {
-      time: advanceClock(next.scene.time, price.minutes),
+      ...tickClock(next.scene.day, next.scene.time, price.minutes),
       ...(price.threat
         ? { threat: Math.max(0, Math.min(3, next.scene.threat + price.threat)) as 0 | 1 | 2 | 3 }
         : {}),
@@ -231,6 +233,16 @@ export async function runTurn(
   if (channel === 'scene') {
     // Practising is the only thing that moves a level, and it only counts when
     // the attempt actually happened in a scene.
+    // Effort has general effects, not just its declared one (the user's point):
+    // a haul costs wind and water and leaves a back sore, whether or not the
+    // player meant it as training.
+    const effort = exertionOf(next, trimmed)
+    if (effort) {
+      next = applyDelta(next, {
+        vitals: effort.vitals,
+        ...(effort.condition ? { addConditions: [effort.condition] } : {}),
+      })
+    }
     next = { ...next, player: { ...next.player, skills: practise(next, trimmed, attempt) } }
     next = rememberPlace(next)
 
@@ -277,6 +289,9 @@ export async function runTurn(
         seed + 10 + index,
       )
     }
+    // The chronicle is written before the turn number moves, so its `turn`
+    // matches the line the player just read.
+    next = rememberTurn(next, trimmed, attempt?.outcome, delta?.chronicle)
     next = tickConditions(drift({ ...next, turn: next.turn + 1 }))
   } else {
     next = mindDrift({ ...next, turn: next.turn + 1 })

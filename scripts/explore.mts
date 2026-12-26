@@ -26,6 +26,9 @@ import { seedState } from '../src/core/content.ts'
 import { applyOrigin, makeOrigin } from '../src/core/origin.ts'
 import { directoryPeople, directoryPlaces } from '../src/core/directory.ts'
 import { assessAttempt } from '../src/core/resolve.ts'
+import { buildSystemPrompt } from '../src/core/prompt.ts'
+import { MAX_LEVEL, TRAITS } from '../src/core/traits.ts'
+import { CHRONICLE_KEEP } from '../src/core/chronicle.ts'
 import { runTurn } from '../src/core/turn.ts'
 import { normaliseName } from '../src/core/names.ts'
 import type { GameState } from '../src/core/types.ts'
@@ -92,6 +95,21 @@ const SOCIAL = [
   'از میرا می‌پرسم چرا این‌قدر ساکت است.',
 ]
 
+/** A body of work: hauling, digging, carrying — the kind of day that trains
+ *  strength and endurance without anyone calling it training. */
+const LABOR = [
+  'بشکه‌های آب را روی شانه بلند می‌کنم و تا انبار حمل می‌کنم.',
+  'با میله آجرهای درِ بسته را جدا می‌کنم.',
+  'کیسه‌های شن را یکی‌یکی از پله‌ها بالا می‌برم.',
+  'تیرِ شکستهٔ سقف را با شانه هل می‌دهم.',
+  'قوطی‌های سهمیه را از انبار تا صف آب می‌برم.',
+  'با دست چاه کم‌عمق را می‌کنم تا آب پیدا شود.',
+  'سنگ‌های جلوی درِ خروجی را کنار می‌کشم.',
+  'تمام شب بیدار می‌مانم و در را نگه می‌دارم.',
+  'ظرف‌ها را می‌شویم و روی سهمیهٔ امشب آب می‌جوشانم.',
+  'طناب را دور ستون می‌پیچم و خودم را پایین می‌کشم.',
+]
+
 const MIND = [
   'چرا از دیشب می‌ترسم؟',
   'چه چیزی را به میرا نگفته‌ام؟',
@@ -120,6 +138,7 @@ async function session(
   )
 
   const narrations: string[] = []
+  const sizes: number[] = []
   for (let index = 0; index < rounds; index += 1) {
     const pool = index % 5 === 4 ? MIND : verbs
     const input = pool[(index * 7 + rounds) % pool.length]!
@@ -144,9 +163,16 @@ async function session(
       note('high', 'numeric-leak', `round ${index + 1}: «${text.slice(0, 90)}»`)
     }
     // Repetition inside a session is the cheapest way to break the illusion.
-    const duplicates = narrations.filter((line) => line === text).length
-    if (duplicates > 1) {
-      note('medium', 'repeated-narration', `round ${index + 1} repeated an earlier line: «${text.slice(0, 60)}»`)
+    const previous = narrations.slice(0, -1).lastIndexOf(text)
+    if (previous >= 0) {
+      const gap = index - previous
+      // Close repeats read as a broken machine; distant ones are the offline
+      // fixture running out of shapes, which is a known ceiling, not a bug.
+      note(
+        gap <= 8 ? 'medium' : 'low',
+        gap <= 8 ? 'repeated-narration' : 'repeated-template',
+        `round ${index + 1} repeated round ${previous + 1} (gap ${gap}): «${text.slice(0, 50)}»`,
+      )
     }
     // A failure band narrated as success is the cardinal sin of the adjudicator.
     if (channel === 'scene') {
@@ -247,9 +273,65 @@ async function session(
     }
   }
 
-  // Competence must not appear from nowhere.
-  if (state.player.skills.some((skill) => skill.level > 3)) {
-    note('medium', 'skill-jump', `skills reached ${state.player.skills.map((s) => `${s.id}:${s.level}`).join(',')}`)
+  // Competence: everything on the sheet is legal, learnable, and the prompt is
+  // told the figure — while the player only ever sees words.
+  for (const skill of state.player.skills) {
+    if (skill.level < 0 || skill.level > MAX_LEVEL) {
+      note('high', 'trait-range', `${skill.id} at ${skill.level}/${MAX_LEVEL}`)
+    }
+    if (!TRAITS.some((entry) => entry.id === skill.id)) {
+      note('medium', 'unknown-trait', `${skill.id} is not a known competence`)
+    }
+  }
+  const trained = state.player.skills.filter((skill) => skill.level > 0 || skill.practice > 0)
+  if (state.turn >= 20 && trained.length < 4) {
+    note('medium', 'thin-competence', `only ${trained.length} competences after ${state.turn} turns`)
+  }
+  if (!/\d+\/20/.test(buildSystemPrompt(state, 'scene'))) {
+    note('high', 'trait-figure-missing', 'the narrator is not told any figure')
+  }
+
+  // People: nobody in the register is scenery.
+  for (const character of state.characters) {
+    if (!character.drives.want.fa || !character.drives.fear.fa) {
+      note('high', 'character-without-drives', `«${character.id}» has no want or no fear`)
+    }
+    if (!character.agenda.onComplete.fa) {
+      note('medium', 'character-without-clock', `«${character.id}» has no agenda outcome`)
+    }
+  }
+
+  // Long memory: the opening of the session must still be in the prompt, and the
+  // stored chronicle must stay bounded.
+  const prompt = buildSystemPrompt(state, 'scene')
+  const opening = state.chronicle?.[0]?.text.fa ?? ''
+  if (state.turn > 40 && opening && !prompt.includes(opening)) {
+    note('high', 'forgot-the-opening', `turn ${state.turn} prompt lost «${opening.slice(0, 40)}»`)
+  }
+  if ((state.chronicle?.length ?? 0) > CHRONICLE_KEEP) {
+    note('medium', 'chronicle-overflow', `${state.chronicle?.length} lines stored`)
+  }
+  sizes.push(prompt.length)
+
+  // Competence must be earned: a trade from the origin form may start deep, but
+  // nothing may pass the ceiling, and nobody may become a professional in one
+  // sitting (a level every ~11 practices, so two levels in a session is already a
+  // long day of work).
+  const originDeep = new Set(
+    ['technical', 'mechanical', 'electrical', 'medical', 'shooting', 'melee', 'cooking', 'persuasion', 'deception', 'reading'],
+  )
+  for (const skill of state.player.skills) {
+    if (skill.level > MAX_LEVEL) note('high', 'trait-ceiling', `${skill.id} at ${skill.level}`)
+    if (!originDeep.has(skill.id) && skill.level > 12) {
+      note('medium', 'trait-jump', `${skill.id} reached ${skill.level} in one session`)
+    }
+  }
+
+  // The prompt must settle: compaction, not accumulation.
+  const settled = sizes[Math.min(39, sizes.length - 1)]
+  const last = sizes.at(-1)
+  if (settled && last && last > settled * 1.1) {
+    note('medium', 'prompt-growth', `prompt grew ${settled} → ${last} chars over the session`)
   }
 
   return state
@@ -261,6 +343,7 @@ const scenarios: Array<{ label: string; past: string; rounds: number; verbs?: st
   { label: 'medic, 30 turns', past: 'بهیار بیمارستان صحرایی بودم و زخم‌ها را بخیه می‌زدم.', rounds: 30 },
   { label: 'a liar, 24 turns', past: 'دلال بودم؛ چیزی را که نداشتم می‌فروختم.', rounds: 24, verbs: HOSTILE },
   { label: 'a talker, 21 turns', past: 'پیش از این‌ها پشت پیشخوان مغازه بودم و با هر کسی حرف می‌زدم.', rounds: 21, verbs: SOCIAL },
+  { label: 'a labourer, 120 turns', past: 'کارگر بارانداز بودم؛ کیسه و بشکه جابه‌جا می‌کردم.', rounds: 120, verbs: LABOR },
 ]
 
 let last: GameState | undefined
@@ -281,7 +364,11 @@ for (const finding of unique.slice(0, 40)) {
 if (last) {
   console.log(
     `\nlast session: ${directoryPeople(last, 'fa').length} people, ${directoryPlaces(last).length} places, ` +
-      `${last.world.beats.length} offscreen beats, ${last.world.ripples.length} live consequences`,
+      `${last.world.beats.length} offscreen beats, ${last.world.ripples.length} live consequences\n` +
+      `competences: ${last.player.skills
+        .filter((skill) => skill.level > 0 || skill.practice > 0)
+        .map((skill) => `${skill.id} ${skill.level}`)
+        .join(', ')}`,
   )
 }
 

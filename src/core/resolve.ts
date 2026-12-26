@@ -141,7 +141,9 @@ export function assessAttempt(state: GameState, input: string, card?: ActionCard
   // The trade. A professional job is not a brave job: without training the hand
   // does the wrong thing in the wrong order, and the world says so.
   const task = readTask(state, input)
-  if (task && task.level <= 3) push(task.delta, task.note.fa, task.note.en)
+  // A trained hand still reads as trained: below the trade band (0–20) the
+  // modifier is applied either way, and past it as a small advantage.
+  if (task) push(task.delta, task.note.fa, task.note.en)
 
   // The ground.
   if (state.scene.threat >= 3) push(-0.12, 'زیر آتش هستی', 'you are under fire')

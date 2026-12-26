@@ -281,6 +281,35 @@ export function seedState(lang: 'fa' | 'en', seed = Date.now() % 100000): GameSt
       presence: 'offstage',
       pull: 20,
     }),
+    // A third person with her own business: the cast needs somebody whose
+    // interest is neither water nor the player, or the street reads as a stage.
+    character({
+      id: 'nesa',
+      name: { fa: 'ننه‌نسا', en: 'Naneh Nesa' },
+      role: { fa: 'دفتر سهمیه دست اوست؛ بی‌اجازهٔ او هیچ قوطی‌ای جابه‌جا نمی‌شود', en: 'Keeps the ration book; no tin moves without her say' },
+      speech: {
+        fa: 'جمله‌ها را نصفه می‌گذارد و بقیه را با سکوت می‌گوید؛ عدد را به فارسی می‌گوید، نه با انگشت',
+        en: 'Leaves sentences half-finished and lets the silence do the rest. Says numbers in words, never on her fingers',
+      },
+      drives: {
+        want: { fa: 'پسرش را از فهرست کارگران انبار بیرون بکشد', en: 'To get her son off the depot work list' },
+        fear: { fa: 'اینکه بفهمند سال‌ها یک سهمیه را دو نفر خورده‌اند', en: 'That they learn one ration has fed two people for years' },
+        secret: { fa: 'اسم پسرش در دفتر با دست خودش خط خورده، نه با دست کریم', en: "Her son's name was struck from the book by her own hand, not Karim's" },
+      },
+      agenda: {
+        id: 'nesa-list',
+        title: { fa: 'جا انداختن یک سهمیهٔ ساختگی برای پسرش', en: 'Slipping a fabricated ration in for her son' },
+        progress: 58,
+        onComplete: {
+          fa: 'ننه‌نسا یک خط اضافه در دفتر می‌نویسد؛ فردا یک نفر دیگر در صف آب چیزی ندارد',
+          en: 'Naneh Nesa writes one extra line in the book; tomorrow somebody else in the water queue has nothing',
+        },
+        targetId: 'water-first',
+      },
+      presence: 'offstage',
+      proximity: 'near',
+      pull: 45,
+    }),
   ]
 
   const facts: Fact[] = [
@@ -373,6 +402,7 @@ export function seedState(lang: 'fa' | 'en', seed = Date.now() % 100000): GameSt
     cards: [],
     decisions: [],
     dossier: [],
+    chronicle: [],
     world: {
       attention: 0,
       ripples: [],
@@ -412,7 +442,15 @@ export function seedState(lang: 'fa' | 'en', seed = Date.now() % 100000): GameSt
     ],
   }
 
+  // Every session owns its data.
+  //
+  // The seed used to hand out shared object references (skills, facts, cast), and
+  // any system that patched one in place — `mergeSkills`, `rememberFacts` — leaked
+  // the previous session into the next one. Deep-cloning the seed once is cheaper
+  // than auditing every writer for purity, and it makes "restart" mean restart.
+  const owned: GameState = structuredClone(base)
+
   // The opening row is compiled from the opening situation, never authored by
   // hand — so the deck and the world can never disagree.
-  return { ...base, cards: composeCards(base) }
+  return { ...owned, cards: composeCards(owned) }
 }

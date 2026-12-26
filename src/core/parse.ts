@@ -378,6 +378,9 @@ export function coerceDelta(value: unknown): GameDelta | undefined {
   if (cards) delta.cards = cards
 
   // The narrator's research desk: one short question, answered next turn.
+  const chronicle = asString(value.chronicle)
+  if (chronicle && chronicle.trim()) delta.chronicle = chronicle.trim().slice(0, 200)
+
   const lookup = asString(value.lookup)
   if (lookup && lookup.trim()) delta.lookup = lookup.trim().slice(0, 160)
 

@@ -22,6 +22,7 @@ returns on every turn.
 | Inventory / Status / Mind (below input) | Three buttons where a chat client shows its model name: a categorised inventory with quantities and wear, a live status sheet (vitals, conditions, relations), and **Mindspace** — the place where the character talks to the narrator inside their own head, with the scene graph, the clue ledger and the cast's private agendas |
 | Origin form | Asked once, at the start: name, temperament, body, past, and **your own starting point** — plus what you are after, what you avoid, and what you carry. Anything left blank is filled by the narrator from the rest, once, and then it stays |
 | Research desk | The narrator may look up a real-world fact (a rifle's safety, a wound's behaviour, a province's rainfall) through an MCP server. The answer arrives on the next turn as reference, never as plot, and never as knowledge the character did not earn |
+| Chronicle | One compact line per turn, written by the narrator when it can and the engine when it cannot: the opening of the session is never compacted away, so turn 200 still knows what happened on turn 1 |
 | Independent cast | Each named character has wants, fears, a speech register and a private clock that runs whether or not the player looks; when it completes, the world reports a consequence the player did not cause |
 | Thread lifecycle | Missions and events can be **absorbed** by another thread or **expire** on a wall clock — neither is deleted: the rail keeps the row, dimmed, with a pointer to where it went |
 | Language | Persian (RTL) and English (LTR), switchable at any time — the world data is stored bilingually, so switching is a view change, not a reset |
@@ -38,7 +39,7 @@ Without a reachable model the game still runs: the deterministic **offline
 narrator** keeps the scene moving and the UI honestly labels itself `راوی آفلاین`.
 
 ```bash
-npm test          # 179 unit tests over the reducer, parser, prompt, turn pipeline and desk
+npm test          # 213 unit tests over the reducer, parser, prompt, turn pipeline and desk
 npm run typecheck
 npm run build
 ```
@@ -293,19 +294,37 @@ There is no durability bar in Ravi, and no percentage anywhere.
 The same rule governs the status sheet: the body is described in sentences
 («نفس کم داری؛ باید بنشینی»), and relations in words, never in bars.
 
-## Competence: the origin form is a CV, not a wish
+## Competence: eighteen figures the player never sees
 
-The five answers decide what the character can *do*.
+The status sheet describes; it never measures. Behind it, every competence is a
+number from 0 to 20 that the **narrator** reads and the **player** does not:
 
-- `skills.ts` reads a trade out of the origin (engineer, nurse, soldier, mechanic,
-  teacher, hunter) and gives it level 3; everyone starts with survival 1 and
-  combat 1.
-- A professional job the character was never trained for — structural work,
-  surgery, engines, explosives — is capped at **14% odds**: not a long shot, a
-  different job. The refusal is specific in the prose: the wrong tool, the wrong
-  order, the thing that gives way.
-- Levels move only by practising in a scene (success 22, partial 14, failure 8
-  toward the next level). Nothing levels up off-screen.
+| Group | Competences |
+|---|---|
+| Body | raw strength, endurance, agility, moving unseen |
+| Hands | structural work, engines, electrical work, medicine, cooking |
+| Field | shooting, hand-to-hand, surviving the city, navigation, salvaging |
+| People | nerve, persuasion, deception, reading people |
+
+- **Words, not numbers.** Seven bands — none, novice, apprentice, working,
+  skilled, professional, master — each with a sentence a person could honestly say
+  about themselves. The number reaches the narrator as `technical: 13/20
+  (professional)`; it never reaches the DOM.
+- **The origin form is a CV.** A trade starts you in the middle of the scale
+  (nurse → medicine 13, cook → cooking 13, soldier → shooting 12 and hand-to-hand
+  9); the résumé also leaves a second hand (an engineer knows a little of
+  engines). Everything else starts at zero, and the professional version of an
+  untrained job is capped at **14% odds** — not a long shot, a different job.
+- **Training is a side effect of living**, which is how it actually works:
+  hauling barrels raises strength and endurance, a night awake raises endurance
+  and costs mind, asking questions raises nerve and reading people, a lie raises
+  deception. Practice is cheap at the start and expensive later, so nobody becomes
+  a professional in one afternoon.
+- **Effort has general effects.** A haul costs wind and water and, on a hard day,
+  leaves a sore back on the sheet for a few hours — the narrator is told what the
+  work cost, so the prose can show it instead of the player inventing it.
+- Competences appear on the sheet the first time they are tried: cook once, and
+  «آشپزی» is there with the smallest honest sentence about it.
 
 ## The mind channel is the inside of one head
 

@@ -12,6 +12,7 @@
 import { describe, expect, it } from 'vitest'
 import { renderToString } from 'react-dom/server'
 import { seedState } from '../../core/content.ts'
+import { applyOrigin, makeOrigin } from '../../core/origin.ts'
 import { resolveLoc } from '../../core/engine.ts'
 import { dicts } from '../../core/i18n.ts'
 import { App } from '../App.tsx'
@@ -25,6 +26,28 @@ const state = seedState('fa', 1)
 const html = renderToString(<App />)
 
 describe('<App />', () => {
+  it('describes competences in words, and never in figures', () => {
+    const sheet = renderToString(<StatusPanel state={state} lang="fa" />)
+    expect(sheet).toContain(fa.competence)
+    expect(sheet).toContain(fa.traitBody)
+    // Slice the competence section only: the directory below it prints a bond
+    // score, which is the one figure the brief allows.
+    const start = sheet.indexOf(fa.competence)
+    const end = sheet.indexOf(fa.conditions, start)
+    const competence = sheet.slice(start, end > start ? end : undefined)
+    // Tags carry digits (`h4`); what the player reads must not.
+    const words = competence.replace(/<[^>]+>/g, ' ')
+    expect(words).not.toMatch(/\d|[۰-۹]/)
+    // A trade that was actually trained gets its own group on the sheet.
+    const trained = applyOrigin(
+      seedState('fa', 3),
+      makeOrigin({ name: 'سارا', temperament: 'آرام', looks: 'لاغر', past: 'مهندس سازه', context: '' }, 1),
+    )
+    const withTrade = renderToString(<StatusPanel state={trained} lang="fa" />)
+    expect(withTrade).toContain(fa.traitHands)
+    expect(withTrade).toContain('کار سازه')
+  })
+
   it('renders the narrator thread with the opening scene', () => {
     expect(html).toContain('class="thread"')
     expect(html).toContain('turn--narrator')

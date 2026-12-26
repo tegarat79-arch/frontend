@@ -97,7 +97,7 @@ describe('autonomous cast', () => {
     expect(karimDelta).toBeGreaterThan(miraDelta)
   })
 
-  it('acts on its own when a clock completes, and pins the consequence', () => {
+  it('acts on its own when a clock completes, and reports it with high salience', () => {
     const base = state()
     const primed = {
       ...base,
@@ -110,7 +110,10 @@ describe('autonomous cast', () => {
     const tick = tickAgendas(primed)
     expect(tick.developments).toHaveLength(1)
     const produced = tick.state.facts.at(-1)
-    expect(produced?.pinned).toBe(true)
+    // A clock completes again and again, so its report is loud but not pinned:
+    // pinning is reserved for the few things the whole story stands on.
+    expect(produced?.salience).toBeGreaterThanOrEqual(85)
+    expect(produced?.pinned).not.toBe(true)
     expect(produced?.links).toContain('sgt-karim')
     expect(
       tick.state.characters.find((character) => character.id === 'sgt-karim')?.agenda.progress,

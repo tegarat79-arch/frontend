@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { seedState } from '../content.ts'
 import { directoryPeople, directoryPlaces, rememberPlace } from '../directory.ts'
 import { applyOrigin, makeOrigin } from '../origin.ts'
+import { levelOf } from '../skills.ts'
 import { buildSystemPrompt } from '../prompt.ts'
 import { assessAttempt } from '../resolve.ts'
 import { readTask, skillsFromOrigin } from '../skills.ts'
@@ -26,9 +27,13 @@ const engineer = () =>
   )
 
 describe('competence is earned, not declared', () => {
-  it('reads a trade out of the origin form and gives it a level', () => {
+  it('reads a trade out of the origin form and gives it a figure on the 0–20 scale', () => {
     const state = engineer()
-    expect(state.player.skills.find((skill) => skill.id === 'technical')?.level).toBe(3)
+    const technical = state.player.skills.find((skill) => skill.id === 'technical')
+    expect(technical?.level).toBeGreaterThanOrEqual(10)
+    expect(technical?.level).toBeLessThanOrEqual(20)
+    // A trade is more than its headline: the résumé also leaves a second hand.
+    expect(state.player.skills.some((skill) => skill.id === 'mechanical')).toBe(true)
   })
 
   it('refuses professional work the character was never trained for', () => {
@@ -73,10 +78,10 @@ describe('competence is earned, not declared', () => {
     expect(after.level + after.practice / 100).toBeGreaterThan(before.level + before.practice / 100)
   })
 
-  it('does not hand combat training to a rifle on turn one', () => {
+  it('does not hand weapons training to a rifle on turn one', () => {
     const state = base()
-    const combat = state.player.skills.find((skill) => skill.id === 'combat')
-    expect(combat?.level).toBe(1)
+    expect(state.player.skills.find((skill) => skill.id === 'shooting')).toBeUndefined()
+    expect(levelOf(state, 'shooting')).toBe(0)
     expect(skillsFromOrigin('مهندس سازه', 'fa').some((skill) => skill.id === 'technical')).toBe(true)
   })
 })

@@ -1098,6 +1098,73 @@ button:disabled {
   color: var(--dsh-label-primary);
 }
 
+/* ---------------------------------------------------------- competences */
+/* Same rhythm as the body rows: a name on the left, prose on the right, and no
+   figure anywhere — the number belongs to the narrator, not the sheet. */
+.traits {
+  display: grid;
+  gap: 14px;
+}
+
+.traits__group {
+  display: grid;
+  gap: 6px;
+}
+
+.traits__heading {
+  margin: 0;
+  font-size: 0.66rem;
+  letter-spacing: 0.1em;
+  color: var(--dsh-label-quaternary);
+  text-transform: uppercase;
+}
+
+.traits__list {
+  display: grid;
+  gap: 7px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.trait {
+  display: grid;
+  grid-template-columns: 8.5rem 1fr;
+  gap: 10px;
+  align-items: baseline;
+  padding-block-end: 7px;
+  border-block-end: 1px solid var(--dsh-border-l0);
+}
+
+.trait__name {
+  font-size: 0.72rem;
+  letter-spacing: 0.02em;
+  color: var(--dsh-label-secondary);
+}
+
+.trait__value {
+  font-size: 0.8rem;
+  line-height: 1.6;
+  color: var(--dsh-label-quaternary);
+}
+
+.trait[data-band='working'] .trait__value,
+.trait[data-band='skilled'] .trait__value {
+  color: var(--dsh-label-secondary);
+}
+
+.trait[data-band='professional'] .trait__value,
+.trait[data-band='master'] .trait__value {
+  color: var(--dsh-label-primary);
+}
+
+@media (max-width: 560px) {
+  .trait {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+}
+
 /* ------------------------------------------------------------ directory */
 
 .tabbar {

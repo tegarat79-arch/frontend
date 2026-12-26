@@ -348,6 +348,8 @@ export interface GameState {
   decisions: Decision[]
   /** What the narrator looked up, newest last. Reference material only. */
   dossier?: ResearchNote[]
+  /** The session's history, compacted: opening lines are never dropped. */
+  chronicle?: ChronicleEntry[]
   /** Filled in once by the origin form; absent for sessions that skipped it. */
   origin?: Origin
   log: NarrativeEntry[]
@@ -470,6 +472,14 @@ export interface GameDelta {
   cards?: ActionCard[]
   /** A real-world question for the research desk; the answer lands next turn. */
   lookup?: string
+  /** One compact line for the chronicle, in the player's language. */
+  chronicle?: string
+}
+
+/** One compact line of the session's own history, for long-game compaction. */
+export interface ChronicleEntry {
+  turn: number
+  text: Loc
 }
 
 /** One line on the narrator's research desk. Reference, never plot. */

@@ -179,7 +179,8 @@ export function ageRipples(state: GameState): GameState {
             kind: ripple.kind === 'witness' ? 'fact' : 'clue',
             salience: ripple.kind === 'witness' ? 74 : 58,
             ...(ripple.place ? { links: [] } : {}),
-          }),
+          turn: state.turn,
+        }),
         ]
       }
       continue

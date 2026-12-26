@@ -114,6 +114,57 @@ function applyCharacter(
   })
 }
 
+/**
+ * Nobody is scenery.
+ *
+ * The narrator is allowed to build a stranger out of a sentence, but a name with
+ * no wants is a prop: it cannot surprise the player, and it collapses the moment
+ * the scene needs it to decide something. So a person who arrives without drives
+ * gets the smallest true ones — the ones a person in this city would have after
+ * this winter — and an agenda derived from them, so their clock runs even if the
+ * narrator never thinks about them again.
+ */
+function normaliseCharacter(incoming: GameState['characters'][number]): GameState['characters'][number] {
+  const fallback = {
+    want: {
+      fa: 'که آن‌چه از خودش مانده را کسی نگیرد.',
+      en: 'to keep the little that is still theirs.',
+    },
+    fear: {
+      fa: 'که مجبور شود چیزی را که دارد بدهد.',
+      en: 'being asked to give that little up.',
+    },
+    speech: {
+      fa: 'کم حرف می‌زند و به سؤال قبلی جواب می‌دهد.',
+      en: 'speaks little, and answers the question before the one you asked.',
+    },
+  }
+  const drives = {
+    want: incoming.drives?.want?.fa || incoming.drives?.want?.en ? incoming.drives.want : fallback.want,
+    fear: incoming.drives?.fear?.fa || incoming.drives?.fear?.en ? incoming.drives.fear : fallback.fear,
+    ...(incoming.drives?.secret ? { secret: incoming.drives.secret } : {}),
+  }
+  const agenda =
+    incoming.agenda?.title?.fa || incoming.agenda?.title?.en
+      ? incoming.agenda
+      : {
+          id: `${incoming.id}-own`,
+          title: drives.want,
+          progress: Math.max(0, Math.min(100, incoming.agenda?.progress ?? 0)),
+          onComplete: {
+            fa: 'بدون اینکه کسی از او بپرسد، دنبال خواستهٔ خودش رفت و چیزی را جابه‌جا کرد.',
+            en: 'Acted on their own want without being asked, and moved something in the world.',
+          },
+        }
+  return {
+    ...incoming,
+    speech: incoming.speech?.fa || incoming.speech?.en ? incoming.speech : fallback.speech,
+    drives,
+    agenda,
+    pull: Number.isFinite(incoming.pull) ? incoming.pull : 20,
+  }
+}
+
 function addCharacter(
   characters: GameState['characters'],
   incoming: GameState['characters'][number],
@@ -124,7 +175,7 @@ function addCharacter(
   // the UI after the fact. Unnamed strangers are exempt: they are placeholders.
   const named = incoming.nameKnown !== false
   if (named && characters.some((character) => samePerson(character, incoming))) return characters
-  return [...characters, incoming]
+  return [...characters, normaliseCharacter(incoming)]
 }
 
 function applySkill(skills: GameState['player']['skills'], incoming: GameState['player']['skills'][number]) {

@@ -192,7 +192,8 @@ export function worldPulse(state: GameState): { state: GameState; beat?: Offscre
         // hand it to them as something they know.
         offscreen: true,
         ...(actor.id ? { links: [actor.id] } : {}),
-      }),
+          turn: state.turn,
+        }),
     ],
   }
 

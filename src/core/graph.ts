@@ -111,10 +111,22 @@ export function danglingFacts(state: GameState): string[] {
     .map((fact) => fact.id)
 }
 
+/**
+ * The connection list, capped.
+ *
+ * A long session records hundreds of edges; sending them all is how a prompt
+ * stops being a prompt. The most connected nodes are kept, and the rest is
+ * counted, so the narrator knows there is more without paying for it.
+ */
+export const GRAPH_EDGE_LIMIT = 36
+
 export function graphDigest(state: GameState, lang: Lang): string {
   const edges = sceneEdges(state)
   if (!edges.length) return 'GRAPH\n(no connections recorded yet)'
-  const lines = edges.map((edge) => `${edge.from} —${edge.kind}→ ${edge.to}`)
+  const shown = edges.slice(0, GRAPH_EDGE_LIMIT)
+  const hidden = edges.length - shown.length
+  const lines = shown.map((edge) => `${edge.from} —${edge.kind}→ ${edge.to}`)
+  if (hidden > 0) lines.push(`… and ${hidden} more connections already recorded`)
   const dangling = danglingFacts(state)
   return [
     'GRAPH (node —relation→ node; reuse these ids, and connect every new clue)',

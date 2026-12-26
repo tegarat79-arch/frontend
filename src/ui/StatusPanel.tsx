@@ -2,6 +2,9 @@ import { useState } from 'react'
 import { directoryPeople, directoryPlaces } from '../core/directory.ts'
 import { resolveLoc } from '../core/engine.ts'
 import { num, t } from '../core/i18n.ts'
+import { TRAITS, bandOf as traitBandOf, bandProse } from '../core/traits.ts'
+import type { TraitGroup } from '../core/traits.ts'
+import type { Dict } from '../core/i18n.ts'
 import type { GameState, Lang, Vitals } from '../core/types.ts'
 
 /**
@@ -67,6 +70,13 @@ function bandOf(key: keyof Vitals, value: number): Band {
   return good ? 'good' : bad ? 'bad' : 'warn'
 }
 
+const GROUP_KEY: Record<TraitGroup, keyof Dict> = {
+  body: 'traitBody',
+  hands: 'traitHands',
+  field: 'traitField',
+  people: 'traitPeople',
+}
+
 export function StatusPanel({ state, lang }: { state: GameState; lang: Lang }) {
   const { vitals, conditions } = state.player
   const keys: Array<keyof Vitals> = ['health', 'mind', 'stamina', 'hunger', 'thirst']
@@ -90,6 +100,40 @@ export function StatusPanel({ state, lang }: { state: GameState; lang: Lang }) {
             )
           })}
         </ul>
+      </section>
+
+      {/* Competence, in words. The figure behind each line belongs to the
+          narrator and the adjudicator; the player reads what they could say about
+          themselves out loud. */}
+      <section className="status__section">
+        <h3 className="status__heading">{t(lang, 'competence')}</h3>
+        <div className="traits">
+          {(Object.keys(GROUP_KEY) as TraitGroup[]).map((group) => {
+            const rows = TRAITS.filter((entry) => entry.group === group)
+              .map((entry) => {
+                const skill = state.player.skills.find((candidate) => candidate.id === entry.id)
+                const level = skill?.level ?? 0
+                return { entry, level, trained: Boolean(skill) }
+              })
+              // An untouched competence stays out of sight: nobody lists the
+              // things they have never done.
+              .filter((row) => row.trained || row.level > 0)
+            if (!rows.length) return null
+            return (
+              <div className="traits__group" key={group} data-group={group}>
+                <h4 className="traits__heading">{t(lang, GROUP_KEY[group])}</h4>
+                <ul className="traits__list">
+                  {rows.map(({ entry, level }) => (
+                    <li key={entry.id} className="trait" data-band={traitBandOf(level)}>
+                      <span className="trait__name">{resolveLoc(entry.name, lang)}</span>
+                      <span className="trait__value">{bandProse(level, lang, entry.id)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )
+          })}
+        </div>
       </section>
 
       <section className="status__section">

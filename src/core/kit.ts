@@ -323,8 +323,27 @@ export function useWear(items: Item[], input: string, kind: string): Item[] {
  * ------------------------------------------------------------------ */
 
 /** What the gear really is, and what the player has actually verified. */
+/**
+ * Which gear the prompt talks about.
+ *
+ * A long session fills the bag, and enumerating all of it every turn is how a
+ * prompt quietly becomes unaffordable. The block is therefore ranked and capped:
+ * the things that are worn, the things that have been handled, the weapons and
+ * tools — and a count of the rest, so the narrator knows the bag is bigger than
+ * the list without being told about every spoon.
+ */
+function gearOrder(item: Item): number {
+  const band = item.wear === undefined ? 1 : wearBand(item.wear)
+  const bandScore = band === 'broken' ? 4 : band === 'failing' ? 3 : band === 'worn' ? 2 : 0
+  const category = item.category === 'weapon' ? 3 : item.category === 'tool' ? 2 : 1
+  const handled = item.seen ? 2 : 0
+  return bandScore * 10 + category * 2 + handled
+}
+
 export function gearDigest(state: GameState, lang: Lang): string {
-  const rows = state.inventory.map((item) => {
+  const ordered = [...state.inventory].sort((a, b) => gearOrder(b) - gearOrder(a))
+  const shown = ordered.slice(0, 6)
+  const rows = shown.map((item) => {
     const model = item.model ? GEAR[item.model] : undefined
     const state_ = describeItem(item, lang)
     const known = item.seen
@@ -337,8 +356,9 @@ export function gearDigest(state: GameState, lang: Lang): string {
     return `- ${item.id} «${resolveLoc(item.name, lang)}» ×${item.qty} — ${truth}\n    what the player knows: ${known}; bag says: ${state_.headline}`
   })
 
+  const hidden = ordered.length - shown.length
   return `GEAR — what these things really are, and what the player has verified
-${rows.join('\n')}
+${rows.join('\n')}${hidden > 0 ? `\n- and ${hidden} more in the bag, unremarkable for now` : ''}
 - rules: describe condition only through what the player has checked (the bag line above), never a number, a bar or a percentage. If something is unchecked, the honest answer is that they do not know — not a guess dressed as fact. When the engine hands you an INSPECTION block, that finding is the truth; narrate the handling (cold metal, the smell of old oil, the bolt stopping short), not a status readout. A fault that has not been discovered yet must not be narrated as known.`
 }
 

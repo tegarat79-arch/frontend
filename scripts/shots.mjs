@@ -135,6 +135,16 @@ try {
   await new Promise((resolve) => setTimeout(resolve, 500))
   await shoot(page, '05b-status-fa')
 
+  // 5b2 — the competences section (0–20 behind the scenes, words on screen)
+  await page.evaluate(() => {
+    const heading = [...document.querySelectorAll('.status__heading')].find((node) =>
+      node.textContent?.includes('توانایی‌ها'),
+    )
+    heading?.scrollIntoView({ block: 'start' })
+  })
+  await new Promise((resolve) => setTimeout(resolve, 400))
+  await shoot(page, '05b2-competence-fa')
+
   // 5c — the places tab of the same sheet
   await page.evaluate(() => {
     const tabs = [...document.querySelectorAll('.tabbar__button')]

@@ -107,6 +107,24 @@ export function mergedChain(state: GameState, id: string): Mission[] {
  * Move the wall clock forward. Lives here, with the rest of the clock maths, so
  * the reducer can charge time without importing the offline narrator.
  */
+/**
+ * Move the clock, and the calendar with it.
+ *
+ * The old helper wrapped 23:42 to 00:04 and left the day on 1, which quietly
+ * broke every deadline in the game: a ration that expires at noon of day one can
+ * never expire if the day never turns. A night has to become the next day.
+ */
+export function tickClock(day: number, time: string, minutes: number): { day: number; time: string } {
+  const total = minutesOfTime(time) + Math.max(0, Math.round(minutes))
+  const days = Math.floor(total / (24 * 60))
+  const rest = ((total % (24 * 60)) + 24 * 60) % (24 * 60)
+  const hours = Math.floor(rest / 60)
+  return {
+    day: Math.max(1, day + days),
+    time: `${String(hours).padStart(2, '0')}:${String(rest % 60).padStart(2, '0')}`,
+  }
+}
+
 export function advanceClock(time: string, minutes: number): string {
   const total = (minutesOfTime(time) + Math.max(0, Math.round(minutes))) % (24 * 60)
   const hours = Math.floor(total / 60)

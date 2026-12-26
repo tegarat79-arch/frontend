@@ -72,7 +72,7 @@ export function resolveFactList(state: GameState, ids: string[]): GameState {
  * `limit` keeps the prompt bounded as a long session accumulates clues.
  */
 export function rankedFacts(state: GameState, limit = 14): Fact[] {
-  return [...state.facts]
+  const sorted = [...state.facts]
     .sort((a, b) => {
       if (Boolean(b.pinned) !== Boolean(a.pinned)) return b.pinned ? 1 : -1
       const openDiff = Number(b.status !== 'resolved') - Number(a.status !== 'resolved')
@@ -80,7 +80,11 @@ export function rankedFacts(state: GameState, limit = 14): Fact[] {
       if (b.salience !== a.salience) return b.salience - a.salience
       return b.turn - a.turn
     })
-    .slice(0, limit)
+  // Pinned facts are permanent by contract: they are never pushed out by the
+  // limit, even in a very long session. The limit applies to everything else.
+  const pinned = sorted.filter((fact) => fact.pinned)
+  const rest = sorted.filter((fact) => !fact.pinned).slice(0, Math.max(0, limit - pinned.length))
+  return [...pinned, ...rest]
 }
 
 export function factDigest(state: GameState, lang: Lang, limit = 14): string {
@@ -116,6 +120,8 @@ export function makeFact(input: {
   links?: string[]
   pinned?: boolean
   offscreen?: boolean
+  /** The turn it was learned on. Facts made mid-session carry their own turn. */
+  turn?: number
 }): Fact {
   return {
     id: input.id ?? '',
@@ -124,7 +130,7 @@ export function makeFact(input: {
     status: input.kind === 'insight' ? 'open' : 'known',
     salience: input.salience ?? 60,
     links: input.links ?? [],
-    turn: 0,
+    turn: input.turn ?? 0,
     ...(input.pinned ? { pinned: true } : {}),
     ...(input.offscreen ? { offscreen: true } : {}),
   }

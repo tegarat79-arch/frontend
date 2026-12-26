@@ -65,6 +65,11 @@ export type Dict = {
   hunger: string
   thirst: string
   conditions: string
+  competence: string
+  traitBody: string
+  traitHands: string
+  traitField: string
+  traitPeople: string
   conditionsEmpty: string
   relations: string
   relationsEmpty: string
@@ -220,6 +225,11 @@ export const fa: Dict = {
   hunger: 'گرسنگی',
   thirst: 'تشنگی',
   conditions: 'حالتها',
+  competence: 'توانایی‌ها — آنچه از تو سر می‌زند',
+  traitBody: 'بدن',
+  traitHands: 'دست‌ها و پیشه‌ها',
+  traitField: 'در شهر',
+  traitPeople: 'با آدم‌ها',
   conditionsEmpty: 'بدنت فعلاً چیزی جز خستگی ندارد.',
   relations: 'رابطهها',
   relationsEmpty: 'هنوز کسی به تو اعتماد نکرده.',
@@ -374,6 +384,11 @@ export const en: Dict = {
   hunger: 'Hunger',
   thirst: 'Thirst',
   conditions: 'Conditions',
+  competence: 'What you can do',
+  traitBody: 'Body',
+  traitHands: 'Hands and trades',
+  traitField: 'In the city',
+  traitPeople: 'With people',
   conditionsEmpty: 'Nothing but tiredness in the body.',
   relations: 'Relations',
   relationsEmpty: 'Nobody has decided about you yet.',
