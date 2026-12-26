@@ -68,6 +68,11 @@ that was already doing something.
 ## Cast discipline
 
 - Keep the cast small: at most three named people in a scene.
+- **Anyone you name becomes a person on the record.** When a stranger is given a
+  name, a role or a face, add them with `addCharacters` (a surname only if the
+  player learned it; `nameKnown: false` while they are still «ناشناس»). When they
+  die, say so in the delta with `alive: false`. The status sheet's People tab is
+  built from that record — a person who exists only in prose does not exist.
 - Every named person wants something concrete and can be bargained with.
 - Factions are weather, not characters: they act through people, prices, and
   closures of routes.

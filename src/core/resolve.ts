@@ -16,6 +16,7 @@
 
 import { draw } from './hash.ts'
 import { inspectionTarget, wearBand } from './kit.ts'
+import { readTask } from './skills.ts'
 import { resolveLoc } from './loc.ts'
 import { isSpent } from './missions.ts'
 import type { ActionCard, GameState, Loc, Vitals } from './types.ts'
@@ -137,6 +138,11 @@ export function assessAttempt(state: GameState, input: string, card?: ActionCard
     push(-0.06, 'بدنت در وضعیت بدی است', 'your body is in a bad way')
   }
 
+  // The trade. A professional job is not a brave job: without training the hand
+  // does the wrong thing in the wrong order, and the world says so.
+  const task = readTask(state, input)
+  if (task && task.level <= 3) push(task.delta, task.note.fa, task.note.en)
+
   // The ground.
   if (state.scene.threat >= 3) push(-0.12, 'زیر آتش هستی', 'you are under fire')
   else if (state.scene.threat === 2) push(-0.06, 'کسی حواست را دارد', 'someone is watching')
@@ -199,6 +205,10 @@ export function assessAttempt(state: GameState, input: string, card?: ActionCard
   // A clue you never used is still a clue.
   const liveClues = state.facts.filter((fact) => fact.status !== 'resolved').length
   if (liveClues >= 4) push(0.03, 'سرنخ‌هایت را جمع کرده‌ای', 'you have been putting pieces together')
+
+  // A hard trade with no training is not a long shot, it is a different job:
+  // the ceiling is low whatever the body and the weather are doing.
+  if (task?.refusal) odds = Math.min(odds, 0.14)
 
   odds = Math.max(0.08, Math.min(0.97, odds))
   const bandNow = band(odds)

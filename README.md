@@ -207,7 +207,8 @@ at 420×880):
 | `03-cards-fa.png` | A card's description open (keyboard focus — same panel as hover) |
 | `04-mind-fa.png` | Mindspace: rhythm chips and the scene graph |
 | `05-inventory-fa.png` | Inventory: prose states, an unchecked rifle, inspect buttons |
-| `05b-status-fa.png` | Status: a body described in sentences, no bars, no numbers |
+| `05b-status-fa.png` | Status: a body in sentences, and the People tab (id, score /10, colour) |
+| `05c-places-fa.png` | Status → Places: where you have stood, the current one in green |
 | `06-scene-en.png` | The same session in English (LTR) |
 | `07-mobile-fa.png` | Phone layout — chat takes the full height |
 | `08-missions-mobile.png` | Phone layout, missions pulled up from the pill |
@@ -261,6 +262,44 @@ There is no durability bar in Ravi, and no percentage anywhere.
 
 The same rule governs the status sheet: the body is described in sentences
 («نفس کم داری؛ باید بنشینی»), and relations in words, never in bars.
+
+## Competence: the origin form is a CV, not a wish
+
+The five answers decide what the character can *do*.
+
+- `skills.ts` reads a trade out of the origin (engineer, nurse, soldier, mechanic,
+  teacher, hunter) and gives it level 3; everyone starts with survival 1 and
+  combat 1.
+- A professional job the character was never trained for — structural work,
+  surgery, engines, explosives — is capped at **14% odds**: not a long shot, a
+  different job. The refusal is specific in the prose: the wrong tool, the wrong
+  order, the thing that gives way.
+- Levels move only by practising in a scene (success 22, partial 14, failure 8
+  toward the next level). Nothing levels up off-screen.
+
+## The mind channel is the inside of one head
+
+Toggling mind hands the narrator over to the character's inner voice:
+
+- It speaks in the register the player gave in the origin form — a blunt person
+  thinks in blunt sentences, an engineer notices the missing brace.
+- It reasons **only from what the character knows**: the fact ledger, their own
+  decisions, their body, their trade. Offscreen beats, other people's intentions
+  and anything never learned are explicitly listed as **not known** and are
+  excluded from that prompt.
+- It may infer, and must mark the inference; it may be wrong; it may not be
+  omniscient.
+
+## People and places
+
+The status sheet carries two small tabs:
+
+- **People** — everyone the story has touched, including the stranger built out
+  of a sentence. Each row has a stable number, a short dynamic description, a
+  relationship score out of ten, and one colour: **black** dead, **red** enemy,
+  **green** reachable from where you stand, **blue** ally elsewhere, **grey** a
+  ghost whose location is unknown.
+- **Places** — everywhere you have stood or heard named; the current one is green.
 
 ## Design commitments
 

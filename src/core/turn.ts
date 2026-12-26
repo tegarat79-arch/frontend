@@ -20,7 +20,9 @@ import {
   weatherWear,
 } from './kit.ts'
 import type { Inspection } from './kit.ts'
+import { rememberPlace } from './directory.ts'
 import { ageRipples, consequences, settleAttention, stir } from './ripple.ts'
+import { practise } from './skills.ts'
 import { worldPulse } from './worldbeat.ts'
 import {
   appendEntry,
@@ -197,6 +199,11 @@ export async function runTurn(
   }
 
   if (channel === 'scene') {
+    // Practising is the only thing that moves a level, and it only counts when
+    // the attempt actually happened in a scene.
+    next = { ...next, player: { ...next.player, skills: practise(next, trimmed, attempt) } }
+    next = rememberPlace(next)
+
     // Weather and use do their quiet work: nothing announced, everything real.
     const minutes = attempt?.cost.minutes ?? 5
     next = {

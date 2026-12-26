@@ -12,6 +12,7 @@
  */
 
 import { resolveLoc } from './loc.ts'
+import { mergeSkills, skillsFromOrigin } from './skills.ts'
 import type { GameState, Lang, Loc, Origin } from './types.ts'
 
 export type { Origin }
@@ -52,9 +53,13 @@ export function makeOrigin(input: OriginInput, now = Date.now()): Origin {
 
 /** Write the origin into the world the player is about to enter. */
 export function applyOrigin(state: GameState, origin: Origin): GameState {
+  // The five answers are also a CV: whatever trade the player described becomes
+  // a level, and it starts from what the seed gave everyone.
+  const described = `${origin.past.fa} ${origin.context.fa} ${origin.temperament.fa}`
   const player = {
     ...state.player,
     name: origin.name ? { fa: origin.name, en: origin.name } : state.player.name,
+    skills: mergeSkills(state.player.skills, skillsFromOrigin(described, state.lang)),
   }
 
   // The opening address: the narrator's first line now belongs to this character.

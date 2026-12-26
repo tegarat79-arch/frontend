@@ -28,22 +28,6 @@ const PLACES = {
 
 type Line = { fa: string; en: string }
 
-/** The mind channel: shorter, more intimate, always ends on a question. */
-const MIND_LINES: ReadonlyArray<Line> = [
-  {
-    fa: 'می‌نشینی و به خودت گوش می‌دهی. سه چیز را می‌دانی و هیچ‌کدام را نتوانسته‌ای به هم وصل کنی: زخم مچ، سکوت میرا، و آن سه بار صدای موتور. هر سه یک شب را نشان می‌دهند.\n\nسؤالی که از آن فرار می‌کنی این است: آن شب تو کجا بودی؟',
-    en: 'You sit and listen to yourself. You know three things and have joined none of them: the wrist, Mira\'s silence, and the engine three times. All three point at one night.\n\nThe question you keep stepping around is: where were you that night?',
-  },
-  {
-    fa: 'یک چیز را بلند می‌گویی، فقط برای اینکه بشنوی چقدر احمقانه است. صدایش در سرت می‌شکند و برنمی‌گردد. بعد فکر می‌کنی: اگر میرا راست می‌گفت، پس چه کسی دروغ گفت؟',
-    en: 'You say one thing out loud, just to hear how stupid it sounds. The sound breaks in your head and does not come back. Then: if Mira was telling the truth, who was lying?',
-  },
-  {
-    fa: 'خستگی مثل لایه‌ای روی فکرهایت نشسته. می‌شماری چند نفر در این شهر اسم واقعی‌ات را می‌دانند. به دو نفر می‌رسی و از دومی مطمئن نیستی.\n\nکدام‌یک از آن دو به کریم چیزی گفته است؟',
-    en: 'Tiredness sits on your thinking like a film. You count how many people in this city know your real name. You get to two, and you are not certain about the second.\n\nWhich of those two has told Karim something?',
-  },
-]
-
 const LINES: Record<'observe' | 'move' | 'say' | 'use' | 'do', ReadonlyArray<Line>> = {
   observe: [
     {
@@ -360,6 +344,39 @@ interface OfflineOptions {
 }
 
 /** Deterministic narration + delta for the current turn. */
+/**
+ * The inner voice is not a fortune teller. It gets the character's own words and
+ * one thing they already know, and it thinks from there — nothing about the
+ * street it has not seen.
+ */
+function mindVoice(state: GameState): Line {
+  const origin = state.origin
+  const trim = (text: string) => text.trim().replace(/[.،؛!؟]+$/u, '')
+  const self = trim(
+    origin?.past[state.lang] ??
+      (state.lang === 'fa' ? 'هنوز چیزی از خودت نگفته‌ای' : 'you have not said who you are'),
+  )
+  const temperament = trim(origin?.temperament[state.lang] ?? '')
+  const known = [...state.facts]
+    .filter((fact) => fact.status !== 'resolved')
+    .sort((a, b) => Number(b.pinned ?? false) - Number(a.pinned ?? false) || b.salience - a.salience)[0]
+  const fact = known?.text[state.lang] ?? (state.lang === 'fa' ? 'این‌که هنوز چیزی نمی‌دانی' : 'the fact that you know nothing yet')
+  const trade = state.player.skills.find((skill) => skill.level >= 2)?.name[state.lang]
+
+  const fa = [
+    `تو همان کسی هستی که ${self}. پس چرا دستت وقتی این را می‌گویی می‌لرزد؟\n\nیک چیز را می‌دانی: ${fact}\n\nو یک چیز را نه — و همان یک چیز است که تا صبح بیدارت نگه می‌دارد.`,
+    `«${temperament}» — این را خودت دربارهٔ خودت گفته‌ای. حالا همین آدم باید تصمیم بگیرد.\n\nمی‌دانی: ${fact}\n\nاگر راست باشد، پس کدام حرف قبلی‌ات دیگر راست نیست؟`,
+    `${trade ? `دستت کارِ ${trade} را بلد است؛ سرت هنوز نه.` : 'سرت هنوز عادت ندارد که آرام بگیرد.'}\n\nبرمی‌گردی به تنها چیزی که مطمئنی: ${fact}\n\nهمین کافی است که بلند شوی، یا کافی نیست که بمانی. کدام؟`,
+  ]
+  const en = [
+    `You are the one who ${self}. So why does your hand shake when you say it?\n\nOne thing you know: ${fact}\n\nAnd one thing you do not — and that is the thing keeping you awake.`,
+    `“${temperament}” — your own words about yourself. Now that person has to decide.\n\nYou know this: ${fact}\n\nIf it is true, which earlier sentence of yours is not?`,
+    `${trade ? `Your hand knows ${trade}. Your head does not yet.` : 'Your head has not learned to stay quiet yet.'}\n\nYou go back to the one thing you are sure of: ${fact}\n\nIt is enough to get up, or not enough to stay. Which?`,
+  ]
+  const index = state.turn % fa.length
+  return { fa: fa[index]!, en: en[index]! }
+}
+
 export function offlineTurn({
   state,
   input,
@@ -416,7 +433,7 @@ export function offlineTurn({
       ...(anchor ? { links: [anchor] } : {}),
     })
     return {
-      narration: pick(MIND_LINES, seed)[state.lang],
+      narration: mindVoice(state)[state.lang],
       delta: { vitals: { mind: -1 }, facts: [insight] },
     }
   }
@@ -456,6 +473,27 @@ export function offlineTurn({
       delta: {
         ...(drinking ? { vitals: { thirst: -14, stamina: 2 } } : { vitals: { health: 5, mind: 1 } }),
         scene: { time: advanceClock(state.scene.time, 3) },
+        ...(intent ?? {}),
+      },
+    }
+  }
+
+  // A trade the character does not have: the prose must not pretend otherwise.
+  // Only a *hard* trade refuses this way: firing a rifle at the sky is not
+  // structural engineering, and treating it as such made every shot illiterate.
+  const untrained = attempt?.modifiers.find((modifier) =>
+    /بلد نیستی|no training in/i.test(`${modifier.label.fa} ${modifier.label.en}`),
+  )
+  const firing = /شلیک|تیر|fire|shoot/i.test(input)
+  if (untrained && attempt?.kind !== 'observe' && !firing) {
+    return {
+      narration:
+        state.lang === 'fa'
+          ? `دستت راه را نمی‌داند. کار را شروع می‌کنی و همان قدم اول غلط است: ابزار در جای خودش نمی‌نشیند، ترتیب کار را نمی‌دانی، و چیزی که باید محکم بماند، زیر دستت نرم می‌شود.\n\nتخصصش را نداری — و این هشدارِ کوچکی نیست: همین‌جا کسی هست که می‌داند، یا راهی هست که آماتور هم از آن رد شود.\n\n${beatLine.fa}`
+          : `Your hands do not know the way. You start, and the first step is already wrong: the tool does not seat, the order is wrong, and the thing that was supposed to hold gives under your palm.\n\nYou have no training for this — and that is not a small warning: either someone here knows, or there is a road an amateur can still take.\n\n${beatLine.en}`,
+      delta: {
+        scene: { time: advanceClock(state.scene.time, 8) },
+        vitals: { stamina: -2, mind: -2 },
         ...(intent ?? {}),
       },
     }
@@ -587,6 +625,31 @@ export function offlineTurn({
     const anchor =
       state.characters.find((character) => character.presence === 'present')?.id ??
       state.missions.find((mission) => mission.status === 'open' || mission.status === 'active')?.id
+    const stranger = {
+      id: `stranger-${state.seed}-${state.turn}`,
+      // The player has met them, not been introduced: the directory shows a
+      // placeholder until a name is earned.
+      name: { fa: 'ناشناس', en: 'Unnamed' },
+      nameKnown: false,
+      role: { fa: built.fa, en: built.en },
+      speech: { fa: 'کم‌حرف؛ جواب را با کار می‌دهد، نه با جمله.', en: 'Sparse. Answers with a movement, not a sentence.' },
+      drives: {
+        want: { fa: 'بفهمد تو چرا هنوز این‌جایی.', en: 'To work out why you are still here.' },
+        fear: { fa: 'اینکه اسمش جایی برود که نباید.', en: 'That their name reaches somewhere it should not.' },
+      },
+      agenda: {
+        id: `stranger-agenda-${state.seed}-${state.turn}`,
+        title: { fa: 'شناختنِ تو', en: 'Working you out' },
+        progress: 12,
+        onComplete: {
+          fa: 'ناشناس تصمیم می‌گیرد به کسی دربارهٔ تو چیزی بگوید.',
+          en: 'The stranger decides to tell someone about you.',
+        },
+      },
+      presence: 'present' as const,
+      proximity: 'here' as const,
+      pull: 30,
+    }
     return {
       narration:
         state.lang === 'fa'
@@ -594,6 +657,7 @@ export function offlineTurn({
           : `${built.en}\n\nYou do not have their name, and that is enough to know they are not afraid of you.\n\n${beatLine.en}`,
       delta: {
         scene: { time: advanceClock(state.scene.time, 5) },
+        addCharacters: [stranger],
         facts: [
           makeFact({
             id: `seen-${state.seed}-${state.turn}`,

@@ -7,6 +7,7 @@
  */
 
 import { composeCards } from './cards.ts'
+import { STARTING_SKILLS } from './skills.ts'
 import type {
   GraphEdge,
   Character,
@@ -359,6 +360,9 @@ export function seedState(lang: 'fa' | 'en', seed = Date.now() % 100000): GameSt
       name: { fa: 'تو', en: 'You' },
       vitals: { health: 74, mind: 58, stamina: 41, hunger: 62, thirst: 81 },
       conditions,
+      // What a survivor in this city can do before the origin form says anything
+      // more specific. The form is what turns this into a trade.
+      skills: STARTING_SKILLS,
     },
     inventory,
     relations,
@@ -368,7 +372,30 @@ export function seedState(lang: 'fa' | 'en', seed = Date.now() % 100000): GameSt
     edges,
     cards: [],
     decisions: [],
-    world: { attention: 0, ripples: [], beats: [] },
+    world: {
+      attention: 0,
+      ripples: [],
+      beats: [],
+      places: [
+        {
+          id: 'place-1',
+          name: { fa: 'ترمینال متروک', en: 'Dead terminal' },
+          note: {
+            fa: 'خاکستر نمناک — جایی که چشم باز کردی.',
+            en: 'Damp ash — where you opened your eyes.',
+          },
+          day: 1,
+          time: '03:40',
+        },
+        {
+          id: 'place-2',
+          name: { fa: 'مخزن شرقی', en: 'East reservoir' },
+          note: { fa: 'جایی که نامش را شنیده‌ای، نه خودش را دیده‌ای.', en: 'Named to you, never seen.' },
+          day: 1,
+          time: '03:40',
+        },
+      ],
+    },
     log: [
       {
         id: 'e0',

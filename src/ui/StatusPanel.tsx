@@ -1,6 +1,8 @@
+import { useState } from 'react'
+import { directoryPeople, directoryPlaces } from '../core/directory.ts'
 import { resolveLoc } from '../core/engine.ts'
-import { t } from '../core/i18n.ts'
-import type { GameState, Lang, Relation, Vitals } from '../core/types.ts'
+import { num, t } from '../core/i18n.ts'
+import type { GameState, Lang, Vitals } from '../core/types.ts'
 
 /**
  * The status sheet describes a body, it does not measure one.
@@ -65,49 +67,13 @@ function bandOf(key: keyof Vitals, value: number): Band {
   return good ? 'good' : bad ? 'bad' : 'warn'
 }
 
-const STANCE_WORDS: Array<{ upTo: number; fa: string; en: string; tone: Band }> = [
-  { upTo: -40, fa: 'از تو متنفر است', en: 'past being reasonable with you', tone: 'bad' },
-  { upTo: -15, fa: 'سرد', en: 'cold', tone: 'warn' },
-  { upTo: 15, fa: 'بی‌طرف', en: 'neutral', tone: 'warn' },
-  { upTo: 40, fa: 'به تو اعتماد دارد', en: 'trusts you', tone: 'good' },
-  { upTo: 101, fa: 'با توست', en: 'with you', tone: 'good' },
-]
-
-const TRUST_WORDS: Array<{ upTo: number; fa: string; en: string }> = [
-  { upTo: -40, fa: 'روبه‌رویت دروغ می‌گوید', en: 'lies to your face' },
-  { upTo: -10, fa: 'چیزی را پنهان می‌کند', en: 'is hiding something' },
-  { upTo: 25, fa: 'احتیاط می‌کند', en: 'is careful with you' },
-  { upTo: 60, fa: 'راست می‌گوید، تا جایی که می‌داند', en: 'tells the truth, as far as they know it' },
-  { upTo: 101, fa: 'چیزی از تو پنهان نمی‌کند', en: 'hides nothing from you' },
-]
-
-function word<T extends { upTo: number }>(list: T[], value: number): T {
-  return list.find((entry) => value <= entry.upTo) ?? list[list.length - 1]!
-}
-
-function RelationRow({ relation, lang }: { relation: Relation; lang: Lang }) {
-  const stance = word(STANCE_WORDS, relation.stance)
-  const trust = word(TRUST_WORDS, relation.trust)
-  return (
-    <li className="relation" data-tone={stance.tone}>
-      {/* The group heading already says whether these are people or factions;
-          repeating it inside every row looked like a stray label. */}
-      <div className="relation__head">
-        <span className="relation__name">{resolveLoc(relation.name, lang)}</span>
-      </div>
-      <p className="relation__read">
-        {lang === 'fa' ? stance.fa : stance.en} · {lang === 'fa' ? trust.fa : trust.en}
-      </p>
-      {relation.note ? <p className="relation__note">{resolveLoc(relation.note, lang)}</p> : null}
-    </li>
-  )
-}
-
 export function StatusPanel({ state, lang }: { state: GameState; lang: Lang }) {
   const { vitals, conditions } = state.player
-  const people = state.relations.filter((relation) => relation.kind === 'person')
-  const factions = state.relations.filter((relation) => relation.kind === 'faction')
   const keys: Array<keyof Vitals> = ['health', 'mind', 'stamina', 'hunger', 'thirst']
+  const [tab, setTab] = useState<'people' | 'places'>('people')
+  const people = directoryPeople(state, lang)
+  const places = directoryPlaces(state)
+  const factions = state.relations.filter((relation) => relation.kind === 'faction')
 
   return (
     <div className="status">
@@ -144,34 +110,101 @@ export function StatusPanel({ state, lang }: { state: GameState; lang: Lang }) {
         )}
       </section>
 
+      {/* Two small buttons, as asked: everyone the story has touched, and every
+          place it has named. Colour answers "can I do something about this now?" */}
       <section className="status__section">
-        <h3 className="status__heading">{t(lang, 'relations')}</h3>
-        {state.relations.length ? (
-          <>
-            {people.length ? (
-              <>
-                <h4 className="status__subheading">{t(lang, 'people')}</h4>
-                <ul className="relations">
-                  {people.map((relation) => (
-                    <RelationRow key={relation.id} relation={relation} lang={lang} />
-                  ))}
-                </ul>
-              </>
-            ) : null}
-            {factions.length ? (
-              <>
-                <h4 className="status__subheading">{t(lang, 'factions')}</h4>
-                <ul className="relations">
-                  {factions.map((relation) => (
-                    <RelationRow key={relation.id} relation={relation} lang={lang} />
-                  ))}
-                </ul>
-              </>
-            ) : null}
-          </>
+        <div className="tabbar" role="tablist" aria-label={t(lang, 'peopleTab')}>
+          <button
+            type="button"
+            role="tab"
+            className="tabbar__button"
+            aria-selected={tab === 'people'}
+            data-active={tab === 'people'}
+            onClick={() => setTab('people')}
+          >
+            {t(lang, 'peopleTab')}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            className="tabbar__button"
+            aria-selected={tab === 'places'}
+            data-active={tab === 'places'}
+            onClick={() => setTab('places')}
+          >
+            {t(lang, 'placesTab')}
+          </button>
+        </div>
+
+        {tab === 'people' ? (
+          people.length ? (
+            <ul className="directory">
+              {people.map((person) => (
+                <li
+                  key={person.key}
+                  className="person"
+                  data-colour={person.colour}
+                  data-reachable={person.reachable}
+                >
+                  <span className="person__dot" data-colour={person.colour} aria-hidden="true" />
+                  <div className="person__body">
+                    <div className="person__head">
+                      <span className="person__number">#{num(lang, person.number)}</span>
+                      <span className="person__name">{resolveLoc(person.name, lang)}</span>
+                      <span
+                        className="person__score"
+                        aria-label={t(lang, 'score')}
+                        data-tone={person.score <= 3 ? 'bad' : person.score >= 7 ? 'good' : 'mid'}
+                      >
+                        {num(lang, person.score)}/۱۰
+                      </span>
+                    </div>
+                    <p className="person__note">{resolveLoc(person.description, lang)}</p>
+                    {person.reachable && person.colour !== 'green' ? (
+                      <span className="person__flag">{t(lang, 'reachable')}</span>
+                    ) : null}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="empty">{t(lang, 'noPeople')}</p>
+          )
+        ) : null}
+
+        {tab === 'people' && factions.length ? (
+          <ul className="factions">
+            {factions.map((faction) => (
+              <li key={faction.id} className="faction">
+                <span className="faction__name">{resolveLoc(faction.name, lang)}</span>
+                {faction.note ? (
+                  <span className="faction__note">{resolveLoc(faction.note, lang)}</span>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+
+        {tab === 'places' && (places.length ? (
+          <ul className="directory">
+            {places.map((place) => (
+              <li key={place.key} className="place" data-current={place.current}>
+                <span className="place__dot" data-current={place.current} aria-hidden="true" />
+                <div className="place__body">
+                  <div className="place__head">
+                    <span className="place__name">{resolveLoc(place.name, lang)}</span>
+                    {place.current ? (
+                      <span className="place__badge">{t(lang, 'hereNow')}</span>
+                    ) : null}
+                  </div>
+                  <p className="place__note">{resolveLoc(place.note, lang)}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
         ) : (
-          <p className="empty">{t(lang, 'relationsEmpty')}</p>
-        )}
+          <p className="empty">{t(lang, 'noPlaces')}</p>
+        ))}
       </section>
     </div>
   )

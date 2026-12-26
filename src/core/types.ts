@@ -64,6 +64,15 @@ export interface OffscreenBeat {
   text: Loc
 }
 
+/** A place the player has been, or heard named, with what they know of it. */
+export interface PlaceEntry {
+  id: string
+  name: Loc
+  note: Loc
+  day: number
+  time: string
+}
+
 /**
  * The part of the state that belongs to the world rather than to the player:
  * how awake the block is, what it is still carrying, and what has been happening
@@ -74,6 +83,25 @@ export interface WorldState {
   attention: number
   ripples: Ripple[]
   beats: OffscreenBeat[]
+  /** Places visited or named, newest last; the status sheet lists them. */
+  places: PlaceEntry[]
+}
+
+/**
+ * A competence the character actually has, and how it was earned. Levels are
+ * coarse on purpose: 0 means "an ordinary person", 3 means "this is your trade".
+ * The beginner premium is real — a professional job without the training fails
+ * for a specific reason, not because the dice were unkind.
+ */
+export interface Skill {
+  id: string
+  name: Loc
+  /** 0 (untrained) .. 5 (master) */
+  level: number
+  /** 0..99 — progress toward the next level, earned by practising on screen. */
+  practice: number
+  /** Where the training came from: the origin form, or a turn that taught it. */
+  evidence: Loc
 }
 
 export interface Condition {
@@ -179,12 +207,25 @@ export type Presence = 'present' | 'offstage' | 'gone'
 export interface Character {
   id: string
   name: Loc
+  /** Only when the player has actually learned it. */
+  surname?: Loc
+  /** False for someone the player has met but cannot name yet. */
+  nameKnown?: boolean
+  /** False once they are dead; the directory paints them black. */
+  alive?: boolean
   role: Loc
   /** How they speak: register, tics, what they refuse to say. */
   speech: Loc
   drives: Drives
   agenda: Agenda
   presence: Presence
+  /**
+   * How far away they are, in play terms: `here` (same room), `near` (the same
+   * street or the next one — you can reach them this turn), `far`, or `unknown`
+   * when the player has lost track. This is what makes a person "interactable"
+   * in the directory without pretending everyone is in the room with you.
+   */
+  proximity?: 'here' | 'near' | 'far' | 'unknown'
   /** 0..100 — how hard they are trying to be near the player right now. */
   pull: number
 }
@@ -264,6 +305,8 @@ export interface Player {
   name: Loc
   vitals: Vitals
   conditions: Condition[]
+  /** What this character can actually do. Starts at the origin, grows by play. */
+  skills: Skill[]
 }
 
 /**
@@ -375,6 +418,12 @@ export interface MissionPatch {
 export interface CharacterPatch {
   id: string
   presence?: Presence
+  proximity?: 'here' | 'near' | 'far' | 'unknown'
+  alive?: boolean
+  name?: Loc
+  surname?: Loc
+  nameKnown?: boolean
+  role?: Loc
   pull?: number
   agendaProgress?: number
   agendaNote?: Loc
@@ -396,6 +445,10 @@ export interface GameDelta {
   resolveFacts?: string[]
   /** Autonomous-agent updates, e.g. a character leaving the room. */
   characters?: CharacterPatch[]
+  /** People the world just made concrete — a stranger the player turned to. */
+  addCharacters?: Character[]
+  /** Competence earned this turn (practice, a teacher, a manual). */
+  skills?: Skill[]
   /** New graph edges discovered by the narrator. */
   edges?: GraphEdge[]
   /** Acts that should move a relationship. Weighted, idempotent per turn. */

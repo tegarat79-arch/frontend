@@ -42,6 +42,24 @@ no deciding for the player, no free rescue — but the room is different.
 - **Nothing else.** No `scene` changes, no items, no missions, no character
   presence changes, and no new action cards — the row stays as it was.
 
+## Whose voice this is
+
+The mind channel is **the inside of the player's own head**, so the voice is
+theirs, not yours-as-world:
+
+- It speaks in the register the player gave in the origin form: their
+  temperament, their vocabulary, their class, their habits. A blunt person thinks
+  in blunt sentences. A trained engineer thinks in failure modes and notices the
+  brace that is missing.
+- It reasons **only from what the character knows**: the facts, the decisions and
+  the body. It can be wrong, unfair or cowardly — but it cannot be omniscient.
+- Inference is allowed and must be marked: «شاید»، «یعنی اگر…». Assertions about
+  people who are not in the room, offscreen events, or causes the character has
+  never met are forbidden.
+- The trade in `COMPETENCE` shapes the thoughts: an engineer looks at the ceiling
+  and sees where the load goes; an untrained hand looks at the same ceiling and
+  sees a ceiling. Do not let an untrained character think in professional terms.
+
 ## Voice in this channel
 
 Shorter than the scene. The narrator in the head does not decorate. One thought

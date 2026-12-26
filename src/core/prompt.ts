@@ -19,6 +19,8 @@ import styleMd from '../../prompts/narrator.style.md?raw'
 import { castDigest } from './agents.ts'
 import { decisionDigest } from './decisions.ts'
 import { gearDigest, inspectionDirective } from './kit.ts'
+import { mindDigest } from './mind.ts'
+import { skillsDigest } from './skills.ts'
 import type { Inspection } from './kit.ts'
 import { worldDigest } from './ripple.ts'
 import { improvSection } from './improv.ts'
@@ -153,11 +155,16 @@ export function buildSystemPrompt(
     channel === 'scene' ? worldDigest(state, lang) : '',
     channel === 'scene' && inspection ? inspectionDirective(inspection, lang) : '',
     stateBlock(state, lang),
+    // What the hands were trained for. In the mind channel this is part of the
+    // self; in a scene it is a hard limit on professional work.
+    skillsDigest(state, lang),
     origin,
     castDigest(state, lang),
     decisions ? `RELATIONSHIP LEDGER (what the player actually did)\n${decisions}` : '',
     factDigest(state, lang),
     graphDigest(state, lang),
+    // The mind channel gets a different universe: only what the head contains.
+    channel === 'mind' ? mindDigest(state, lang) : '',
     contractMd.trim().replaceAll('{{LANG}}', langName(lang)),
   ]
     .filter(Boolean)

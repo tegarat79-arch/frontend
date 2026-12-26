@@ -10,6 +10,7 @@ import { expireThreads, mergeThread } from './missions.ts'
 import { rememberFacts, resolveFactList } from './memory.ts'
 import type {
   ActionCard,
+  CharacterPatch,
   Condition,
   GameDelta,
   GameState,
@@ -86,6 +87,50 @@ function upsertMission(missions: Mission[], patch: MissionPatch): Mission[] {
   })
 }
 
+function applyCharacter(
+  characters: GameState['characters'],
+  patch: CharacterPatch,
+): GameState['characters'] {
+  return characters.map((character) => {
+    if (character.id !== patch.id) return character
+    return {
+      ...character,
+      ...(patch.presence ? { presence: patch.presence } : {}),
+      ...(patch.proximity ? { proximity: patch.proximity } : {}),
+      ...(patch.alive !== undefined ? { alive: patch.alive } : {}),
+      ...(patch.name ? { name: patch.name } : {}),
+      ...(patch.surname ? { surname: patch.surname } : {}),
+      ...(patch.role ? { role: patch.role } : {}),
+      ...(patch.nameKnown !== undefined ? { nameKnown: patch.nameKnown } : {}),
+      ...(typeof patch.pull === 'number' ? { pull: clamp(patch.pull, 0, 100) } : {}),
+      ...(typeof patch.agendaProgress === 'number'
+        ? { agenda: { ...character.agenda, progress: clamp(patch.agendaProgress, 0, 100) } }
+        : {}),
+      ...(patch.agendaNote
+        ? { agenda: { ...character.agenda, onComplete: patch.agendaNote } }
+        : {}),
+    }
+  })
+}
+
+function addCharacter(
+  characters: GameState['characters'],
+  incoming: GameState['characters'][number],
+): GameState['characters'] {
+  if (characters.some((character) => character.id === incoming.id)) return characters
+  return [...characters, incoming]
+}
+
+function applySkill(skills: GameState['player']['skills'], incoming: GameState['player']['skills'][number]) {
+  const existing = skills.find((skill) => skill.id === incoming.id)
+  if (!existing) return [...skills, incoming]
+  return skills.map((skill) =>
+    skill.id === incoming.id
+      ? { ...skill, ...incoming, level: Math.max(skill.level, incoming.level) }
+      : skill,
+  )
+}
+
 function applyRelation(relations: GameState['relations'], delta: RelationDelta) {
   const known = relations.some((relation) => relation.id === delta.id)
   if (!known) return relations
@@ -139,21 +184,26 @@ export function applyDelta(state: GameState, delta: GameDelta | undefined): Game
   }
 
   if (delta.characters?.length) {
+    // Patches may name someone who is not in the cast yet only via addCharacters;
+    // a patch for an unknown id is ignored rather than creating a ghost.
     next = {
       ...next,
-      characters: next.characters.map((character) => {
-        const patch = delta.characters?.find((entry) => entry.id === character.id)
-        if (!patch) return character
-        return {
-          ...character,
-          ...(patch.presence ? { presence: patch.presence } : {}),
-          ...(patch.pull !== undefined ? { pull: clamp(patch.pull, 0, 100) } : {}),
-          agenda:
-            patch.agendaProgress !== undefined
-              ? { ...character.agenda, progress: clamp(patch.agendaProgress, 0, 100) }
-              : character.agenda,
-        }
-      }),
+      characters: delta.characters.reduce(
+        (characters, patch) => applyCharacter(characters, patch),
+        next.characters,
+      ),
+    }
+  }
+
+  // People the world just made concrete — a stranger built out of a sentence.
+  for (const person of delta.addCharacters ?? []) {
+    next = { ...next, characters: addCharacter(next.characters, person) }
+  }
+
+  for (const skill of delta.skills ?? []) {
+    next = {
+      ...next,
+      player: { ...next.player, skills: applySkill(next.player.skills, skill) },
     }
   }
 

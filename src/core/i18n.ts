@@ -67,6 +67,15 @@ export type Dict = {
   quantity: string
   condition: string
   inspect: string
+  peopleTab: string
+  placesTab: string
+  hereNow: string
+  reachable: string
+  dead: string
+  score: string
+  skillLevel: string
+  noPeople: string
+  noPlaces: string
   uncheckedHint: string
   steps: string
   stake: string
@@ -195,6 +204,15 @@ export const fa: Dict = {
   relations: 'رابطهها',
   relationsEmpty: 'هنوز کسی به تو اعتماد نکرده.',
   inspect: 'بازرسی',
+  peopleTab: 'افراد',
+  placesTab: 'مکان‌ها',
+  hereNow: 'اینجا',
+  reachable: 'در دسترس',
+  dead: 'مرده',
+  score: 'رابطه',
+  skillLevel: 'مهارت',
+  noPeople: 'هنوز کسی را نمی‌شناسی.',
+  noPlaces: 'جز همین‌جا جایی نمی‌شناسی.',
   uncheckedHint: 'تا خودت نگاهش نکنی، هرچه بگویی حدس است.',
   people: 'اشخاص',
   factions: 'جناحها',
@@ -329,6 +347,15 @@ export const en: Dict = {
   relations: 'Relations',
   relationsEmpty: 'Nobody has decided about you yet.',
   inspect: 'Inspect',
+  peopleTab: 'People',
+  placesTab: 'Places',
+  hereNow: 'Here',
+  reachable: 'Reachable',
+  dead: 'Dead',
+  score: 'Relation',
+  skillLevel: 'Skill',
+  noPeople: 'You know nobody yet.',
+  noPlaces: 'You know nowhere but here.',
   uncheckedHint: 'Until you look at it yourself, anything you say is a guess.',
   people: 'People',
   factions: 'Factions',

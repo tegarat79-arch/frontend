@@ -23,10 +23,11 @@ import { buildSystemPrompt } from '../src/core/prompt.ts'
 import { assessAttempt, attemptLine } from '../src/core/resolve.ts'
 import { unknownReferences } from '../src/core/improv.ts'
 import { describeItem } from '../src/core/kit.ts'
+import { directoryPeople, directoryPlaces } from '../src/core/directory.ts'
 import { analyseRhythm } from '../src/core/rhythm.ts'
 import { parseReply } from '../src/core/parse.ts'
 import { runTurn, sanitiseMindDelta } from '../src/core/turn.ts'
-import { dicts, t } from '../src/core/i18n.ts'
+import { dicts, num, t } from '../src/core/i18n.ts'
 import type { GameState } from '../src/core/types.ts'
 
 const benchOnly = process.argv.includes('--bench')
@@ -74,6 +75,9 @@ async function playSession(): Promise<string> {
     'به آن مرد که کنار بشکه ایستاده نگاه می‌کنم.',
     // The world's answer to a loud act: say it, then let the block catch up.
     'به سمت آسمان شلیک می‌کنم تا هرکس در این محله هست بداند من مانده‌ام.',
+    // A professional job the character was never trained for: the world must
+    // not make them an engineer because the player typed it.
+    'ستون‌های سقف این انبار را حساب می‌کنم تا ببینم می‌توانم بالا بروم.',
     'هیچ کاری نمی‌کنم؛ پشت دیوار می‌نشینم و منتظر روشن شدن هوا می‌مانم.',
   ]
 
@@ -113,7 +117,7 @@ async function playSession(): Promise<string> {
   }
 
   // The mind channel: the world pauses, thinking still costs.
-  const mindInput = 'چرا از دیشب می‌ترسم؟'
+  const mindInput = 'چرا از دیشب می‌ترسم و چه چیزی را دارم از خودم پنهان می‌کنم؟'
   const { state: afterMind } = await runTurn(state, mindInput, undefined, { channel: 'mind' })
   const mindNarrator = afterMind.log.filter((entry) => entry.role === 'narrator').at(-1)
   lines.push(`**ذهن** — بازیکن: «${mindInput}»`)
@@ -122,6 +126,14 @@ async function playSession(): Promise<string> {
   state = afterMind
 
   const rhythm = analyseRhythm(state)
+  lines.push(
+    `**مهارت‌ها:** ${
+      state.player.skills
+        .map((skill) => `${resolveLoc(skill.name, 'fa')} ${num('fa', skill.level)}/۵`)
+        .join(' · ') || '—'
+    }`,
+  )
+  lines.push(`**افراد:** ${directoryPeople(state, 'fa').length} · **مکان‌ها:** ${directoryPlaces(state).length}`)
   lines.push(
     `**جهان:** توجه ${state.world.attention}/۱۰۰ · ${state.world.ripples.length} پیامد در جریان · ${state.world.beats.length} رخدادِ بیرون از صحنه`,
   )

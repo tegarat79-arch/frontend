@@ -113,6 +113,19 @@ When the player handles gear, an **INSPECTION** block is appended: the engine's
 finding, whether it was hidden until the bolt was worked, and the instruction to
 show the discovery in the hands.
 
+## The mind channel is inside one head
+
+`mind` assembles a different document. After the shared rules and style, a
+`COMPETENCE` section lists the character's levels and their evidence, and
+`mindDigest` supplies an `INNER VOICE` block: the facts the character actually
+holds, what they did, what the body is saying, an explicit **WHAT THEY DO NOT
+KNOW** list (offscreen beats, unknowns, other people's intentions), and the voice
+law — the player's own register, marked inference, never omniscient.
+
+The world sections are excluded: `WORLD NOW`, `GEAR`'s hidden state, offscreen
+beats and the discovery brief do not appear in the head. An inner voice that
+knows more than its owner is a hint system wearing a coat.
+
 ## Section order, and why
 
 `buildSystemPrompt()` assembles, in this order:

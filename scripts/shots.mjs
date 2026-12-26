@@ -118,6 +118,14 @@ try {
   })
   await new Promise((resolve) => setTimeout(resolve, 500))
   await shoot(page, '05b-status-fa')
+
+  // 5c — the places tab of the same sheet
+  await page.evaluate(() => {
+    const tabs = [...document.querySelectorAll('.tabbar__button')]
+    tabs.at(-1)?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+  })
+  await new Promise((resolve) => setTimeout(resolve, 400))
+  await shoot(page, '05c-places-fa')
   await page.keyboard.press('Escape')
   await new Promise((resolve) => setTimeout(resolve, 300))
 

@@ -73,10 +73,15 @@ function normalise(parsed: GameState, lang: Lang): GameState {
     log: array(parsed.log),
     // Older saves predate the living world; give them an empty one rather than
     // making the app crash on a save it wrote itself two builds ago.
+    player: {
+      ...parsed.player,
+      skills: array(parsed.player?.skills),
+    },
     world: {
       attention: typeof parsed.world?.attention === 'number' ? parsed.world.attention : 0,
       ripples: array(parsed.world?.ripples),
       beats: array(parsed.world?.beats),
+      places: array(parsed.world?.places),
     },
   }
 }
