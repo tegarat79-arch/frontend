@@ -5,8 +5,8 @@
  * same-origin `/api/*`, so no CORS, and the provider key stays server-side.
  *
  * Configuration (`.env` or real env):
- *   RAVI_BASE_URL   default https://api.kilo.ai/api/v1   (Kilo Gateway, OpenAI-compatible)
- *   RAVI_MODEL      default deepseek/deepseek-chat-v3.1:free
+ *   RAVI_BASE_URL   default https://api.kilo.ai/api/gateway (Kilo, OpenAI-compatible)
+ *   RAVI_MODEL      default nvidia/nemotron-3.5-super-vl:free
  *   RAVI_API_KEY    optional; Kilo serves anonymous free models without one
  *   RAVI_MOCK       "1" forces the offline path so the UI can be exercised without network
  */
@@ -14,7 +14,14 @@
 import { readFileSync } from 'node:fs'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { Plugin } from 'vite'
-import { ANONYMOUS_TOKEN, DEFAULT_MODEL, FREE_MODELS } from '../src/core/freeModels.ts'
+import {
+  ANONYMOUS_TOKEN,
+  DEFAULT_MODEL,
+  FREE_MODELS,
+  KILO_BASE_URL,
+  chatEndpoint,
+  modelsEndpoint,
+} from '../src/core/freeModels.ts'
 
 interface ProviderEnv {
   baseUrl: string
@@ -43,7 +50,7 @@ function providerEnv(): ProviderEnv {
   const pick = (key: string): string | undefined => process.env[key] ?? file[key]
   const apiKey = pick('RAVI_API_KEY') ?? pick('KILO_API_KEY') ?? pick('OPENROUTER_API_KEY')
   return {
-    baseUrl: pick('RAVI_BASE_URL') ?? 'https://api.kilo.ai/api/v1',
+    baseUrl: pick('RAVI_BASE_URL') ?? KILO_BASE_URL,
     model: pick('RAVI_MODEL') ?? DEFAULT_MODEL,
     ...(apiKey ? { apiKey } : {}),
     mock: pick('RAVI_MOCK') === '1',
@@ -99,7 +106,7 @@ async function narrate(req: IncomingMessage, res: ServerResponse): Promise<void>
   const controller = new AbortController()
   const timeout = setTimeout(() => controller.abort(), 90_000)
   try {
-    const response = await fetch(`${env.baseUrl.replace(/\/+$/, '')}/chat/completions`, {
+    const response = await fetch(chatEndpoint(env.baseUrl), {
       method: 'POST',
       signal: controller.signal,
       headers: {
@@ -161,7 +168,7 @@ async function probeProvider(env: ProviderEnv): Promise<Reachability> {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), 4_000)
   try {
-    const response = await fetch(`${env.baseUrl.replace(/\/+$/, '')}/models`, {
+    const response = await fetch(modelsEndpoint(env.baseUrl), {
       signal: controller.signal,
       headers: {
         authorization: env.apiKey ? `Bearer ${env.apiKey}` : 'Bearer anonymous',
@@ -187,7 +194,7 @@ async function catalog(env: ProviderEnv, res: ServerResponse): Promise<void> {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), 5_000)
   try {
-    const response = await fetch(`${env.baseUrl.replace(/\/+$/, '')}/models`, {
+    const response = await fetch(modelsEndpoint(env.baseUrl), {
       signal: controller.signal,
       headers: { authorization: `Bearer ${env.apiKey ?? ANONYMOUS_TOKEN}` },
     })

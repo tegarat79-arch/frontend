@@ -4,11 +4,11 @@
  */
 
 import { seedState } from './content.ts'
-import { DEFAULT_MODEL } from './freeModels.ts'
+import { DEFAULT_MODEL, KILO_BASE_URL } from './freeModels.ts'
 import type { GameState, Lang } from './types.ts'
 
 const SAVE_KEY = 'ravi.save.v1'
-const SETTINGS_KEY = 'ravi.settings.v1'
+const SETTINGS_KEY = 'ravi.settings.v2'
 
 export interface ProviderSettings {
   /** 'proxy' uses this app's own /api/narrate; 'direct' hits the provider. */
@@ -22,7 +22,7 @@ export interface ProviderSettings {
 
 export const defaultSettings: ProviderSettings = {
   mode: 'proxy',
-  baseUrl: 'https://api.kilo.ai/api/v1',
+  baseUrl: KILO_BASE_URL,
   model: DEFAULT_MODEL,
   temperature: 0.85,
 }

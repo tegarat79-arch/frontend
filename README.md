@@ -50,7 +50,7 @@ Two paths, both OpenAI-compatible:
    provider itself. The key lives in memory for the tab and is never written to a
    save file.
 
-Default endpoint is Kilo Gateway (`https://api.kilo.ai/api/v1`) — the gateway the
+Default endpoint is Kilo Gateway (`https://api.kilo.ai/api/gateway`) — the gateway the
 [`openkilo`](https://github.com/athulkrishna2015/openkilo) project exposes to
 OpenCode. **No personal key is needed**: every `:free` model is served to the
 anonymous token (`Authorization: Bearer anonymous`), which is exactly what
@@ -58,10 +58,15 @@ openkilo does. A key is optional and only unlocks the paid catalogue. Any
 compatible endpoint (DeepSeek, Ollama, vLLM, OpenRouter) works by changing two
 fields.
 
+The default narrator is **NVIDIA Nemotron 3.5 Super VL** (`nvidia/nemotron-3.5-super-vl:free`):
+120B total / 12B active, multimodal, 1M-token window. It reasons by default, so the
+first turn of a session is slower than later ones; switch to a non-reasoning `:free`
+id in settings (or `RAVI_MODEL`) if you want snappier turns.
+
 ```bash
 # .env
-RAVI_BASE_URL=https://api.kilo.ai/api/v1
-RAVI_MODEL=z-ai/glm-5:free
+RAVI_BASE_URL=https://api.kilo.ai/api/gateway
+RAVI_MODEL=nvidia/nemotron-3.5-super-vl:free
 # RAVI_API_KEY=...    # optional — not needed for :free models
 ```
 

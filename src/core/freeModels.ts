@@ -7,7 +7,13 @@
  * the provider's own `/models` endpoint answers, that response wins.
  */
 
-export const KILO_BASE_URL = 'https://api.kilo.ai/api/v1'
+/**
+ * Kilo's OpenAI-compatible gateway root. Endpoints hang off it directly:
+ * `<base>/chat/completions`, `<base>/models`.
+ * (Kilo also serves `ai-gateway.kilo.ai/api/v1`, which stays acceptable because
+ * the endpoint helpers below only strip a pasted `/chat/completions` suffix.)
+ */
+export const KILO_BASE_URL = 'https://api.kilo.ai/api/gateway'
 
 /** Sent as `Authorization: Bearer anonymous` when the player has no key. */
 export const ANONYMOUS_TOKEN = 'anonymous'
@@ -19,6 +25,14 @@ export interface FreeModel {
 }
 
 export const FREE_MODELS: FreeModel[] = [
+  {
+    id: 'nvidia/nemotron-3.5-super-vl:free',
+    label: 'Nemotron 3.5 Super VL',
+    note: {
+      fa: 'چندوجهی ۱۲۰B با ۱ میلیون بافت؛ پیش‌فرض. استدلالش پیش‌فرض روشن است، پس نوبت‌ها کمی کندتر شروع می‌شوند',
+      en: '120B multimodal with a 1M window; the default. Reasoning is on by default, so first turns are slower',
+    },
+  },
   {
     id: 'z-ai/glm-5:free',
     label: 'GLM-5',
@@ -51,4 +65,16 @@ export const FREE_MODELS: FreeModel[] = [
   },
 ]
 
-export const DEFAULT_MODEL = FREE_MODELS[0]?.id ?? 'z-ai/glm-5:free'
+export const DEFAULT_MODEL = 'nvidia/nemotron-3.5-super-vl:free'
+
+/** `<base>/chat/completions`, tolerant of a base URL pasted with the path on it. */
+export function chatEndpoint(baseUrl: string): string {
+  const trimmed = baseUrl.trim().replace(/\/+$/, '').replace(/\/chat\/completions$/i, '')
+  return `${trimmed}/chat/completions`
+}
+
+/** `<base>/models` — the catalogue the settings sheet lists. */
+export function modelsEndpoint(baseUrl: string): string {
+  const trimmed = baseUrl.trim().replace(/\/+$/, '').replace(/\/(chat\/completions|models)$/i, '')
+  return `${trimmed}/models`
+}

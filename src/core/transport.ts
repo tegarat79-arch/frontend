@@ -33,7 +33,7 @@ export interface ProviderConfig {
   maxTokens?: number
 }
 
-import { ANONYMOUS_TOKEN, DEFAULT_MODEL, KILO_BASE_URL } from './freeModels.ts'
+import { ANONYMOUS_TOKEN, DEFAULT_MODEL, KILO_BASE_URL, chatEndpoint } from './freeModels.ts'
 
 export class TransportError extends Error {
   readonly status?: number
@@ -72,7 +72,7 @@ export function createProxyTransport(endpoint = '/api/narrate'): NarratorTranspo
 
 export function createDirectTransport(config: ProviderConfig): NarratorTransport {
   return async (request) => {
-    const url = `${config.baseUrl.replace(/\/+$/, '')}/chat/completions`
+    const url = chatEndpoint(config.baseUrl)
     const response = await fetch(url, {
       method: 'POST',
       headers: {

@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { seedState } from '../content.ts'
 import { applyDelta, drift, resolveLoc, sanitiseCards, tickConditions } from '../engine.ts'
+import {
+  DEFAULT_MODEL,
+  FREE_MODELS,
+  KILO_BASE_URL,
+  chatEndpoint,
+  modelsEndpoint,
+} from '../freeModels.ts'
 
 const base = () => seedState('fa', 42)
 
@@ -163,5 +170,28 @@ describe('resolveLoc', () => {
   it('falls back across languages and tolerates undefined', () => {
     expect(resolveLoc({ fa: 'الف', en: 'A' }, 'fa')).toBe('الف')
     expect(resolveLoc(undefined, 'fa')).toBe('')
+  })
+})
+
+describe('gateway endpoints', () => {
+  it('builds chat and catalogue URLs from a bare base', () => {
+    expect(chatEndpoint('https://api.kilo.ai/api/gateway')).toBe(
+      'https://api.kilo.ai/api/gateway/chat/completions',
+    )
+    expect(modelsEndpoint('https://api.kilo.ai/api/gateway')).toBe(
+      'https://api.kilo.ai/api/gateway/models',
+    )
+  })
+
+  it('tolerates trailing slashes and a fully pasted endpoint', () => {
+    expect(chatEndpoint('https://host/v1///')).toBe('https://host/v1/chat/completions')
+    expect(chatEndpoint('https://host/v1/chat/completions')).toBe('https://host/v1/chat/completions')
+    expect(modelsEndpoint('https://host/v1/models')).toBe('https://host/v1/models')
+  })
+
+  it('ships Nemotron 3.5 Super VL as the default narrator', () => {
+    expect(DEFAULT_MODEL).toBe('nvidia/nemotron-3.5-super-vl:free')
+    expect(FREE_MODELS.some((model) => model.id === DEFAULT_MODEL)).toBe(true)
+    expect(KILO_BASE_URL).toBe('https://api.kilo.ai/api/gateway')
   })
 })
