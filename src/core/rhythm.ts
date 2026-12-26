@@ -96,8 +96,11 @@ export function analyseRhythm(state: GameState): Rhythm {
   const liveClues = state.facts.filter((fact) => fact.status !== 'resolved').length
   const deadlineIn = nearestDeadline(state)
 
+  // A development is anything *new* the player learned — a clue counts, not just
+  // a completed agenda. Counting only `kind: 'fact'` left the director stuck on
+  // "complication" for whole sessions, which read as monotony.
   const lastDevelopment = state.facts.reduce(
-    (latest, fact) => (fact.kind === 'fact' ? Math.max(latest, fact.turn) : latest),
+    (latest, fact) => (fact.turn > 0 ? Math.max(latest, fact.turn) : latest),
     -1,
   )
   const quiet = lastDevelopment < 0 ? state.turn : state.turn - lastDevelopment

@@ -75,7 +75,9 @@ suggestion. That is the honest half.
 
 The enforced half is in `runTurn`: when the outcome is `partial` or `failure`, the
 reducer applies the time and body cost **after** the model's delta, regardless of
-what the prose claimed, and appends a system line to the thread naming the reason
+what the prose claimed. The narrator never charges the bill — an earlier build had
+the offline fallback moving the clock too, which billed every failure twice; the
+cost has exactly one owner now, and `resolve.test.ts` guards it. and appends a system line to the thread naming the reason
 (`نشد — چیزی که میخواهی همراهت نیست`). A narrator that writes a clean success on a
 failure band produces a scene that contradicts itself, and the visible price tag
 is what makes that contradiction visible instead of silent.

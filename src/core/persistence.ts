@@ -52,6 +52,28 @@ export function saveSettings(settings: ProviderSettings): void {
   storage()?.setItem(SETTINGS_KEY, JSON.stringify(rest))
 }
 
+/**
+ * Saves are versioned by shape, not by migration scripts. Anything a previous
+ * build did not write is filled in here — a save that predates the decision
+ * ledger or the origin form must still open instead of crashing the app.
+ */
+function normalise(parsed: GameState, lang: Lang): GameState {
+  const array = <T>(value: unknown): T[] => (Array.isArray(value) ? (value as T[]) : [])
+  return {
+    ...parsed,
+    lang,
+    inventory: array(parsed.inventory),
+    relations: array(parsed.relations),
+    characters: array(parsed.characters),
+    facts: array(parsed.facts),
+    missions: array(parsed.missions),
+    edges: array(parsed.edges),
+    cards: array(parsed.cards),
+    decisions: array(parsed.decisions),
+    log: array(parsed.log),
+  }
+}
+
 export function loadSave(lang: Lang): GameState | undefined {
   const store = storage()
   if (!store) return undefined
@@ -60,7 +82,7 @@ export function loadSave(lang: Lang): GameState | undefined {
     if (!raw) return undefined
     const parsed = JSON.parse(raw) as GameState
     if (parsed?.version !== 1 || !Array.isArray(parsed.log)) return undefined
-    return { ...parsed, lang }
+    return normalise(parsed, lang)
   } catch {
     return undefined
   }
@@ -90,7 +112,7 @@ export function importSave(text: string, lang: Lang): GameState | undefined {
   try {
     const parsed = JSON.parse(text) as GameState
     if (parsed?.version !== 1 || !Array.isArray(parsed.log)) return undefined
-    return { ...parsed, lang }
+    return normalise(parsed, lang)
   } catch {
     return undefined
   }

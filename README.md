@@ -115,6 +115,32 @@ scripts/         extract-dsh-prompts.mjs — refresh the pinned prompt sources
 Full write-up, including what is still prompt-level and what the next steps are:
 [`docs/intelligence.md`](docs/intelligence.md) and [`skills/`](skills/README.md).
 
+## A session starts with a form, once
+
+Opening a new session asks five things — the character's **name**, **temperament
+and behaviour**, **body**, **past**, and the **story context** they are walking
+into (`src/ui/OriginSheet.tsx`). The answers are stored on the save as
+`state.origin`, become a `WHO THE PLAYER IS` section of the system prompt, and
+rewrite the opening address so the first line belongs to *this* person. The form
+appears exactly once per session: after that the origin is world state, amended by
+play rather than re-typed. Old saves that predate it open with the default body.
+
+## The right to invent
+
+The information law has two halves, and both matter:
+
+- **Knowledge is closed.** The character knows what is in the ledger, nothing else.
+  A lucky guess in chat is still a guess.
+- **The world is open.** When the player turns to a stranger, an unopened door or a
+  sound in the dark, the narrator must *build* it — material, smell, who touched it
+  before — and record it in the same turn so it becomes canon
+  (`src/core/improv.ts`).
+
+`improvBrief()` also reads the input for **unknown references** («آن مرد»,
+"the stranger") and raises the turn's invention budget when the player points at
+something the state has never defined. The offline narrator does the same thing
+with a small bank of built strangers, so discovery is playable without a model.
+
 ## The table: you command, the world adjudicates
 
 Typing is the main instrument. Cards are affordances, not a menu — and a command
@@ -135,6 +161,17 @@ as this project's own system prompt in
 [`prompts/ravi.system.md`](prompts/ravi.system.md), and the machinery is described
 in [`docs/resolution.md`](docs/resolution.md).
 
+## Design parity with the dsh client
+
+The extra surfaces (thread rail, action cards, sheets, the mind sheet, the origin
+form) are built from DeepSeek Harness's own design tokens, captured from the
+running web client into [`docs/dsh-tokens.json`](docs/dsh-tokens.json) and pinned
+by `src/ui/__tests__/design.test.ts`: neutral-bluish surfaces, white-alpha
+hairlines, the 4/8/12/16/20/28 radius scale, dsh's label and brand/state colours.
+Two deviations are deliberate and documented — Vazirmatn leads the type stack
+(Persian needs a Persian face; dsh's Latin stack is the fallback), and a second
+accent (`--ember`, dsh amber-400) marks deadlines and danger.
+
 ## Skills, and the voice
 
 The writing rules are files, not vibes. `skills/` holds the craft the project runs
@@ -149,6 +186,14 @@ The DeepSeek Harness material that the prompt architecture follows — including
 **MCP layer** (subsystem doc, both user guides, a real MCP session's rendered
 system prompt and tool schemas, and the cordis config) — lives in
 `docs/dsh-prompts/` with a checksummed `MANIFEST.json`.
+
+## Proof by playing
+
+`npx vite-node scripts/play.mts` plays a real session through the whole pipeline
+(origin form → adjudication → prompt → narration → reducer → compiled cards) and
+writes [`docs/session-log.md`](docs/session-log.md), with timings for every
+subsystem. Current numbers: ~0.4 ms per turn without a model, a 28 kB assembled
+prompt (~7 k tokens), a 15 kB save.
 
 ## Design commitments
 

@@ -15,8 +15,9 @@ import {
   type ProviderSettings,
 } from '../core/persistence.ts'
 import { createDirectTransport, createProxyTransport, probeNarrator } from '../core/transport.ts'
+import { applyOrigin } from '../core/origin.ts'
 import { runTurn } from '../core/turn.ts'
-import type { ActionCard, Channel, GameState, Lang, Mission } from '../core/types.ts'
+import type { ActionCard, Channel, GameState, Lang, Mission, Origin } from '../core/types.ts'
 
 export type Health = {
   mode: 'model' | 'offline'
@@ -44,6 +45,10 @@ export interface GameApi {
   send: (input: string, card?: ActionCard) => Promise<void>
   retry: () => Promise<void>
   restart: () => void
+  /** The origin form is open: shown once, at the start of a new session. */
+  originOpen: boolean
+  startOrigin: (origin: Origin) => void
+  skipOrigin: () => void
   setLang: (lang: Lang) => void
   updateSettings: (settings: ProviderSettings) => void
   missionPrompt: (mission: Mission) => string
@@ -51,7 +56,14 @@ export interface GameApi {
 
 export function useGame(): GameApi {
   const [lang, setLangState] = useState<Lang>(detectLang)
-  const [state, setState] = useState<GameState>(() => loadSave(detectLang()) ?? freshGame(detectLang()))
+  // One read of the save slot: whether the origin form is needed depends on it,
+  // and asking twice would be sloppy.
+  const boot = useMemo(() => {
+    const saved = loadSave(detectLang())
+    return { saved, state: saved ?? freshGame(detectLang()) }
+  }, [])
+  const [state, setState] = useState<GameState>(boot.state)
+  const [originOpen, setOriginOpen] = useState(() => !boot.saved)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | undefined>()
   const [lastSource, setLastSource] = useState<'model' | 'offline' | undefined>()
@@ -110,9 +122,21 @@ export function useGame(): GameApi {
     await send(attempt.input, attempt.card)
   }, [send])
 
+  const startOrigin = useCallback((origin: Origin) => {
+    setState((previous) => {
+      const next = applyOrigin(previous, origin)
+      writeSave(next)
+      return next
+    })
+    setOriginOpen(false)
+  }, [])
+
+  const skipOrigin = useCallback(() => setOriginOpen(false), [])
+
   const restart = useCallback(() => {
     clearSave()
     setState(freshGame(lang))
+    setOriginOpen(true)
     setLastSource(undefined)
     setLastFallback(undefined)
     setError(undefined)
@@ -159,6 +183,9 @@ export function useGame(): GameApi {
     send,
     retry,
     restart,
+    originOpen,
+    startOrigin,
+    skipOrigin,
     setLang,
     updateSettings,
     missionPrompt,

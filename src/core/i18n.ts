@@ -22,6 +22,21 @@ export type Dict = {
   actionsHint: string
   composerPlaceholder: string
   composerFree: string
+  originTitle: string
+  originHint: string
+  originName: string
+  originTemperament: string
+  originLooks: string
+  originPast: string
+  originContext: string
+  originNameHint: string
+  originTemperamentHint: string
+  originLooksHint: string
+  originPastHint: string
+  originContextHint: string
+  originStart: string
+  originSkip: string
+  originRequired: string
   send: string
   sending: string
   thinking: string
@@ -140,6 +155,21 @@ export const fa: Dict = {
   actionsHint: 'نگهداشتن انگشت یا بردن نشانگر روی هر کارت، توضیحش را باز میکند.',
   composerPlaceholder: 'چه میکنی؟ چه میگویی؟',
   composerFree: 'هر کاری می‌توانی بخواهی — لازم نیست از کارت‌ها باشد، و لازم نیست شدنی باشد.',
+  originTitle: 'این تازه شروع است — تو کی هستی؟',
+  originHint: 'پنج چیز را یک بار بنویس. بعد از این، داستان خودش این را جلو می‌برد؛ فرم دیگر برنمی‌گردد.',
+  originName: 'نام کاراکتر',
+  originTemperament: 'تیپ شخصیتی و ویژگی‌های رفتاری',
+  originLooks: 'ظاهر و ویژگی‌های جسمانی',
+  originPast: 'گذشته',
+  originContext: 'کانتکس داستانی',
+  originNameHint: 'همان اسمی که شهر صدایت می‌زند.',
+  originTemperamentHint: 'چطور تصمیم می‌گیری، چه چیزی عصبانی‌ات می‌کند، دروغ را چطور می‌گویی.',
+  originLooksHint: 'قد، لاغری، زخم‌ها، چیزی که مردم اول می‌بینند.',
+  originPastHint: 'از کجا آمده‌ای و چه چیزی را پشت سر گذاشتی.',
+  originContextHint: 'چرا همین حالا، همین‌جا، در این وضعیت ایستاده‌ای.',
+  originStart: 'شروع',
+  originSkip: 'رد کن و پیش‌فرض را بپذیر',
+  originRequired: 'دست‌کم یک نام لازم است.',
   send: 'بفرست',
   sending: 'در حال فرستادن…',
   thinking: 'راوی در حال شکلدادن صحنه است…',
@@ -257,6 +287,21 @@ export const en: Dict = {
   actionsHint: 'Hover or press and hold a card to read what it costs.',
   composerPlaceholder: 'What do you do? What do you say?',
   composerFree: 'Ask for anything — it does not have to be a card, and it does not have to work.',
+  originTitle: 'Before the first line — who are you?',
+  originHint: 'Answer this once. After that the story carries it; the form does not come back.',
+  originName: 'Character name',
+  originTemperament: 'Temperament and behaviour',
+  originLooks: 'Body and appearance',
+  originPast: 'Past',
+  originContext: 'Story context',
+  originNameHint: 'The name the city uses.',
+  originTemperamentHint: 'How you decide, what makes you angry, how you lie.',
+  originLooksHint: 'Height, build, scars, the first thing people notice.',
+  originPastHint: 'Where you came from, and what it cost.',
+  originContextHint: 'Why you are here, now, in this state.',
+  originStart: 'Begin',
+  originSkip: 'Skip and keep the default',
+  originRequired: 'At least a name is required.',
   send: 'Send',
   sending: 'Sending…',
   thinking: 'The narrator is shaping the scene…',

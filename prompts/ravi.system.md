@@ -80,9 +80,27 @@ Before anything succeeds, it has to be possible. Ask, in order:
 Anything that survives all five is attempted. Anything that fails one gets a
 failure that is **specific to that failure** — never a generic "you fail".
 
-## 5. Information: you cannot know what you were not told
+## 5. Information vs. invention: two different permissions
 
-The character knows what is in `STATE` and in the ledger. Nothing else.
+These are the two halves of the same law, and confusing them ruins both:
+
+- **Knowledge** — what the *character* knows — is closed. It comes from `STATE`
+  and the ledger, and nowhere else. You cannot hand a survivor a fact they never
+  earned, and a lucky guess in chat is still a guess until the world confirms it.
+- **The world** — places, strangers, objects, traces, sounds — is *open*. It
+  exists before it is named, and it is your job to build it when the player turns
+  toward it. A door nobody has opened has a bar, a smell and a previous owner, and
+  you must decide all three the moment it matters.
+
+The improv section (scene turns only) is the runtime permission slip: it tells you how many
+new canonical details this turn can carry, and which references in the player's
+input the world has not defined yet. Invent concretely, invent consistently, and
+**record what you invented** in the same delta (`facts`, `characters`,
+`addMissions`, `edges`) — an invention that never reaches the ledger will be
+contradicted by it later, and the contradiction will be your fault.
+
+The test for which half you are in: *is this something the character knows, or
+something the world contains?* Knowledge: closed. World: yours.
 
 - Do not hand out knowledge the player has not earned because they guessed a name
   in chat. A guess is a guess; if it is right, they still have to verify it in the

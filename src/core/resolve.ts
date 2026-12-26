@@ -14,6 +14,7 @@
  * narrator writes *how* it happened; this module decides *whether*.
  */
 
+import { draw } from './hash.ts'
 import { resolveLoc } from './loc.ts'
 import { isSpent } from './missions.ts'
 import type { ActionCard, GameState, Loc, Vitals } from './types.ts'
@@ -71,7 +72,9 @@ export function classify(input: string, card?: ActionCard): AttemptKind {
   const text = input.toLowerCase()
   if (/می‌روم|راه می‌افتم|به سمت|head|walk|go to|run to/i.test(text)) return 'move'
   if (/می‌گویم|می‌پرسم|جواب|tell|say|ask|shout/i.test(text)) return 'say'
-  if (/استفاده|باز می‌کنم|می‌نوشم|use|open|drink|swallow/i.test(text)) return 'use'
+  // Opening a wound is not using an item; drinking is. `use` is reserved for
+  // verbs that reach for something in the bag.
+  if (/می‌نوشم|می‌خورم|استفاده|تزریق|drink|swallow|use the|apply/i.test(text)) return 'use'
   if (/نگاه|گوش می‌دهم|زیر نظر|look|listen|watch|scan|check/i.test(text)) return 'observe'
   return 'do'
 }
@@ -92,15 +95,6 @@ function mentions(haystack: string, name: Loc): boolean {
   return nameWords(name).some((word) => haystack.includes(word))
 }
 
-function hash(text: string): number {
-  let value = 2166136261
-  for (let index = 0; index < text.length; index += 1) {
-    value ^= text.charCodeAt(index)
-    value = Math.imul(value, 16777619)
-  }
-  return Math.abs(value)
-}
-
 function band(odds: number): Band {
   if (odds >= 0.85) return 'sure'
   if (odds >= 0.64) return 'likely'
@@ -113,8 +107,11 @@ function band(odds: number): Band {
  * body, the bag, the ground, the people in it, and what the character knows.
  */
 export function assessAttempt(state: GameState, input: string, card?: ActionCard): Attempt {
-  const kind = classify(input, card)
   const haystack = input.toLowerCase()
+  // Reaching for something you are actually carrying is `use`, whatever verb you
+  // wrapped it in — this is the bridge between free text and the inventory.
+  let kind = classify(input, card)
+  if (kind === 'do' && state.inventory.some((item) => mentions(haystack, item.name))) kind = 'use'
   const modifiers: Modifier[] = []
   let odds = BASE[kind]
 
@@ -149,7 +146,10 @@ export function assessAttempt(state: GameState, input: string, card?: ActionCard
   // The people: a request lands differently on someone who owes you.
   if (kind === 'say' || kind === 'do') {
     const present = state.characters.filter((character) => character.presence === 'present')
-    if (present.length) {
+    const absent = state.characters.find(
+      (character) => character.presence !== 'present' && mentions(haystack, character.name),
+    )
+    if (present.length && !absent) {
       const named = present.find((character) => mentions(haystack, character.name)) ?? present[0]!
       const relation = state.relations.find((entry) => entry.id === named.id)
       const stance = relation?.stance ?? 0
@@ -158,10 +158,10 @@ export function assessAttempt(state: GameState, input: string, card?: ActionCard
       else if (stance >= 40) push(0.08, 'به تو اعتماد دارد', 'they trust you')
     }
 
-    const gone = state.characters.find(
-      (character) => character.presence !== 'present' && mentions(haystack, character.name),
-    )
-    if (gone) push(-0.1, 'آن آدم اینجا نیست', 'that person is not here')
+    if (absent) {
+      // You cannot negotiate with an empty room.
+      push(kind === 'say' ? -0.35 : -0.15, 'آن آدم اینجا نیست', 'that person is not here')
+    }
   }
 
   // What the character knows: naming the thread you are working on is real
@@ -176,7 +176,7 @@ export function assessAttempt(state: GameState, input: string, card?: ActionCard
 
   odds = Math.max(0.08, Math.min(0.97, odds))
   const bandNow = band(odds)
-  const roll = (hash(`${state.seed}:${state.turn}:${input}`) % 1000) / 1000
+  const roll = draw(`${state.seed}:${state.turn}:${input}`)
 
   let outcome: Outcome
   if (bandNow === 'sure') outcome = 'success'

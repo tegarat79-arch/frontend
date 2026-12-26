@@ -97,14 +97,18 @@ Everything after it in the assembled prompt is a working part of that law.
 5. `CHECK` — the engine's adjudication of this attempt: band, odds, roll,
    modifiers, outcome (`src/core/resolve.ts`). Scene turns only; the mind channel
    does not roll.
-6. `STATE` — the numbers, clock, inventory, threads.
-7. `CAST` — who wants what, fears what, and how far their private clock has run.
-8. `RELATIONSHIP LEDGER` — what the player actually did to each of them.
-9. `LEDGER` / `GRAPH` — facts and adjacency.
-10. `contract` — the JSON shape and the rules for changing the world.
+6. `IMPROV` — the right to invent: how many new canonical details this turn may
+   carry, and which references in the player's input the world has not defined
+   (`src/core/improv.ts`). Scene turns only.
+7. `STATE` — the numbers, clock, inventory, threads.
+8. `WHO THE PLAYER IS` — the origin form's five answers (`src/core/origin.ts`),
+   marked as never overriding `STATE`. — who wants what, fears what, and how far their private clock has run.
+9. `RELATIONSHIP LEDGER` — what the player actually did to each of them.
+10. `LEDGER` / `GRAPH` — facts and adjacency.
+11. `contract` — the JSON shape and the rules for changing the world.
 
-The order is deliberate: law → channel → rules → voice → pacing → verdict → facts
-→ people → output. The
+The order is deliberate: law → channel → rules → voice → pacing → verdict →
+permission to invent → facts → who you are → people → output. The
 model reads *what kind of turn this is* before it reads *what is true*, which is
 what keeps a crisis act from arriving as a calm paragraph.
 

@@ -219,6 +219,19 @@ export interface Player {
   conditions: Condition[]
 }
 
+/**
+ * Who the player decided to be, asked once at the start of a session and stored
+ * with the save. After that it is world state, not a form.
+ */
+export interface Origin {
+  name: string
+  temperament: Loc
+  looks: Loc
+  past: Loc
+  context: Loc
+  recordedAt?: number
+}
+
 export interface GameState {
   version: 1
   lang: Lang
@@ -233,6 +246,8 @@ export interface GameState {
   cards: ActionCard[]
   /** The relationship ledger: acts the player committed, newest last. */
   decisions: Decision[]
+  /** Filled in once by the origin form; absent for sessions that skipped it. */
+  origin?: Origin
   log: NarrativeEntry[]
   /** Completed narrator exchanges; drives pacing and fatigue. */
   turn: number

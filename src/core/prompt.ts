@@ -18,9 +18,11 @@ import rulesMd from '../../prompts/narrator.rules.md?raw'
 import styleMd from '../../prompts/narrator.style.md?raw'
 import { castDigest } from './agents.ts'
 import { decisionDigest } from './decisions.ts'
+import { improvSection } from './improv.ts'
 import { graphDigest } from './graph.ts'
 import { resolveLoc } from './loc.ts'
 import { factDigest } from './memory.ts'
+import { originDigest } from './origin.ts'
 import { checkDirective } from './resolve.ts'
 import type { Attempt } from './resolve.ts'
 import { rhythmDirective } from './rhythm.ts'
@@ -111,11 +113,14 @@ export function buildSystemPrompt(
   state: GameState,
   channel: Channel = 'scene',
   attempt?: Attempt,
+  /** The player's text, when this prompt is being built for a specific attempt. */
+  input = '',
 ): string {
   const lang = state.lang
   const rules = channel === 'mind' ? `${rulesMd.trim()}\n\n---\n\n${mindMd.trim()}` : rulesMd.trim()
 
   const decisions = decisionDigest(state, lang)
+  const origin = originDigest(state, lang)
 
   // Section order matters: the director's beat is read right before the state so
   // the model knows what the scene owes before it writes a line of it.
@@ -127,7 +132,10 @@ export function buildSystemPrompt(
     rhythmDirective(state),
     // The engine's verdict on this attempt. It outranks the prose.
     channel === 'scene' && attempt ? checkDirective(attempt) : '',
+    // Discovery: what the player just pointed at that the world has not built.
+    channel === 'scene' ? improvSection(state, input) : '',
     stateBlock(state, lang),
+    origin,
     castDigest(state, lang),
     decisions ? `RELATIONSHIP LEDGER (what the player actually did)\n${decisions}` : '',
     factDigest(state, lang),
@@ -146,7 +154,7 @@ export function buildPromptBundle(
 ): PromptBundle {
   const lang = state.lang
   return {
-    system: buildSystemPrompt(state, channel, attempt),
+    system: buildSystemPrompt(state, channel, attempt, input),
     messages: [
       { role: 'user', content: `RECENT THREAD (${channel})\n${recentThread(state, lang, channel)}` },
       { role: 'assistant', content: 'Understood. Continue.' },

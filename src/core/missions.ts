@@ -102,3 +102,13 @@ export function mergedChain(state: GameState, id: string): Mission[] {
   }
   return chain
 }
+
+/**
+ * Move the wall clock forward. Lives here, with the rest of the clock maths, so
+ * the reducer can charge time without importing the offline narrator.
+ */
+export function advanceClock(time: string, minutes: number): string {
+  const total = (minutesOfTime(time) + Math.max(0, Math.round(minutes))) % (24 * 60)
+  const hours = Math.floor(total / 60)
+  return `${String(hours).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`
+}

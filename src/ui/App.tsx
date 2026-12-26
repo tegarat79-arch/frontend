@@ -7,6 +7,7 @@ import { Composer } from './Composer.tsx'
 import { Header } from './Header.tsx'
 import { InventoryPanel } from './InventoryPanel.tsx'
 import { MindSheet } from './MindSheet.tsx'
+import { OriginSheet } from './OriginSheet.tsx'
 import { MissionRail } from './MissionRail.tsx'
 import { SettingsSheet } from './SettingsSheet.tsx'
 import { Sheet } from './Sheet.tsx'
@@ -61,6 +62,9 @@ export function App() {
 
   return (
     <div className="app" dir={dir(lang)}>
+      {game.originOpen ? (
+        <OriginSheet lang={lang} onStart={game.startOrigin} onSkip={game.skipOrigin} />
+      ) : null}
       <Header state={state} lang={lang} onLang={game.setLang} onSettings={() => setDrawer('settings')} />
 
       <div className="shell">

@@ -30,11 +30,16 @@ describe('what the player is doing', () => {
   it('reads free text into an attempt kind', () => {
     expect(classify('به سمت مخزن راه می‌افتم.')).toBe('move')
     expect(classify('به میرا می‌گویم که دیشب کجا بودم.')).toBe('say')
-    expect(classify('قوطی آب را باز می‌کنم.')).toBe('use')
+    expect(classify('قوطی آب را باز می‌کنم.')).toBe('do')
     expect(classify('به صداها گوش می‌دهم.')).toBe('observe')
-    expect(classify('در را با میلگرد باز می‌کنم.')).toBe('use')
+    expect(classify('در را با میلگرد باز می‌کنم.')).toBe('do')
     expect(classify('سریع از کوچه فرار می‌کنم.')).toBe('do')
     expect(classify('در را با شانه‌ام می‌شکنم.')).toBe('do')
+  })
+
+  it('promotes an interaction with a carried item to `use`', () => {
+    expect(assessAttempt(state(), 'قوطی آب را باز می‌کنم.').kind).toBe('use')
+    expect(assessAttempt(state(), 'زخم مچم را باز می‌کنم.').kind).toBe('do')
   })
 
   it('lets a card carry its own kind and intent', () => {
@@ -180,6 +185,34 @@ describe('the world charges, whatever the prose says', () => {
     expect(verdictEntry).toBeDefined()
   })
 
+  it('charges a failure exactly once, not twice', async () => {
+    const base = state((draft) => {
+      draft.scene.threat = 3
+      draft.player.vitals = { health: 20, mind: 20, stamina: 60, hunger: 40, thirst: 40 }
+    })
+    const refusing = ['الف', 'ب', 'پ', 'ت', 'ث', 'ج', 'چ', 'ح']
+      .map((input) => ({ input, judged: assessAttempt(base, input) }))
+      .find((entry) => entry.judged.outcome === 'failure')
+    expect(refusing).toBeDefined()
+
+    const { state: next } = await runTurn(base, refusing!.input)
+    const price = refusing!.judged.cost
+    const staminaSpent = refusing!.judged.cost.vitals.stamina ?? 0
+
+    // Stamina: the check's price plus the turn's own drift — never twice the
+    // price, which is what the old double-charge produced.
+    const spent = base.player.vitals.stamina - next.player.vitals.stamina
+    const priceOnly = Math.abs(staminaSpent)
+    expect(spent).toBeGreaterThanOrEqual(priceOnly)
+    expect(spent).toBeLessThanOrEqual(priceOnly + 4)
+
+    // The clock moves by the check's minutes exactly: the narrator does not add.
+    const [h1, m1] = base.scene.time.split(':').map(Number)
+    const [h2, m2] = next.scene.time.split(':').map(Number)
+    const moved = (h2! * 60 + m2!) - (h1! * 60 + m1!)
+    expect(moved).toBe(price.minutes)
+  })
+
   it('narrates a specific failure offline', () => {
     const base = state((draft) => {
       draft.scene.threat = 3
@@ -192,7 +225,9 @@ describe('the world charges, whatever the prose says', () => {
       attempt: { ...judged, outcome: 'failure' },
     })
     expect(reply.narration).not.toBe('')
-    expect(reply.delta?.vitals?.health).toBeUndefined()
-    expect(reply.delta?.scene?.time).not.toBe(base.scene.time)
+    // The narrator does not charge the bill: the turn does, once.
+    expect(reply.delta?.vitals).toBeUndefined()
+    expect(reply.delta?.scene?.time).toBeUndefined()
+    expect(reply.delta?.scene?.threat).toBeUndefined()
   })
 })

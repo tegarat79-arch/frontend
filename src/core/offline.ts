@@ -7,6 +7,9 @@
  */
 
 import { makeDecision } from './decisions.ts'
+import { fnv1a } from './hash.ts'
+import { unknownReferences } from './improv.ts'
+import { advanceClock } from './missions.ts'
 import { makeFact } from './memory.ts'
 import { analyseRhythm } from './rhythm.ts'
 import type { Beat } from './rhythm.ts'
@@ -99,6 +102,14 @@ const LINES: Record<'observe' | 'move' | 'say' | 'use' | 'do', ReadonlyArray<Lin
 const BEAT_EVENTS: Record<Beat, ReadonlyArray<Line>> = {
   complication: [
     {
+      fa: 'سایه‌ای که در کوچه بود حالا سرِ خیابان است. حرکت نکرده — منتقل شده. و تو بین او و تنها راه بیرون ایستاده‌ای.',
+      en: 'The shadow from the alley is now at the head of the street. It did not move — it relocated. And you are between it and the only way out.',
+    },
+    {
+      fa: 'پارچهٔ دور مچت دو گره دارد و تو فقط یک گره بلدی. یک بار بازش کرده‌اند و دوباره بسته‌اند — بی‌آنکه چیزی از زخم کم شود.',
+      en: 'The wrap on your wrist has two knots and you only know one. Someone opened it and retied it — without taking anything from the wound.',
+    },
+    {
       fa: 'جلوی درِ خروجی، یک تیر فلزی تازه جوش خورده است. دیشب نبود. کسی تصمیم گرفته تو بمانی.',
       en: 'A fresh weld bars the fire exit. It was not there last night. Someone has decided you stay.',
     },
@@ -108,6 +119,14 @@ const BEAT_EVENTS: Record<Beat, ReadonlyArray<Line>> = {
     },
   ],
   revelation: [
+    {
+      fa: 'در جیب کاپشنت کاغذی هست که خودت ننوشته‌ای: سه اسم، و اسم دوم مال توست.',
+      en: 'In your coat pocket is a slip you did not write: three names, and the second one is yours.',
+    },
+    {
+      fa: 'شمارهٔ روی دیوار را با فهرست کوتاه ذهنت مقایسه می‌کنی: یکی از آن سه نفر، ساعت سه و نیم اینجا بوده است.',
+      en: 'You check the number on the wall against your short list: one of those three was here at half past three.',
+    },
     {
       fa: 'روی دیوار، با زغال، شماره‌ای نوشته شده که شمارهٔ خودت است. زیرش: «دو نفر دیگر هم می‌دانند.»',
       en: 'On the wall, in charcoal, your own number. Under it: "two others know too."',
@@ -119,6 +138,14 @@ const BEAT_EVENTS: Record<Beat, ReadonlyArray<Line>> = {
   ],
   escalation: [
     {
+      fa: 'قیمت آب در بازار سوخته همین یک ساعت دو برابر شده. یعنی کسی می‌داند مخزن چه دارد — و تو هنوز لب به آن نزده‌ای.',
+      en: 'The price of water at the burnt market doubled this hour. Someone knows what the reservoir holds — and you have not even reached it.',
+    },
+    {
+      fa: 'دورتر، جایی که کوچه به خیابان می‌رسد، سگ‌ها یک‌باره ساکت می‌شوند. سکوتشان همیشه یعنی یک نفر آمده است.',
+      en: 'Further off, where the alley meets the street, the dogs go quiet at once. Their silence always means someone has come.',
+    },
+    {
       fa: 'صدای موتور می‌آید و این بار نمی‌ایستد. نور چراغ‌هایش از شکاف سقف می‌گذرد و روی صورتت می‌ماند.',
       en: 'An engine, and this time it does not stop. Its lights cross the roof break and settle on your face.',
     },
@@ -128,6 +155,14 @@ const BEAT_EVENTS: Record<Beat, ReadonlyArray<Line>> = {
     },
   ],
   breather: [
+    {
+      fa: 'سرت را تکیه می‌دهی و چشم می‌بندی. بوی باران کهنه در هوا هست؛ چیزی که دو سال است نباید باشد.',
+      en: 'You lean your head back and close your eyes. There is old rain in the air — something that should not have existed for two years.',
+    },
+    {
+      fa: 'چراغ‌قوه را خاموش می‌کنی. در تاریکی، سرانگشتت جای زخم مچ را پیدا می‌کند، بی‌آنکه نگاه کنی — بدنت چیزی را به یاد دارد که تو نداری.',
+      en: 'You kill the torch. In the dark your fingertip finds the wrist cut without looking — your body remembers something you do not.',
+    },
     {
       fa: 'چند دقیقه هیچ اتفاقی نمی‌افتد. میرا کنارت می‌نشیند و بی‌آنکه نگاهت کند، نصف قرص نان را می‌دهد.',
       en: 'For a few minutes nothing happens. Mira sits beside you and, without looking up, hands you half a loaf.',
@@ -201,6 +236,59 @@ const FAIL_LINES: Record<'observe' | 'move' | 'say' | 'use' | 'do', ReadonlyArra
   ],
 }
 
+/**
+ * The fallback's right to invent. Each entry is a *world* detail — a thing, a
+ * place, a trace — never a fact about what the character knows. Whatever is
+ * invented here is written into the ledger in the same turn, so it becomes canon
+ * and the next turn has to be consistent with it.
+ */
+/**
+ * A stranger or a thing the player just pointed at, built on the spot. Concrete
+ * on purpose: the system prompt asks for material, size, smell and previous
+ * owner, and the fallback is held to the same standard it holds the model to.
+ */
+const UNKNOWN_BUILDS: ReadonlyArray<{ fa: string; en: string }> = [
+  {
+    fa: 'مردی است لاغر، با دستکش‌های بریده و کلیدی که با نخ به کمربندش بسته شده. بوی روغن سوخته می‌دهد و دستش را روی دهانش گرفته — نه از سرما.',
+    en: 'A thin man, cut-off gloves, a key tied to his belt with string. He smells of burnt oil and keeps a hand over his mouth — not from the cold.',
+  },
+  {
+    fa: 'زنی است که چادرش را مثل بقچه بسته و در آن سیم و فلز است، نه پارچه. وقتی نگاهش می‌کنی، سرش را نمی‌گرداند؛ فقط محکم‌تر بقچه را می‌گیرد.',
+    en: 'A woman carries her shawl bundled like a sack, and inside it is wire and metal, not cloth. When you look at her she does not turn away; she only holds the bundle tighter.',
+  },
+  {
+    fa: 'یک نوجوان با چراغ‌قوه‌ای که باتری‌اش با سیم بیرون وصل شده؛ چراغ را به سمت تو گرفته و لیوان حلبی در دست دیگرش است. کلاه‌اش اسم دو نفر را دارد، یکی‌شان خط خورده.',
+    en: 'A teenager, torch wired to an external battery, pointed at you, tin cup in the other hand. Two names on the cap, one crossed out.',
+  },
+]
+
+const INVENTIONS: ReadonlyArray<{ text: Loc }> = [
+  {
+    text: {
+      fa: 'روی دیوار، با میخ، تکه‌ای پارچه آویزان است: همان پارچهٔ مچ تو، ولی دو گره خورده — و تو فقط یک گره بلدی.',
+      en: 'Nailed to the wall is a strip of cloth: the wrap from your wrist, but double-knotted — and you only know the single knot.',
+    },
+  },
+  {
+    text: {
+      fa: 'پشت بشکه، یک قوطی حلبی خالی است که ته‌اش سوراخ شده؛ کسی از آن به‌عنوان صافی استفاده کرده، تازه.',
+      en: 'Behind the barrel is an empty tin, punctured at the base; someone used it as a filter, recently.',
+    },
+  },
+  {
+    text: {
+      fa: 'کنار در، با گچ شماره‌ای نوشته شده که با شمارهٔ تو یکی است، ولی یک رقم اضافه دارد.',
+      en: 'Beside the door, in chalk, a number that matches yours — with one digit too many.',
+    },
+  },
+  {
+    text: {
+      fa: 'یک جفت جای پا در خاکستر، به سمت دیوار، و بعد هیچ. کسی آنجا ایستاده و برنگشته.',
+      en: 'A pair of footprints in the ash, heading into the wall, then nothing. Someone stood there and did not come back.',
+    },
+  },
+]
+
 /** Acts the player states outright, so the offline ledger is never fiction. */
 const INTENTS: ReadonlyArray<{ kind: DecisionKind; re: RegExp; text: Loc }> = [
   {
@@ -240,17 +328,21 @@ function intentDecision(state: GameState, input: string): NarratorReply['delta']
   }
 }
 
-function hash(text: string): number {
-  let value = 2166136261
-  for (let index = 0; index < text.length; index += 1) {
-    value ^= text.charCodeAt(index)
-    value = Math.imul(value, 16777619)
-  }
-  return Math.abs(value)
-}
-
 function pick<T>(list: readonly T[], seed: number): T {
   return list[seed % list.length] as T
+}
+
+/**
+ * Rotate a fixture bank without repeating the previous turn. A fallback narrator
+ * that says the same sentence twice is worse than one that says something plain,
+ * so the index moves on when the last line already used it.
+ */
+function pickFresh<T extends { fa: string }>(list: ReadonlyArray<T>, index: number, lastText: string): T {
+  for (let step = 0; step < list.length; step += 1) {
+    const candidate = list[(index + step) % list.length]!
+    if (!lastText.includes(candidate.fa)) return candidate
+  }
+  return list[index % list.length] as T
 }
 
 interface OfflineOptions {
@@ -270,7 +362,7 @@ export function offlineTurn({
   channel = 'scene',
   attempt,
 }: OfflineOptions): NarratorReply {
-  const seed = hash(`${state.seed}:${state.turn}:${input}`)
+  const seed = fnv1a(`${state.seed}:${state.turn}:${input}`)
 
   if (channel === 'mind') {
     // Insight without a cost is cheating: the mind, or the body, pays.
@@ -292,20 +384,50 @@ export function offlineTurn({
       delta: { vitals: { mind: -1 }, facts: [insight] },
     }
   }
-  const kind = card?.kind ?? 'observe'
-  const line = pick(LINES[kind] ?? LINES.observe, seed)
+  // The attempt decides what is being narrated. Falling back to `observe` for
+  // every typed action was the bug that made free text read like a card.
+  const kind = card?.kind ?? attempt?.kind ?? 'observe'
+  const lastText = state.log.filter((entry) => entry.role === 'narrator').at(-1)?.text.fa ?? ''
+  // Rotate with the turn so two consecutive turns never repeat a fixture, and
+  // keep the seed so a session still replays identically.
+  const line = pickFresh(LINES[kind] ?? LINES.observe, seed + state.turn, lastText)
   const place = kind === 'move' ? PLACES.alley : state.scene.place
 
   // The director, not the seed, decides what kind of turn this is.
   const rhythm = analyseRhythm(state)
-  const beatLine = pick(BEAT_EVENTS[rhythm.beat], seed)
+  const beatLine = pickFresh(BEAT_EVENTS[rhythm.beat], state.turn + seed, lastText)
+
+  // Standing still is a decision; narrating it as "you reach out and do it" was
+  // the worst line the old fallback could produce.
+  const waiting = /هیچ کاری|صبر می‌کنم|منتظر|نمی‌کنم|wait|do nothing|sit still/i.test(input)
   const threatStep = rhythm.beat === 'escalation' || rhythm.beat === 'turn' ? 1 : rhythm.beat === 'breather' ? -1 : 0
   const threat = Math.max(0, Math.min(3, state.scene.threat + threatStep)) as 0 | 1 | 2 | 3
   const intent = intentDecision(state, input)
 
+  const drinking = kind === 'use' && /آب|قوطی|canteen|water|drink/i.test(input)
+  const treating = kind === 'use' && /بتادین|iodine|زخم|wound/i.test(input)
+
+  if (drinking || treating) {
+    return {
+      narration:
+        state.lang === 'fa'
+          ? drinking
+            ? `قوطی را باز می‌کنی و یک قلپ می‌نوشی. آب مزهٔ فلز می‌دهد و کم است، و برای اولین بار از دیشب سرت کمی صاف می‌شود.\n\n${beatLine.fa}`
+            : `بتادین را روی زخم می‌ریزی. می‌سوزد و بعد بی‌حس می‌شود؛ دستت دیگر آن بوی بد را نمی‌دهد.\n\n${beatLine.fa}`
+          : drinking
+            ? `You open the canteen and drink. The water tastes of metal and is not much, and for the first time since last night your head clears a little.\n\n${beatLine.en}`
+            : `You pour the iodine over the cut. It burns, then goes numb; your hand no longer smells wrong.\n\n${beatLine.en}`,
+      delta: {
+        ...(drinking ? { vitals: { thirst: -14, stamina: 2 } } : { vitals: { health: 5, mind: 1 } }),
+        scene: { time: advanceClock(state.scene.time, 3) },
+        ...(intent ?? {}),
+      },
+    }
+  }
+
   const delta: NonNullable<NarratorReply['delta']> = {
     scene: {
-      time: bumpClock(state.scene.time, kind === 'move' ? 35 : 12),
+      time: advanceClock(state.scene.time, kind === 'move' ? 35 : 12),
       threat,
       ...(kind === 'move' ? { place } : {}),
     },
@@ -359,19 +481,79 @@ export function offlineTurn({
     ]
   }
 
+  // Discovery: the player pointed at something undefined, so the fallback builds
+  // it — concretely, and recorded in the ledger in the same turn.
+  const unknown = unknownReferences(state, input)
+  if (unknown.length) {
+    // Respect the noun the player used: «آن مرد» must not be answered with a
+    // woman holding a bundle.
+    const noun = unknown[0]!
+    const feminine = /زن|دختر|مادر|woman|girl|mother/i.test(noun)
+    const masculine = /مرد|پسر|پدر|man|boy|father/i.test(noun)
+    const bank = feminine
+      ? UNKNOWN_BUILDS.filter((_, index) => index === 1)
+      : masculine
+        ? UNKNOWN_BUILDS.filter((_, index) => index !== 1)
+        : UNKNOWN_BUILDS
+    const built = pick(bank, fnv1a(noun))
+    const anchor =
+      state.characters.find((character) => character.presence === 'present')?.id ??
+      state.missions.find((mission) => mission.status === 'open' || mission.status === 'active')?.id
+    return {
+      narration:
+        state.lang === 'fa'
+          ? `${built.fa}\n\nاسمش را نمی‌دانی و همین کافی است که بفهمی از تو نمی‌ترسد.\n\n${beatLine.fa}`
+          : `${built.en}\n\nYou do not have their name, and that is enough to know they are not afraid of you.\n\n${beatLine.en}`,
+      delta: {
+        scene: { time: advanceClock(state.scene.time, 5) },
+        facts: [
+          makeFact({
+            id: `seen-${state.seed}-${state.turn}`,
+            text: { fa: `«${unknown[0]}» که دیدی: ${built.fa}`, en: `The ${unknown[0]} you saw: ${built.en}` },
+            kind: 'clue',
+            salience: 72,
+            ...(anchor ? { links: [anchor] } : {}),
+          }),
+        ],
+        ...(intent ?? {}),
+      },
+    }
+  }
+
+  if (waiting) {
+    return {
+      narration:
+        state.lang === 'fa'
+          ? `کاری نمی‌کنی و همین سخت‌ترین کار است. جایی می‌نشینی که دیوار پشتت باشد و منتظر می‌مانی؛ بدنت آرام می‌گیرد و سرت شروع می‌کند به شمردن چیزهایی که نمی‌خواهی بشماری.\n\n${beatLine.fa}`
+          : `You do nothing, and that is the hardest thing available. You sit where the wall covers your back and wait; your body settles and your head starts counting things you would rather not count.\n\n${beatLine.en}`,
+      delta: {
+        vitals: { stamina: 4, mind: -1, hunger: 1 },
+        scene: { time: advanceClock(state.scene.time, 20) },
+        ...(intent ?? {}),
+      },
+    }
+  }
+
+  // Speaking to someone who is not in the room is its own kind of silence.
+  if (kind === 'say' && attempt?.modifiers.some((modifier) => modifier.label.en.includes('not here'))) {
+    return {
+      narration:
+        state.lang === 'fa'
+          ? `حرف را می‌زنی و جواب از جای خالی می‌آید. آن آدم اینجا نیست؛ کسی که باید بشنود، نمی‌شنود — و حالا یک نفر دیگر شنیده است.\n\n${beatLine.fa}`
+          : `You say it and the answer comes from an empty place. They are not here; whoever needed to hear it did not — and someone else did.\n\n${beatLine.en}`,
+      delta: { scene: {}, ...(intent ?? {}) },
+    }
+  }
+
   // A verdict is not decoration: when the attempt failed, the fixture says so.
   if (attempt && attempt.outcome === 'failure') {
     const failed = pick(FAIL_LINES[kind] ?? FAIL_LINES.do, seed)
     return {
       narration: `${failed[state.lang]}\n\n${beatLine[state.lang]}`,
+      // Cost is charged once, by the turn, not here: narrating a failure must not
+      // double the bill.
       delta: {
-        scene: {
-          time: bumpClock(state.scene.time, attempt.cost.minutes),
-          ...(attempt.cost.threat
-            ? { threat: Math.max(0, Math.min(3, state.scene.threat + attempt.cost.threat)) as 0 | 1 | 2 | 3 }
-            : {}),
-          ...(kind === 'move' ? { place } : {}),
-        },
+        scene: { ...(kind === 'move' ? { place } : {}) },
         ...(intent ?? {}),
       },
     }
@@ -384,14 +566,30 @@ export function offlineTurn({
         : '\n\nHalf of it lands. It takes the other half out of you now.'
       : ''
 
+  // The beat asks for something new; the fallback has to supply it *and* record
+  // it, exactly as the model is instructed to. An unrecorded invention would be
+  // a lie the ledger cannot catch.
+  if (rhythm.beat === 'revelation' || rhythm.beat === 'turn') {
+    const anchor =
+      state.characters.find((character) => character.presence === 'present')?.id ??
+      state.missions.find((mission) => mission.status === 'open' || mission.status === 'active')?.id
+    const invented = INVENTIONS[state.turn % INVENTIONS.length]!
+    delta.facts = [
+      makeFact({
+        id: `invent-${state.seed}-${state.turn}`,
+        text: invented.text,
+        kind: rhythm.beat === 'turn' ? 'fact' : 'clue',
+        salience: rhythm.beat === 'turn' ? 78 : 62,
+        ...(anchor ? { links: [anchor] } : {}),
+      }),
+    ]
+    return {
+      narration: `${line[state.lang]}${partial}\n\n${beatLine[state.lang]}\n\n${invented.text[state.lang]}`,
+      delta,
+    }
+  }
+
   return { narration: `${line[state.lang]}${partial}\n\n${beatLine[state.lang]}`, delta }
 }
 
-export function bumpClock(time: string, minutes: number): string {
-  const match = /^(\d{1,2}):(\d{2})$/.exec(time)
-  const base = match ? Number(match[1]) * 60 + Number(match[2]) : 0
-  const total = (base + minutes) % (24 * 60)
-  const hours = Math.floor(total / 60)
-  const mins = total % 60
-  return `${String(hours).padStart(2, '0')}:${String(mins).padStart(2, '0')}`
-}
+

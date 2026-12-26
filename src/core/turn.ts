@@ -22,7 +22,8 @@ import {
   sanitiseCards,
   tickConditions,
 } from './engine.ts'
-import { bumpClock, offlineTurn } from './offline.ts'
+import { offlineTurn } from './offline.ts'
+import { advanceClock } from './missions.ts'
 import { parseReply } from './parse.ts'
 import { assessAttempt, attemptLine } from './resolve.ts'
 import type { Attempt } from './resolve.ts'
@@ -149,7 +150,7 @@ export async function runTurn(
     // the numbers cannot: the world still charges for the attempt.
     const price = attempt.cost
     const scene: Partial<Scene> = {
-      time: bumpClock(next.scene.time, price.minutes),
+      time: advanceClock(next.scene.time, price.minutes),
       ...(price.threat
         ? { threat: Math.max(0, Math.min(3, next.scene.threat + price.threat)) as 0 | 1 | 2 | 3 }
         : {}),

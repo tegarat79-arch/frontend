@@ -17,6 +17,7 @@ import { dicts } from '../../core/i18n.ts'
 import { App } from '../App.tsx'
 import { InventoryPanel } from '../InventoryPanel.tsx'
 import { MindSheet } from '../MindSheet.tsx'
+import { OriginSheet } from '../OriginSheet.tsx'
 import { StatusPanel } from '../StatusPanel.tsx'
 
 const fa = dicts.fa
@@ -80,6 +81,23 @@ describe('sheets', () => {
     expect(inventory).toContain('inventory__group')
     expect(inventory).toContain(resolveLoc(state.inventory[1]!.name, 'fa'))
     expect(inventory).toContain('inventory__condition')
+  })
+
+  it('asks the five origin questions exactly once, at the start', () => {
+    const html = renderToString(<OriginSheet lang="fa" onStart={() => {}} onSkip={() => {}} />)
+    for (const key of [
+      'originName',
+      'originTemperament',
+      'originLooks',
+      'originPast',
+      'originContext',
+    ] as const) {
+      expect(html).toContain(fa[key])
+    }
+    expect(html).toContain(fa.originStart)
+    expect(html).toContain(fa.originSkip)
+    expect(html).toContain('origin__field')
+    expect(html.match(/<textarea/g)?.length).toBe(4)
   })
 
   it('draws the scene graph, ledger and cast in the mind sheet', () => {

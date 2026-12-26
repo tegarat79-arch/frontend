@@ -1,0 +1,103 @@
+import { useState } from 'react'
+import { t } from '../core/i18n.ts'
+import { emptyOriginInput, isValidOrigin, makeOrigin } from '../core/origin.ts'
+import type { OriginInput } from '../core/origin.ts'
+import type { Lang, Origin } from '../core/types.ts'
+
+/**
+ * The only form in the game.
+ *
+ * It appears once, before the first line, and asks the five things the narrator
+ * cannot invent for you: a name, a temperament, a body, a past, and why you are
+ * standing here. Everything after this is play — and the answers become a prompt
+ * section, not a profile page.
+ */
+export function OriginSheet({
+  lang,
+  onStart,
+  onSkip,
+}: {
+  lang: Lang
+  onStart: (origin: Origin) => void
+  onSkip: () => void
+}) {
+  const [values, setValues] = useState<OriginInput>(emptyOriginInput())
+  const [touched, setTouched] = useState(false)
+
+  const fields: Array<{ key: keyof OriginInput; label: string; hint: string; lines: number }> = [
+    { key: 'name', label: t(lang, 'originName'), hint: t(lang, 'originNameHint'), lines: 1 },
+    {
+      key: 'temperament',
+      label: t(lang, 'originTemperament'),
+      hint: t(lang, 'originTemperamentHint'),
+      lines: 3,
+    },
+    { key: 'looks', label: t(lang, 'originLooks'), hint: t(lang, 'originLooksHint'), lines: 3 },
+    { key: 'past', label: t(lang, 'originPast'), hint: t(lang, 'originPastHint'), lines: 3 },
+    { key: 'context', label: t(lang, 'originContext'), hint: t(lang, 'originContextHint'), lines: 3 },
+  ]
+
+  const submit = () => {
+    setTouched(true)
+    if (!isValidOrigin(values)) return
+    onStart(makeOrigin(values))
+  }
+
+  return (
+    <div className="origin" role="dialog" aria-modal="true" aria-label={t(lang, 'originTitle')}>
+      <form
+        className="origin__panel"
+        onSubmit={(event) => {
+          event.preventDefault()
+          submit()
+        }}
+      >
+        <header className="origin__head">
+          <h2>{t(lang, 'originTitle')}</h2>
+          <p>{t(lang, 'originHint')}</p>
+        </header>
+
+        <div className="origin__fields">
+          {fields.map((field) => (
+            <label className="origin__field" key={field.key} data-field={field.key}>
+              <span className="origin__label">{field.label}</span>
+              {field.lines === 1 ? (
+                <input
+                  value={values[field.key]}
+                  onChange={(event) => setValues({ ...values, [field.key]: event.target.value })}
+                  aria-label={field.label}
+                  autoFocus
+                  maxLength={40}
+                />
+              ) : (
+                <textarea
+                  value={values[field.key]}
+                  onChange={(event) => setValues({ ...values, [field.key]: event.target.value })}
+                  aria-label={field.label}
+                  rows={field.lines}
+                  maxLength={400}
+                />
+              )}
+              <small>{field.hint}</small>
+            </label>
+          ))}
+        </div>
+
+        {touched && !isValidOrigin(values) ? (
+          <p className="origin__error" role="alert">
+            {t(lang, 'originRequired')}
+          </p>
+        ) : null}
+
+        <footer className="origin__foot">
+          <button type="submit" className="origin__start">
+            {t(lang, 'originStart')}
+          </button>
+          <button type="button" className="origin__skip" onClick={onSkip}>
+            {t(lang, 'originSkip')}
+          </button>
+        </footer>
+      </form>
+    </div>
+  )
+}
