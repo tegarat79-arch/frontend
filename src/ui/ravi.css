@@ -1,3 +1,27 @@
+/* The Persian face is shipped, not assumed: dsh's token stack is Latin, and a
+   machine without Vazirmatn installed used to fall back to a system Arabic face.
+   OFL.txt sits next to the files. */
+@font-face {
+  font-family: 'Vazirmatn';
+  src: url('/fonts/Vazirmatn-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Vazirmatn';
+  src: url('/fonts/Vazirmatn-Medium.woff2') format('woff2');
+  font-weight: 500;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Vazirmatn';
+  src: url('/fonts/Vazirmatn-SemiBold.woff2') format('woff2');
+  font-weight: 600;
+  font-display: swap;
+}
+
 /*
  * راوی — visual system.
  *
@@ -80,6 +104,9 @@
   --radius-xs: var(--dsh-radius-xs);
   --shadow-soft: 0 0 0 0.5px var(--dsh-border-l2), 0 4px 16px 0 #00000029, 0 0 24px 0 #00000029;
   --shadow-panel: 0 0 0 0.5px var(--dsh-border-l2), 0 3px 8px 0 #00000033, 0 0 16px 0 #00000026;
+  /* One measure for text, cards and composer: they must line up or the screen
+     looks assembled from three different apps. */
+  --content: 74ch;
   --font-body: 'Vazirmatn', 'IRANSans', var(--dsh-font-latin);
   --font-mono: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, Consolas, monospace;
   color-scheme: dark;
@@ -108,9 +135,11 @@ body {
 
 button,
 input,
-textarea {
+textarea,
+input {
   font: inherit;
   color: inherit;
+  text-align: start;
 }
 
 button {
@@ -150,6 +179,9 @@ button:disabled {
   display: flex;
   flex-direction: column;
   flex: 1;
+  /* Without this the column refuses to shrink below its content and the
+     composer gets pushed off-screen on narrow layouts. */
+  min-block-size: 0;
 }
 
 .col--rail {
@@ -301,13 +333,14 @@ button:disabled {
 
 .thread {
   flex: 1;
+  min-block-size: 0;
   overflow-y: auto;
   padding: 32px 28px 12px;
   scroll-behavior: smooth;
 }
 
 .thread > * {
-  max-inline-size: 68ch;
+  max-inline-size: var(--content);
   margin-inline: auto;
 }
 
@@ -440,7 +473,7 @@ button:disabled {
 }
 
 .actions {
-  max-inline-size: 78ch;
+  max-inline-size: var(--content); padding-inline: 0;
   margin: 0 auto 10px;
 }
 
@@ -453,10 +486,10 @@ button:disabled {
 
 .actions__row {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
-  overflow-x: auto;
+  overflow: visible;
   padding-block-end: 4px;
-  scrollbar-width: thin;
 }
 
 .action {
@@ -607,7 +640,7 @@ button:disabled {
 /* ---------------------------------------------------------------- composer */
 
 .composer {
-  max-inline-size: 78ch;
+  max-inline-size: var(--content);
   margin: 0 auto;
 }
 
@@ -628,6 +661,7 @@ button:disabled {
 
 .composer__field textarea {
   flex: 1;
+  text-align: start;
   resize: none;
   border: 0;
   background: transparent;
@@ -666,6 +700,10 @@ button:disabled {
 .composer__bar-group {
   display: flex;
   gap: 6px;
+}
+
+.composer .pill--missions {
+  display: none;
 }
 
 .pill {
@@ -758,6 +796,17 @@ button:disabled {
   font-size: 0.85rem;
   color: var(--text);
   line-height: 1.5;
+}
+
+.thread-item__preview {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 0.7rem;
+  line-height: 1.6;
+  color: var(--dsh-label-quaternary);
+  margin-block-start: 0.3rem;
 }
 
 .thread-item__place {
@@ -1221,12 +1270,13 @@ button:disabled {
     flex-direction: column;
   }
 
+  /* The rail is a drawer on a phone: chat gets the whole screen. */
   .col--rail {
-    inline-size: auto;
-    flex: 0 0 auto;
-    max-block-size: 34dvh;
-    border-inline: none;
-    border-block-start: 1px solid var(--line);
+    display: none;
+  }
+
+  .composer .pill--missions {
+    display: inline-flex;
   }
 
   [dir='rtl'] .col--rail {
@@ -1252,6 +1302,35 @@ button:disabled {
 
   .composer-zone {
     padding: 10px 14px 12px;
+    flex: 0 0 auto;
+  }
+
+  /* On a phone the row scrolls sideways instead of wrapping into a wall. */
+  .actions__row {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: thin;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .action {
+    min-inline-size: 132px;
+  }
+
+  /* Four pills plus the badge do not fit a phone; let the badge drop a line. */
+  .composer__bar {
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+
+  .pill {
+    padding: 5px 10px;
+    font-size: 0.72rem;
+  }
+
+  .composer__model {
+    font-size: 0.66rem;
+    white-space: nowrap;
   }
 }
 
@@ -1743,12 +1822,24 @@ button:disabled {
 }
 
 .rhythm__reason {
-  margin: 0.3rem 0 0;
-  font-size: 0.7rem;
-  line-height: 1.55;
-  color: var(--ravi-dim);
-  opacity: 0.8;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  align-items: center;
+  margin: 0.45rem 0 0;
 }
+
+.rhythm__chip {
+  padding: 0.12rem 0.4rem;
+  border-radius: var(--dsh-radius-xs);
+  background: var(--dsh-bg-base);
+  border: 1px solid var(--dsh-border-l1);
+  font-size: 0.68rem;
+  color: var(--dsh-label-tertiary);
+  white-space: nowrap;
+}
+
+
 
 .cast__line--bond[data-stance='warm'] {
   color: var(--dsh-green-500);
@@ -1785,7 +1876,9 @@ button:disabled {
   inline-size: min(680px, 100%);
   max-block-size: min(88vh, 760px);
   overflow: auto;
-  padding: 1.5rem 1.5rem 1.25rem;
+  padding: 1.35rem 1.35rem 0;
+  display: flex;
+  flex-direction: column;
   border-radius: var(--dsh-radius-panel);
   border: 1px solid var(--dsh-border-l2);
   background: var(--dsh-bg-layer-1);
@@ -1857,12 +1950,15 @@ button:disabled {
 }
 
 .origin__foot {
+  position: sticky;
+  inset-block-end: 0;
   display: flex;
   align-items: center;
   gap: 0.6rem;
   margin-block-start: 1.15rem;
-  padding-block-start: 1rem;
+  padding: 0.9rem 0 1.1rem;
   border-block-start: 1px solid var(--dsh-border-l1);
+  background: var(--dsh-bg-layer-1);
 }
 
 .origin__start,

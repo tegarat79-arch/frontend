@@ -82,6 +82,20 @@ game a game rather than an improv session:
 
 Everything after it in the assembled prompt is a working part of that law.
 
+## The imagery law
+
+`prompts/narrator.style.md` opens with **Make it visible** — the rule that the
+narrator owes the player one picture per turn: a place with a landmark, light with
+a source, two senses rather than five, and the world reacting instead of the
+character's feelings being named. The body is the camera, verbs carry the picture,
+and the test is whether the turn could be sketched. It is the first section after
+the channel block on purpose: a dry narrator is a broken narrator, and the rest of
+the rules (rhythm, ledger, contract) only matter if the scene is visible.
+
+The offline narrator is held to the same bar by different means: every fixture
+carries a body event and a concrete observation, and `pickFresh` refuses to reuse
+the previous line, so a session without a model never repeats an image.
+
 ## Section order, and why
 
 `buildSystemPrompt()` assembles, in this order:

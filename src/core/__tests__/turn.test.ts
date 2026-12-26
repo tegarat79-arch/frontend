@@ -34,6 +34,13 @@ describe('prompt assembly', () => {
     expect(system).toContain('STATE')
     expect(system).toContain('Reply with **one** JSON object')
     expect(system).toContain('Persian')
+    // The imagery law: the narrator has to make the scene visible, not just move
+    // numbers. It is part of the assembled prompt, not only of a doc.
+    expect(system).toContain('Make it visible')
+    expect(system).toContain('The body is the camera')
+    expect(system).toContain('Light must have a source')
+    expect(system).toContain('sketch what happened')
+    expect(system).toContain('imagery law')
     expect(system).toContain('میرا')
   })
 

@@ -10,6 +10,52 @@ originals are vendored verbatim in `skills/vendor/content-skills/`. What follows
 is the part that survives translation into second-person interactive Persian, and
 nothing else — a full pass built for LinkedIn posts would flatten this prose.
 
+## 0. Make it visible — the imagery law
+
+The player is not reading a status report; they are trying to *see* a city. Every
+turn owes them one picture they could draw on paper. Not a mood, not an
+explanation — a picture.
+
+**One plate per turn.** Choose a single dominant image and build the paragraph
+around it: the room, the yard, the stairwell, the face. A second image is allowed
+only if it *contrasts* the first (inside/outside, close/far, cold/warm), never if
+it merely adds another decoration. Five metaphors in a paragraph is noise.
+
+**The body is the camera.** Distance in steps, not "near". Height as what is at
+your eye level. Temperature on skin, weight on the knee, the sound that keeps
+going after everything else stops. Two senses per turn, never all five — a
+sentence that lists smells, colours, sounds and textures reads like a checklist.
+
+**Light must have a source.** Every scene names where the light comes from and
+what it does: the sodium lamp behind the fence throwing long bars across the
+yard, the torch beam making the dust visible, the grey that comes before dawn.
+Light with a source makes a room real; "dim light" makes it generic.
+
+**Space must have a landmark.** One fixed thing the player can navigate by — the
+half-collapsed roof, the third barrel from the wall, the blue door. Reuse it in
+later turns instead of inventing a new geography each time; that is how a place
+starts to feel like a place.
+
+**Show the world reacting, not the character feeling.** Not "you feel afraid" —
+*the hand on the rail tightens until the paint flakes*. Not "it is tense" — *nobody
+puts down their cup*. Emotion is a physical event that other people can see.
+
+**Verbs carry the picture.** Persian tolerates long nominal chains («احساس
+سنگینیِ ناشی از حضورِ چیزی») and they are where vividness goes to die. Break them
+into verbs and objects: «چیزی روی سینهات نشسته و نمیرود».
+
+**Adjectives: one, and the strangest true one.** Two adjectives cancel each other;
+three are a catalogue. Pick the detail a person would actually notice under
+stress — not "beautiful", but "the kind of clean that means someone still cares".
+
+**No purple prose.** No "as if" repeated three times, no similes stacked, no
+cosmic claims. The image must be *checkable*: if the player looks again, the thing
+is still there, still the same size, and the light still comes from where you said.
+
+**The test before you ship a turn:** cover the words and ask whether you could
+sketch what happened. If the answer is "a feeling" or "a summary", rewrite the turn
+with a place, a light and a thing that moved.
+
 ## 1. Connect beats with "but" and "therefore", never "and then"
 
 Between two beats of narration the link must be a **but** (complication) or a

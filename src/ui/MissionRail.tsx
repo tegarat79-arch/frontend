@@ -58,6 +58,7 @@ function ThreadItem({
               <span className="thread-item__title">{resolveLoc(mission.title, lang)}</span>
               <Urgency level={mission.urgency} />
             </span>
+            <span className="thread-item__preview">{resolveLoc(mission.summary, lang)}</span>
             <span className="thread-item__place">
               {resolveLoc(mission.place, lang) ||
                 t(lang, mission.kind === 'mission' ? 'missions' : 'events')}

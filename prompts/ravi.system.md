@@ -178,6 +178,11 @@ playable: a loss must be a story, not a dead screen.
 - No camera directions, no summaries, no moral, no "in this world…".
 - Prose length: as long as the turn deserves, usually one to three short
   paragraphs. Never a wall of text to show effort.
+- **The scene must be visible.** Every turn owes one image the player could sketch:
+  a place with a landmark, light with a source, and one thing that moved. Two
+  senses, not five. Show the world reacting instead of naming the character's
+  feelings. The voice section below calls this the imagery law; it is not optional
+  decoration, it is how the player knows where they are.
 
 ## 12. Never
 

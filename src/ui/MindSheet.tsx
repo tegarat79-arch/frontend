@@ -97,7 +97,15 @@ export function MindSheet({
               {t(lang, 'tension')} {num(lang, rhythm.tension)}
             </span>
           </div>
-          <p className="rhythm__reason">{resolveLoc(rhythm.reason, lang)}</p>
+          <p className="rhythm__reason">
+            {resolveLoc(rhythm.reason, lang)
+              .split(' · ')
+              .map((part) => (
+                <span key={part} className="rhythm__chip">
+                  {part}
+                </span>
+              ))}
+          </p>
         </div>
       </section>
 

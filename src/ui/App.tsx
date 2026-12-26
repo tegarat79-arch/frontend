@@ -15,7 +15,7 @@ import { StatusPanel } from './StatusPanel.tsx'
 import { Thread } from './Thread.tsx'
 import { useGame } from './useGame.ts'
 
-type Drawer = 'inventory' | 'status' | 'mind' | 'settings' | null
+type Drawer = 'inventory' | 'status' | 'mind' | 'missions' | 'settings' | null
 
 export function App() {
   const game = useGame()
@@ -104,6 +104,7 @@ export function App() {
               onOpenInventory={() => setDrawer('inventory')}
               onOpenStatus={() => setDrawer('status')}
               onOpenMind={() => setDrawer('mind')}
+              onOpenMissions={() => setDrawer('missions')}
               channel={game.channel}
               modelBadge={modelBadge}
               modelTitle={modelTitle}
@@ -132,6 +133,23 @@ export function App() {
         onClose={() => setDrawer(null)}
       >
         <StatusPanel state={state} lang={lang} />
+      </Sheet>
+
+      {/* On a phone the rail would eat half the screen, so it becomes a drawer. */}
+      <Sheet
+        open={drawer === 'missions'}
+        title={t(lang, 'missions')}
+        lang={lang}
+        onClose={() => setDrawer(null)}
+      >
+        <MissionRail
+          missions={state.missions}
+          lang={lang}
+          onJump={(mission) => {
+            setDrawer(null)
+            jumpTo(mission)
+          }}
+        />
       </Sheet>
 
       <Sheet

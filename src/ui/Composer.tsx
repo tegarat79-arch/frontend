@@ -11,6 +11,7 @@ export function Composer({
   onOpenInventory,
   onOpenStatus,
   onOpenMind,
+  onOpenMissions,
   channel,
   modelBadge,
   modelTitle,
@@ -23,6 +24,7 @@ export function Composer({
   onOpenInventory: () => void
   onOpenStatus: () => void
   onOpenMind: () => void
+  onOpenMissions?: () => void
   channel: Channel
   modelBadge: string
   modelTitle: string
@@ -78,13 +80,13 @@ export function Composer({
 
       <div className="composer__bar">
         <div className="composer__bar-group">
-          <button type="button" className="pill" onClick={onOpenInventory}>
+          <button type="button" className="pill" data-pill="inventory" onClick={onOpenInventory}>
             <span className="pill__glyph" aria-hidden="true">
               ▤
             </span>
             {t(lang, 'inventory')}
           </button>
-          <button type="button" className="pill" onClick={onOpenStatus}>
+          <button type="button" className="pill" data-pill="status" onClick={onOpenStatus}>
             <span className="pill__glyph" aria-hidden="true">
               ♥
             </span>
@@ -93,6 +95,7 @@ export function Composer({
           <button
             type="button"
             className="pill"
+            data-pill="mind"
             onClick={onOpenMind}
             data-active={channel === 'mind'}
           >
@@ -101,6 +104,19 @@ export function Composer({
             </span>
             {t(lang, 'mindButton')}
           </button>
+          {onOpenMissions ? (
+            <button
+              type="button"
+              className="pill pill--missions"
+              data-pill="missions"
+              onClick={onOpenMissions}
+            >
+              <span className="pill__glyph" aria-hidden="true">
+                ❖
+              </span>
+              {t(lang, 'missions')}
+            </button>
+          ) : null}
         </div>
         <span className="composer__model" title={modelTitle}>
           {modelBadge}

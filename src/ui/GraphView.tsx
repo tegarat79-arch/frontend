@@ -2,6 +2,8 @@ import { radialLayout, sceneEdges, sceneNodes } from '../core/graph.ts'
 import type { Lang } from '../core/types.ts'
 
 const SIZE = 320
+/** Room for labels outside the outer ring; without it the edge nodes lose their text. */
+const PAD = 46
 
 const KIND_COLOR: Record<string, string> = {
   character: '#d99a3c',
@@ -45,7 +47,7 @@ export function GraphView({
   return (
     <svg
       className="graph"
-      viewBox={`0 0 ${SIZE} ${SIZE}`}
+      viewBox={`${-PAD} ${-PAD * 0.6} ${SIZE + PAD * 2} ${SIZE + PAD * 1.2}`}
       role="img"
       aria-label={lang === 'fa' ? 'شبکهٔ صحنه' : 'Scene network'}
     >
@@ -88,9 +90,9 @@ export function GraphView({
               </circle>
               {showLabel ? (
                 <text
-                  x={0}
+                  x={node.x < SIZE * 0.34 ? -9 : node.x > SIZE * 0.66 ? 9 : 0}
                   y={node.kind === 'character' ? 20 : 15}
-                  textAnchor="middle"
+                  textAnchor={node.x < SIZE * 0.34 ? 'end' : node.x > SIZE * 0.66 ? 'start' : 'middle'}
                   className="graph__label"
                 >
                   {node.text.length > 18 ? `${node.text.slice(0, 17)}…` : node.text}

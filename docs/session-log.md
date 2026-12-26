@@ -83,26 +83,26 @@ narration → reducer → compiled cards.
 
 | subsystem | ops | total ms | µs/op |
 | --- | --- | --- | --- |
-| seedState | — | 20.9 | 41.7 |
-| assessAttempt | — | 160.9 | 32.2 |
-| composeCards | — | 84.8 | 17.0 |
-| analyseRhythm | — | 35.2 | 7.0 |
-| buildSystemPrompt | — | 120.4 | 240.9 |
-| sceneNodes+Edges | — | 39.1 | 19.6 |
-| radialLayout | — | 36.1 | 72.2 |
-| castDigest | — | 12.4 | 6.2 |
-| decisionDigest | — | 4.0 | 2.0 |
-| parseReply | — | 6.3 | 3.1 |
-| applyDelta | — | 5.4 | 2.7 |
-| tickAgendas | — | 1.2 | 0.6 |
-| sanitiseMindDelta | — | 1.0 | 0.5 |
-| recordDecisions | — | 5.7 | 2.9 |
-| exportSave+importSave | — | 61.4 | 122.7 |
+| seedState | — | 28.3 | 56.6 |
+| assessAttempt | — | 187.1 | 37.4 |
+| composeCards | — | 74.6 | 14.9 |
+| analyseRhythm | — | 26.4 | 5.3 |
+| buildSystemPrompt | — | 77.5 | 154.9 |
+| sceneNodes+Edges | — | 28.1 | 14.0 |
+| radialLayout | — | 29.9 | 59.9 |
+| castDigest | — | 8.1 | 4.1 |
+| decisionDigest | — | 5.5 | 2.8 |
+| parseReply | — | 6.7 | 3.4 |
+| applyDelta | — | 11.3 | 5.7 |
+| tickAgendas | — | 1.9 | 1.0 |
+| sanitiseMindDelta | — | 1.6 | 0.8 |
+| recordDecisions | — | 7.2 | 3.6 |
+| exportSave+importSave | — | 55.3 | 110.6 |
 | i18n full dict | — | 0.2 | 0.1 |
-| visibleCast | — | 4.6 | 0.9 |
-| cards after turn | — | 4.6 | 9.2 |
+| visibleCast | — | 3.2 | 0.6 |
+| cards after turn | — | 4.5 | 9.1 |
 
-- full turn (offline narrator, 40 rounds): **0.41 ms** average
-- assembled system prompt: **28,286 chars** (~7,072 tokens)
+- full turn (offline narrator, 40 rounds): **0.36 ms** average
+- assembled system prompt: **31,252 chars** (~7,813 tokens)
 - dictionary keys: **129** × 2 languages
 - save size: **15.4 kB**

@@ -195,6 +195,39 @@ writes [`docs/session-log.md`](docs/session-log.md), with timings for every
 subsystem. Current numbers: ~0.4 ms per turn without a model, a 28 kB assembled
 prompt (~7 k tokens), a 15 kB save.
 
+## Screenshots
+
+Captured from a real, played session in `docs/shots/` (1440×940 @2x; the last two
+at 420×880):
+
+| File | What it shows |
+| --- | --- |
+| `01-origin-fa.png` | The five-question origin form, filled in, before the first turn |
+| `02-scene-fa.png` | The thread: narrator, adjudicated attempt, rail, cards |
+| `03-cards-fa.png` | A card's description open (keyboard focus — same panel as hover) |
+| `04-mind-fa.png` | Mindspace: rhythm chips and the scene graph |
+| `05-inventory-fa.png` | Inventory |
+| `06-scene-en.png` | The same session in English (LTR) |
+| `07-mobile-fa.png` | Phone layout — chat takes the full height |
+| `08-missions-mobile.png` | Phone layout, missions pulled up from the pill |
+
+Regenerate with `npm run shots` against a running `npm start`. The script drives a
+real browser (Puppeteer), fills the origin form, plays three turns and opens each
+panel; it needs a Chrome/Chromium binary. On a machine without one, install
+`puppeteer-core` + `@sparticuz/chromium` and point `LD_LIBRARY_PATH` at the
+bundled libraries, which is what the sandbox used:
+
+```bash
+npm i -D puppeteer-core@23 @sparticuz/chromium@131
+node -e "const z=require('zlib'),f=require('fs');f.writeFileSync('/tmp/chromium-libs.tar',z.brotliDecompressSync(f.readFileSync('node_modules/@sparticuz/chromium/bin/al2023.tar.br')))"
+mkdir -p /tmp/chromium-libs && tar -xf /tmp/chromium-libs.tar -C /tmp/chromium-libs
+LD_LIBRARY_PATH=/tmp/chromium-libs/lib npm run shots
+```
+
+Persian text is rendered with Vazirmatn, shipped in `public/fonts/` (OFL) and
+declared with `@font-face` at the top of `src/ui/ravi.css` — no system font
+installation is required.
+
 ## Design commitments
 
 - **The model never mutates state directly.** It proposes a `delta`; the reducer

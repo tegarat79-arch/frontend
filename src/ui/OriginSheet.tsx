@@ -32,9 +32,9 @@ export function OriginSheet({
       hint: t(lang, 'originTemperamentHint'),
       lines: 3,
     },
-    { key: 'looks', label: t(lang, 'originLooks'), hint: t(lang, 'originLooksHint'), lines: 3 },
-    { key: 'past', label: t(lang, 'originPast'), hint: t(lang, 'originPastHint'), lines: 3 },
-    { key: 'context', label: t(lang, 'originContext'), hint: t(lang, 'originContextHint'), lines: 3 },
+    { key: 'looks', label: t(lang, 'originLooks'), hint: t(lang, 'originLooksHint'), lines: 2 },
+    { key: 'past', label: t(lang, 'originPast'), hint: t(lang, 'originPastHint'), lines: 2 },
+    { key: 'context', label: t(lang, 'originContext'), hint: t(lang, 'originContextHint'), lines: 2 },
   ]
 
   const submit = () => {
