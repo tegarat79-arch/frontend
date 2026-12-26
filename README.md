@@ -38,7 +38,7 @@ Without a reachable model the game still runs: the deterministic **offline
 narrator** keeps the scene moving and the UI honestly labels itself `راوی آفلاین`.
 
 ```bash
-npm test          # 178 unit tests over the reducer, parser, prompt, turn pipeline and desk
+npm test          # 179 unit tests over the reducer, parser, prompt, turn pipeline and desk
 npm run typecheck
 npm run build
 ```

@@ -58,11 +58,27 @@ const LINES: Record<'observe' | 'move' | 'say' | 'use' | 'do', ReadonlyArray<Lin
       fa: 'جواب نمی‌دهی؛ فقط نگاه می‌کنی. آن‌قدر نگاه می‌کنی که سرش را برمی‌گرداند و به دیوار می‌گوید: «بعداً.» و «بعداً» در این شهر یعنی هیچ‌وقت.',
       en: 'You do not answer, only look. You look long enough that they turn their head and say to the wall: "Later." In this city, later means never.',
     },
+    {
+      fa: 'سؤالت را می‌پرسی و او با سؤال دیگری جواب می‌دهد — نه همانی که پرسیدی، و دقیقاً همانی که نمی‌خواستی کسی از تو بپرسد.',
+      en: 'You ask and they answer with a question — not the one you asked, and exactly the one you did not want asked of you.',
+    },
+    {
+      fa: 'حرف را که می‌زنی، اول سکوت است، بعد یک جملهٔ کوتاه که نصفش را نمی‌فهمی، بعد کاری که با دست‌هایش می‌کند تا مجبور نباشد نگاهت کند.',
+      en: 'You say it. First silence, then a short sentence you only half catch, then something they do with their hands so they do not have to look at you.',
+    },
+    {
+      fa: 'آنچه می‌گویی به دیوار می‌خورد و برمی‌گردد، کمی بلندتر. یک نفر پشت سرت، درست همان‌جا که باید باشد، بند کفشش را می‌بندد و بلند می‌شود.',
+      en: 'What you say hits the wall and comes back a little louder. Behind you, exactly where someone should be, a person finishes tying a boot and stands up.',
+    },
   ],
   use: [
     {
       fa: 'درش را باز می‌کنی. آنچه انتظار داشتی نیست: بوی فلز و کهنگی، و حس اینکه چیزی از دستت کم شد که دیگر برنمی‌گردد.',
       en: 'You open it. It is not what you expected: metal and staleness, and the sense that something left your hands that will not come back.',
+    },
+    {
+      fa: 'برش می‌داری؛ سنگین‌تر از آن است که یادت مانده. چیزی درونش تکان می‌خورد — نه شل، نه محکم: نیمه‌کاره.',
+      en: 'You pick it up and it is heavier than you remember. Something inside shifts — not loose, not tight: half-way.',
     },
     {
       fa: 'استفاده‌اش می‌کنی و نتیجه‌اش را روی پوستت حس می‌کنی؛ سوزش، بعد بی‌حسی. بهتر شد، ولی به قیمتی که هنوز نمی‌دانی چقدر است.',
@@ -77,6 +93,14 @@ const LINES: Record<'observe' | 'move' | 'say' | 'use' | 'do', ReadonlyArray<Lin
     {
       fa: 'پارچه را کنار می‌زنی. زخم تمیز نیست. لبش قرمز است و بویش آن بوی همیشگی نیست. باید تصمیم بگیری چند قطره از شیشهٔ بتادین را خرج کنی.',
       en: 'You lift the cloth. The cut is not clean. Its edge is red and the smell is not the usual one. You have to decide how many drops of iodine to spend.',
+    },
+    {
+      fa: 'انگشتانت را روی سطح می‌کشی و گرد و خاک، رد دستت را نگه می‌دارد. اینجا چیز زیادی نیست، ولی چیزی که هست، تازه دست‌خورده است.',
+      en: 'You draw your fingers across the surface and the dust keeps the print. There is not much here, but what there is was handled recently.',
+    },
+    {
+      fa: 'کار را انجام می‌دهی و به همان سادگی نمی‌شود که فکر می‌کردی: یک جای مسیر همیشه گیر می‌کند و یاد می‌گیری با دست دیگر فشار بیاوری.',
+      en: 'You do it and it is not as simple as you thought: the same spot catches every time, and you learn to push with the other hand.',
     },
   ],
 }
@@ -186,6 +210,38 @@ const BEAT_EVENTS: Record<Beat, ReadonlyArray<Line>> = {
  * thing that stopped the hand, because that is what the system prompt asks of the
  * model and the fallback is held to the same standard.
  */
+/** Work attempted without the training for it: wrong order, wrong tool, wrong hands. */
+const UNSKILLED_LINES: ReadonlyArray<Line> = [
+  {
+    fa: 'دستت راه را نمی‌داند. کار را شروع می‌کنی و همان قدم اول غلط است: ابزار در جای خودش نمی‌نشیند، ترتیب کار را نمی‌دانی، و چیزی که باید محکم بماند زیر دستت نرم می‌شود. تخصصش را نداری — و این هشدار کوچکی نیست: همین‌جا کسی هست که می‌داند، یا راهی هست که آماتور هم از آن رد شود.',
+    en: 'Your hands do not know the way. You start, and the first step is already wrong: the tool does not seat, the order is wrong, and the thing that was supposed to hold gives under your palm. You have no training for this — and that is not a small warning: either someone here knows, or there is a road an amateur can still take.',
+  },
+  {
+    fa: 'کار را طوری شروع می‌کنی که به نظر منطقی می‌آید، و همان‌جاست که اشتباه می‌شود: چیزی که باز شد، دیگر بسته نمی‌شود، و پیچ‌های اضافه روی زمین می‌مانند — یک عدد کم. کسی که این را ساخته، ترتیبی داشته که تو نداری.',
+    en: 'You start in the way that looks reasonable, and that is where it goes wrong: what opened will not close again, and the spare screws stay on the ground — one short. Whoever built this had an order you do not have.',
+  },
+  {
+    fa: 'دستت به کار می‌رود و مغزت عقب می‌ماند. نصفِ کار انجام شده است و نصفِ دیگرش را نمی‌دانی از کجا شروع کنی؛ و حالا چیزی که سر جایش بود، سر جایش نیست و صدای شل‌شدنش را می‌شنوی.',
+    en: 'Your hands go to work and your head stays behind. Half the job is done and you do not know where the other half starts; and now something that was in place is not, and you can hear it come loose.',
+  },
+]
+
+/** Said to a room that does not contain the person the player is talking to. */
+const ABSENT_LINES: ReadonlyArray<Line> = [
+  {
+    fa: 'حرف را می‌زنی و جواب از جای خالی می‌آید. آن آدم اینجا نیست؛ کسی که باید بشنود، نمی‌شنود — و حالا یک نفر دیگر شنیده است.',
+    en: 'You say it and the answer comes from an empty place. They are not here; whoever needed to hear it did not — and someone else did.',
+  },
+  {
+    fa: 'اسمش را می‌گویی و اسم، توی این اتاق، فقط اسم است. گرد و خاکی که تکان می‌خورد نشان می‌دهد صدایت بلندتر از آن بود که لازم داشت.',
+    en: 'You say their name and, in this room, a name is only a name. The dust moves, which tells you that your voice was louder than it needed to be.',
+  },
+  {
+    fa: 'رو به جایی حرف می‌زنی که کسی در آن نیست. حرف نصفه می‌ماند، و نصفهٔ دیگرش را با خودت تمام می‌کنی، آرام، طوری که کسی نشنود — و یک نفر شنید.',
+    en: 'You speak to a place where nobody is. The sentence stops half-way, and you finish the other half inside your own head, quietly, so nobody hears — and somebody did.',
+  },
+]
+
 const FAIL_LINES: Record<'observe' | 'move' | 'say' | 'use' | 'do', ReadonlyArray<Line>> = {
   observe: [
     {
@@ -198,17 +254,41 @@ const FAIL_LINES: Record<'observe' | 'move' | 'say' | 'use' | 'do', ReadonlyArra
       fa: 'راه می‌افتی و کوچه بن‌بست است: دیوار تازه‌کاری‌شده، بدون دری. برمی‌گردی و می‌فهمی بیست دقیقه از دست رفته — و رد پاهایت را کسی دیده.',
       en: 'You walk and the alley is closed: freshly mortared wall, no door. You turn back knowing twenty minutes are gone — and someone saw your tracks.',
     },
+    {
+      fa: 'سه کوچه را پشت سر می‌گذاری و هر سه بوی یک چیز را می‌دهند: گازوئیل سوخته. مسیرت را عوض می‌کنی، و وقت همان‌جا می‌ماند، توی کوچهٔ دوم.',
+      en: 'Three alleys behind you, all smelling of the same thing: burnt diesel. You change route, and the time stays behind in the second one.',
+    },
+    {
+      fa: 'قدم‌هایت را تا سر کوچه می‌شمری: چهل‌وهشت. بیرون که می‌رسی، ماشین مرده‌ای کنار جوی ایستاده و کسی زیرش خوابیده — یا خودش را خواب زده.',
+      en: 'You count your steps to the corner: forty-eight. Outside, a dead car sits by the gutter and someone is asleep under it — or pretending to be.',
+    },
   ],
   say: [
     {
       fa: 'حرف را که می‌زنی، جواب نمی‌گیری. فقط نگاهت می‌کند، طولانی‌تر از آنکه راحت باشد، و بعد از کنارت رد می‌شود. حالا می‌داند که تو می‌خواهی بدانی.',
       en: 'You say it and get nothing back. They just look, longer than is comfortable, then walk past. Now they know that you want to know.',
     },
+    {
+      fa: 'سؤالت را می‌پرسی و او با سؤال دیگری جواب می‌دهد — نه همانی که پرسیدی، و دقیقاً همانی که نمی‌خواستی کسی بپرسد.',
+      en: 'You ask and they answer with a different question — not the one you asked, and exactly the one you did not want asked back.',
+    },
+    {
+      fa: 'حرف را که می‌زنی، اول سکوت است، بعد یک جملهٔ کوتاه که نصفش را نمی‌فهمی، بعد کاری که با دست‌هایش می‌کند تا مجبور نباشد نگاهت کند.',
+      en: 'You say it. First silence, then a short sentence you only half catch, then something they do with their hands so they do not have to look at you.',
+    },
   ],
   use: [
     {
       fa: 'دستت به چیزی می‌خورد که همراهت نیست. جای خالی‌اش را روی کمربند حس می‌کنی و برای اولین بار مطمئن می‌شوی که دیشب بیشتر از یک چیز از دست داده‌ای.',
       en: 'Your hand closes on something that is not on you. You feel the empty place on the belt, and for the first time you are sure last night took more than one thing.',
+    },
+    {
+      fa: 'برش می‌داری؛ سنگین‌تر از آن است که یادت مانده. چیزی درونش تکان می‌خورد — نه شل، نه محکم: نیمه‌کاره.',
+      en: 'You pick it up and it is heavier than you remember. Something inside shifts — not loose, not tight: half-way.',
+    },
+    {
+      fa: 'دستت می‌لغزد و ابزار از میان انگشتانت رد می‌شود. یک خراش روی بند انگشت می‌ماند و لبهٔ تیغ بوی فلز و خون می‌دهد.',
+      en: 'Your grip slips and the tool passes between your fingers. A scratch across the knuckle, and the blade now smells of metal and blood.',
     },
   ],
   do: [
@@ -324,12 +404,89 @@ function pick<T>(list: readonly T[], seed: number): T {
  * that says the same sentence twice is worse than one that says something plain,
  * so the index moves on when the last line already used it.
  */
-function pickFresh<T extends { fa: string }>(list: ReadonlyArray<T>, index: number, lastText: string): T {
+/**
+ * Pick a template the session has not already used. Avoiding only the previous
+ * line is not enough: with three variants and twenty turns, a player still reads
+ * the same sentence twice. So the check is against everything still in the
+ * thread, and when every variant has been used, the one seen longest ago wins.
+ */
+function pickFresh<T extends { fa: string }>(list: ReadonlyArray<T>, index: number, recent: string[]): T {
+  const used = recent.join('\n')
   for (let step = 0; step < list.length; step += 1) {
     const candidate = list[(index + step) % list.length]!
-    if (!lastText.includes(candidate.fa)) return candidate
+    if (!used.includes(candidate.fa)) return candidate
   }
-  return list[index % list.length] as T
+  let best = list[index % list.length] as T
+  let bestAt = Number.POSITIVE_INFINITY
+  for (const candidate of list) {
+    const at = used.lastIndexOf(candidate.fa)
+    if (at < bestAt) {
+      best = candidate
+      bestAt = at
+    }
+  }
+  return best
+}
+
+/**
+ * A grounding clause: one true thing about *this* moment, read off the state.
+ *
+ * The fallback's fixtures are written prose, and written prose repeats. What
+ * saves a long session is that the sentence after the fixture is built from the
+ * body, the bag, the noise the player has made and the clock — so the paragraph
+ * is never the same paragraph, even when the shape of it is.
+ */
+function groundingLine(state: GameState, index: number, recent: string[]): Loc {
+  const vitals = state.player.vitals
+  // Only gear wears in a way you have to fix: a ration does not need repair.
+  const worn = state.inventory
+    .filter((item) => ['tool', 'weapon', 'misc'].includes(item.category))
+    .filter((item) => (item.wear ?? 100) < 60)
+    .sort((a, b) => (a.wear ?? 100) - (b.wear ?? 100))[0]
+  const topCondition = state.player.conditions[0]
+  const noise = state.world.attention
+  const clauses: Array<{ ok: boolean; fa: string; en: string }> = [
+    {
+      ok: vitals.thirst >= 55,
+      fa: 'دهانت خشک است و زبانت به کامت می‌چسبد؛ از صبح چیزی ننوشیده‌ای.',
+      en: 'Your mouth is dry and your tongue sticks to the roof of it; you have not drunk since morning.',
+    },
+    {
+      ok: vitals.hunger >= 55,
+      fa: 'معده‌ات بی‌دلیل صدا می‌دهد و یادت می‌آورد آخرین چیزِ خورده‌ات چهقدر کوچک بود.',
+      en: 'Your stomach makes a sound for no reason and reminds you how small the last thing you ate was.',
+    },
+    {
+      ok: Boolean(worn),
+      fa: `${worn ? worn.name.fa : ''} روی کمرت سنگینی می‌کند و می‌دانی باید یک روز درستش کنی.`,
+      en: `The ${worn ? worn.name.en : 'thing'} on your belt sits heavy and you know it needs a proper day of work.`,
+    },
+    {
+      ok: noise >= 30,
+      fa: 'یک نفر بیرون از این دیوارها، همین حالا، اسم تو را می‌داند.',
+      en: 'Someone outside these walls knows your name now, at this hour.',
+    },
+    {
+      ok: Boolean(topCondition),
+      fa: `${topCondition ? topCondition.title.fa : ''} هنوز با توست؛ هر کاری که بکنی، از پشتِ همین انجامش می‌دهی.`,
+      en: `The ${topCondition ? topCondition.title.en : 'condition'} is still with you; whatever you do, you do it from behind it.`,
+    },
+    {
+      ok: state.scene.threat >= 2,
+      fa: 'هیچ صدایی نیست، و سکوتِ اینجا معمولاً یعنی یک نفر ایستاده و نفسش را نگه داشته.',
+      en: 'There is no sound, and silence here usually means someone is standing still and holding their breath.',
+    },
+    {
+      ok: true,
+      fa: `ساعت از ${state.scene.time.replace(/\d/g, (digit) => '۰۱۲۳۴۵۶۷۸۹'[Number(digit)] ?? digit)} گذشته و ${state.scene.place.fa} با همان بوی کهنه‌اش پابرجاست.`,
+      en: `It is past ${state.scene.time}, and the ${state.scene.place.en} is still standing with the same old smell in it.`,
+    },
+  ]
+  const used = recent.join('\n')
+  const live = clauses.filter((clause) => clause.ok && !used.includes(clause.fa))
+  const pool = live.length ? live : clauses.filter((clause) => clause.ok)
+  const picked = pool[index % pool.length] ?? clauses[clauses.length - 1]!
+  return { fa: picked.fa, en: picked.en }
 }
 
 interface OfflineOptions {
@@ -420,7 +577,11 @@ export function offlineTurn({
   inspection,
 }: OfflineOptions): NarratorReply {
   const seed = fnv1a(`${state.seed}:${state.turn}:${input}`)
-  const lastText = state.log.filter((entry) => entry.role === 'narrator').at(-1)?.text[state.lang] ?? ''
+  const narratorLines = state.log.filter((entry) => entry.role === 'narrator')
+  const lastText = narratorLines.at(-1)?.text[state.lang] ?? ''
+  // What the player can still see, not just the line above: repetition is only
+  // noticeable while it is on screen.
+  const recentLines = narratorLines.slice(-10).map((entry) => entry.text[state.lang])
 
   // Handling gear is a scene of its own: the answer comes from the engine, so
   // the fallback narrates the discovery rather than a status readout.
@@ -490,12 +651,23 @@ export function offlineTurn({
   const kind = card?.kind ?? attempt?.kind ?? 'observe'
   // Rotate with the turn so two consecutive turns never repeat a fixture, and
   // keep the seed so a session still replays identically.
-  const line = pickFresh(LINES[kind] ?? LINES.observe, seed + state.turn, lastText)
+  const picked = pickFresh(LINES[kind] ?? LINES.observe, seed + state.turn, recentLines)
+  // A conversation is a moment, not a template: the hour it happens at opens it,
+  // so two talks in one session never begin the same way.
+  const clock = state.scene.time.replace(/\d/g, (digit) => '۰۱۲۳۴۵۶۷۸۹'[Number(digit)] ?? digit)
+  const line: Line =
+    kind === 'say'
+      ? {
+          fa: `حوالی ساعت ${clock} — ${picked.fa}`,
+          en: `Around ${state.scene.time} — ${picked.en}`,
+        }
+      : picked
+  const grounding = groundingLine(state, seed + state.turn, recentLines)
   const place = kind === 'move' ? PLACES.alley : state.scene.place
 
   // The director, not the seed, decides what kind of turn this is.
   const rhythm = analyseRhythm(state)
-  const beatLine = pickFresh(BEAT_EVENTS[rhythm.beat], state.turn + seed, lastText)
+  const beatLine = pickFresh(BEAT_EVENTS[rhythm.beat], state.turn + seed, recentLines)
 
   // Standing still is a decision; narrating it as "you reach out and do it" was
   // the worst line the old fallback could produce.
@@ -533,11 +705,14 @@ export function offlineTurn({
   )
   const firing = /شلیک|تیر|fire|shoot/i.test(input)
   if (untrained && attempt?.kind !== 'observe' && !firing) {
+    // Not knowing a trade reads differently depending on what is in the hands:
+    // a wrong sequence, a wrong tool, a wrong body for it.
+    const hands = pickFresh(UNSKILLED_LINES, seed + state.turn, recentLines)
     return {
       narration:
         state.lang === 'fa'
-          ? `دستت راه را نمی‌داند. کار را شروع می‌کنی و همان قدم اول غلط است: ابزار در جای خودش نمی‌نشیند، ترتیب کار را نمی‌دانی، و چیزی که باید محکم بماند، زیر دستت نرم می‌شود.\n\nتخصصش را نداری — و این هشدارِ کوچکی نیست: همین‌جا کسی هست که می‌داند، یا راهی هست که آماتور هم از آن رد شود.\n\n${beatLine.fa}`
-          : `Your hands do not know the way. You start, and the first step is already wrong: the tool does not seat, the order is wrong, and the thing that was supposed to hold gives under your palm.\n\nYou have no training for this — and that is not a small warning: either someone here knows, or there is a road an amateur can still take.\n\n${beatLine.en}`,
+          ? `${hands.fa}\n\n${grounding[state.lang]}\n\n${beatLine.fa}`
+          : `${hands.en}\n\n${grounding[state.lang]}\n\n${beatLine.en}`,
       delta: {
         scene: { time: advanceClock(state.scene.time, 8) },
         vitals: { stamina: -2, mind: -2 },
@@ -734,7 +909,7 @@ export function offlineTurn({
         en: 'You do not move. The ash on your shoulder stays where it is; if anyone passes, they will see where you sat and know that someone here was in no hurry.',
       },
     ]
-    const waitLine = pickFresh(WAIT_LINES, state.turn + seed, lastText)
+    const waitLine = pickFresh(WAIT_LINES, state.turn + seed, recentLines)
     return {
       narration:
         state.lang === 'fa'
@@ -748,20 +923,19 @@ export function offlineTurn({
     }
   }
 
-  // Speaking to someone who is not in the room is its own kind of silence.
+  // Speaking to someone who is not in the room is its own kind of silence — and
+  // it should not sound the same twice.
   if (kind === 'say' && attempt?.modifiers.some((modifier) => modifier.label.en.includes('not here'))) {
+    const absent = pickFresh(ABSENT_LINES, seed + state.turn, recentLines)
     return {
-      narration:
-        state.lang === 'fa'
-          ? `حرف را می‌زنی و جواب از جای خالی می‌آید. آن آدم اینجا نیست؛ کسی که باید بشنود، نمی‌شنود — و حالا یک نفر دیگر شنیده است.\n\n${beatLine.fa}`
-          : `You say it and the answer comes from an empty place. They are not here; whoever needed to hear it did not — and someone else did.\n\n${beatLine.en}`,
+      narration: state.lang === 'fa' ? `${absent.fa}\n\n${beatLine.fa}` : `${absent.en}\n\n${beatLine.en}`,
       delta: { scene: {}, ...(intent ?? {}) },
     }
   }
 
   // A verdict is not decoration: when the attempt failed, the fixture says so.
   if (attempt && attempt.outcome === 'failure') {
-    const failed = pick(FAIL_LINES[kind] ?? FAIL_LINES.do, seed)
+    const failed = pickFresh(FAIL_LINES[kind] ?? FAIL_LINES.do, seed + state.turn, recentLines)
     return {
       narration: `${failed[state.lang]}\n\n${beatLine[state.lang]}`,
       // Cost is charged once, by the turn, not here: narrating a failure must not
@@ -798,7 +972,7 @@ export function offlineTurn({
       }),
     ]
     return {
-      narration: `${line[state.lang]}${partial}\n\n${beatLine[state.lang]}\n\n${invented.text[state.lang]}`,
+      narration: `${line[state.lang]}${partial}\n\n${grounding[state.lang]}\n\n${beatLine[state.lang]}\n\n${invented.text[state.lang]}`,
       delta,
     }
   }
@@ -814,7 +988,7 @@ export function offlineTurn({
   const witnessLine = witness ? ` ${witness.text[state.lang]}` : ''
 
   return {
-    narration: `${line[state.lang]}${partial}${echoLine}${witnessLine}\n\n${beatLine[state.lang]}`,
+    narration: `${line[state.lang]}${partial}${echoLine}${witnessLine}\n\n${grounding[state.lang]}\n\n${beatLine[state.lang]}`,
     delta,
   }
 }

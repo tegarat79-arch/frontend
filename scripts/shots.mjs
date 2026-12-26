@@ -37,14 +37,14 @@ async function waitFor(page, selector, timeout = 20000) {
 }
 
 async function playTurn(page, text) {
-  const before = await page.$$eval('.thread .turn', (nodes) => nodes.length)
+  const before = await page.$$eval('.thread .turn--narrator', (nodes) => nodes.length)
   await page.click('.composer__field textarea')
   await page.type('.composer__field textarea', text, { delay: 2 })
   await page.keyboard.press('Enter')
   await page.waitForFunction(
     (count) => document.querySelectorAll('.thread .turn--narrator').length >= count,
     { timeout: 25000 },
-    Math.ceil((before + 1) / 2) + 1,
+    before + 1,
   )
   await new Promise((resolve) => setTimeout(resolve, 500))
 }

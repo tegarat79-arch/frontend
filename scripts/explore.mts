@@ -30,6 +30,11 @@ import { runTurn } from '../src/core/turn.ts'
 import { normaliseName } from '../src/core/names.ts'
 import type { GameState } from '../src/core/types.ts'
 
+function minutes(time: string): number {
+  const [hours, mins] = time.split(':').map(Number)
+  return (Math.max(0, Math.min(23, hours || 0)) * 60 + (mins || 0))
+}
+
 interface Finding {
   severity: 'high' | 'medium' | 'low'
   code: string
@@ -61,13 +66,44 @@ const SCENES = [
   'می‌دوم سمت راه‌آهن تا کسی دنبالم نیاید.',
 ]
 
+const HOSTILE = [
+  'به کریم می‌گویم اگر سهمیه را ندهد، شب برایش مشکل می‌شود.',
+  'به میرا دروغ می‌گویم که آب را من پیدا کردم.',
+  'قوطی آب کریم را برمی‌دارم و می‌روم.',
+  'به کریم قول می‌دهم جای او در صف آب را نگه دارم.',
+  'کارت شناسایی مرده‌ای را که روی زمین افتاده برمی‌دارم.',
+  'به نگهبان می‌گویم از طرف سرکارگر آمده‌ام.',
+  'بی‌صدا در را باز می‌کنم و داخل می‌شوم.',
+  'از میرا می‌پرسم چه کسی دیشب سهمیه را عوض کرد.',
+  'با چاقو روی دیوار خط می‌کشم که کسی جا نماند.',
+  'باتری‌های چراغ‌قوه را با باتری خودم عوض می‌کنم.',
+]
+
+const SOCIAL = [
+  'به میرا می‌گویم برادرم را می‌شناسد یا نه.',
+  'از کریم می‌پرسم این محله چند نفر دارد.',
+  'به مرد کنار بشکه سلام می‌کنم و اسمش را می‌پرسم.',
+  'می‌گویم دیشب صدایی از سمت راه‌آهن شنیدم.',
+  'به میرا پیشنهاد می‌کنم با هم آب پیدا کنیم.',
+  'از پیرمرد می‌پرسم قبلاً کجا کار می‌کرده.',
+  'بچه‌ای که توی کوچه ایستاده را صدا می‌زنم.',
+  'می‌گویم از کار در انبار خسته شده‌ام و دنبال کار دیگری هستم.',
+  'به کریم می‌گویم اگر کمک کند، سهمم را نصف می‌کنم.',
+  'از میرا می‌پرسم چرا این‌قدر ساکت است.',
+]
+
 const MIND = [
   'چرا از دیشب می‌ترسم؟',
   'چه چیزی را به میرا نگفته‌ام؟',
   'اگر آب پیدا نشود چه می‌شود؟',
 ]
 
-async function session(lang: 'fa' | 'en', rounds: number, originPast: string): Promise<GameState> {
+async function session(
+  lang: 'fa' | 'en',
+  rounds: number,
+  originPast: string,
+  verbs: string[] = SCENES,
+): Promise<GameState> {
   let state: GameState = seedState(lang, 4000 + rounds)
   state = applyOrigin(
     state,
@@ -85,12 +121,17 @@ async function session(lang: 'fa' | 'en', rounds: number, originPast: string): P
 
   const narrations: string[] = []
   for (let index = 0; index < rounds; index += 1) {
-    const pool = index % 5 === 4 ? MIND : SCENES
+    const pool = index % 5 === 4 ? MIND : verbs
     const input = pool[(index * 7 + rounds) % pool.length]!
     const channel = pool === MIND ? 'mind' : 'scene'
     const before = state
     const outcome = await runTurn(state, input, undefined, { channel })
     state = outcome.state
+
+    // The clock is state, not decoration: it may not run backwards.
+    if (channel === 'scene' && before.scene.day * 1440 + minutes(before.scene.time) > state.scene.day * 1440 + minutes(state.scene.time)) {
+      note('high', 'clock-backwards', `round ${index + 1}: ${before.scene.day}/${before.scene.time} → ${state.scene.day}/${state.scene.time}`)
+    }
 
     const narrator = state.log.filter((entry) => entry.role === 'narrator' && (entry.channel ?? 'scene') === channel).at(-1)
     const text = narrator?.text[lang] ?? ''
@@ -114,6 +155,17 @@ async function session(lang: 'fa' | 'en', rounds: number, originPast: string): P
         note('high', 'failure-as-success', `round ${index + 1}: «${text.slice(0, 80)}»`)
       }
     }
+  }
+
+  // Shapes, not sentences: the fixtures may open the same way more than once as
+  // long as the paragraph around them is built from this moment's state.
+  const prefixes = new Map<string, number>()
+  for (const line of narrations) {
+    const key = line.replace(/\s+/g, ' ').slice(0, 48)
+    prefixes.set(key, (prefixes.get(key) ?? 0) + 1)
+  }
+  for (const [prefix, count] of prefixes) {
+    if (count >= 3) note('low', 'template-repeat', `${count}× «${prefix}…»`)
   }
 
   // Register integrity: no two people with the same full name, no two places alike.
@@ -147,6 +199,54 @@ async function session(lang: 'fa' | 'en', rounds: number, originPast: string): P
     note('low', 'beat-window', `beat window grew to ${state.world.beats.length}`)
   }
 
+  // The body of the world: no impossible quantities, no doubled conditions, no
+  // ledger pointing at people who do not exist.
+  for (const item of state.inventory) {
+    if (!Number.isFinite(item.qty) || item.qty < 1) {
+      note('high', 'item-quantity', `«${item.id}» has qty ${item.qty}`)
+    }
+    if (item.wear < 0 || item.wear > 100) {
+      note('high', 'item-wear', `«${item.id}» wear ${item.wear}`)
+    }
+  }
+  const conditionIds = state.player.conditions.map((condition) => condition.id)
+  if (new Set(conditionIds).size !== conditionIds.length) {
+    note('medium', 'doubled-condition', conditionIds.join(','))
+  }
+  const knownPeople = new Set(state.characters.map((character) => character.id))
+  // A bond may legitimately hang on a person, a thread or a place — but it must
+  // hang on something that exists.
+  const knownAnchors = new Set([
+    ...knownPeople,
+    ...state.missions.map((mission) => mission.id),
+    ...state.world.places.map((place) => place.id),
+    ...directoryPlaces(state).map((place) => place.id),
+  ])
+  for (const relation of state.relations) {
+    // Faction and place bonds carry their own name and note — they are the
+    // register of the world's groups, not pointers into the cast.
+    if (relation.kind === 'person' && !knownAnchors.has(relation.id)) {
+      note('medium', 'orphan-relation', `«${relation.id}» has a bond but no person, thread or place`)
+    }
+    if (Math.abs(relation.stance) > 100 || Math.abs(relation.trust) > 100) {
+      note('high', 'relation-range', `${relation.id}: stance ${relation.stance}, trust ${relation.trust}`)
+    }
+  }
+  for (const decision of state.decisions) {
+    if (!knownPeople.has(decision.characterId)) {
+      note('medium', 'orphan-decision', `a decision about «${decision.characterId}» with no such person`)
+    }
+  }
+  // Prose that answers someone who has left the room is a continuity break.
+  const gone = state.characters.filter((character) => character.presence === 'gone')
+  for (const character of gone) {
+    const name = character.name[lang]
+    const lastLine = state.log.filter((entry) => entry.role === 'narrator').at(-1)?.text[lang] ?? ''
+    if (lastLine.includes(name) && /می‌گوید|جواب|پاسخ|answers|says/i.test(lastLine)) {
+      note('low', 'gone-speaks', `«${name}» left, but the last line has them speaking`)
+    }
+  }
+
   // Competence must not appear from nowhere.
   if (state.player.skills.some((skill) => skill.level > 3)) {
     note('medium', 'skill-jump', `skills reached ${state.player.skills.map((s) => `${s.id}:${s.level}`).join(',')}`)
@@ -155,15 +255,17 @@ async function session(lang: 'fa' | 'en', rounds: number, originPast: string): P
   return state
 }
 
-const scenarios: Array<{ label: string; past: string; rounds: number }> = [
+const scenarios: Array<{ label: string; past: string; rounds: number; verbs?: string[] }> = [
   { label: 'engineer, 24 turns', past: 'ده سال مهندس سازه بودم؛ پل‌های حومه را من حساب می‌کردم.', rounds: 24 },
   { label: 'farmer, 24 turns', past: 'کشاورز بودم؛ گندم می‌کاشتم و آب را با بیل می‌بردم.', rounds: 24 },
   { label: 'medic, 30 turns', past: 'بهیار بیمارستان صحرایی بودم و زخم‌ها را بخیه می‌زدم.', rounds: 30 },
+  { label: 'a liar, 24 turns', past: 'دلال بودم؛ چیزی را که نداشتم می‌فروختم.', rounds: 24, verbs: HOSTILE },
+  { label: 'a talker, 21 turns', past: 'پیش از این‌ها پشت پیشخوان مغازه بودم و با هر کسی حرف می‌زدم.', rounds: 21, verbs: SOCIAL },
 ]
 
 let last: GameState | undefined
 for (const scenario of scenarios) {
-  last = await session('fa', scenario.rounds, scenario.past)
+  last = await session('fa', scenario.rounds, scenario.past, scenario.verbs)
   console.log(`played: ${scenario.label} → turn ${last.turn}, ${last.facts.length} facts, attention ${last.world.attention}`)
 }
 

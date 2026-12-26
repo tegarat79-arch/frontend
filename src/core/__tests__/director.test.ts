@@ -305,6 +305,19 @@ describe('turns under the director', () => {
     expect(reply.delta?.cards).toBeUndefined()
   })
 
+  it('never writes the same paragraph twice in one session, even when the verb repeats', async () => {
+    // The fallback's fixtures are prose, and prose repeats; what keeps a long
+    // session readable is that the paragraph around them is read off the state.
+    let state = seedState('fa', 77)
+    const lines: string[] = []
+    for (let index = 0; index < 12; index += 1) {
+      const { state: next } = await runTurn(state, 'کار را انجام می‌دهم.', undefined, { now: () => 1000 + index })
+      state = next
+      lines.push(next.log.filter((entry) => entry.role === 'narrator').at(-1)!.text.fa)
+    }
+    expect(new Set(lines).size).toBe(lines.length)
+  })
+
   it('records a stated threat as a decision against the present character', () => {
     const reply = offlineTurn({ state: state(), input: 'تهدیدش می‌کنم که حرف بزند.' })
     expect(reply.delta?.decisions?.[0]?.characterId).toBe('mira')
