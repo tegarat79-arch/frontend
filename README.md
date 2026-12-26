@@ -52,14 +52,17 @@ Two paths, both OpenAI-compatible:
 
 Default endpoint is Kilo Gateway (`https://api.kilo.ai/api/v1`) — the gateway the
 [`openkilo`](https://github.com/athulkrishna2015/openkilo) project exposes to
-OpenCode — with a `:free` model id. Any compatible endpoint (DeepSeek, Ollama,
-vLLM, OpenRouter) works by changing two fields.
+OpenCode. **No personal key is needed**: every `:free` model is served to the
+anonymous token (`Authorization: Bearer anonymous`), which is exactly what
+openkilo does. A key is optional and only unlocks the paid catalogue. Any
+compatible endpoint (DeepSeek, Ollama, vLLM, OpenRouter) works by changing two
+fields.
 
 ```bash
 # .env
 RAVI_BASE_URL=https://api.kilo.ai/api/v1
-RAVI_MODEL=deepseek/deepseek-chat-v3.1:free
-# RAVI_API_KEY=...    # optional
+RAVI_MODEL=z-ai/glm-5:free
+# RAVI_API_KEY=...    # optional — not needed for :free models
 ```
 
 ## Repository map

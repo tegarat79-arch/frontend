@@ -33,6 +33,8 @@ export interface ProviderConfig {
   maxTokens?: number
 }
 
+import { ANONYMOUS_TOKEN, DEFAULT_MODEL, KILO_BASE_URL } from './freeModels.ts'
+
 export class TransportError extends Error {
   readonly status?: number
   constructor(message: string, status?: number) {
@@ -42,8 +44,8 @@ export class TransportError extends Error {
   }
 }
 
-export const KILO_BASE_URL = 'https://api.kilo.ai/api/v1'
-export const KILO_DEFAULT_MODEL = 'deepseek/deepseek-chat-v3.1:free'
+export { KILO_BASE_URL }
+export const KILO_DEFAULT_MODEL = DEFAULT_MODEL
 
 export function createProxyTransport(endpoint = '/api/narrate'): NarratorTransport {
   return async (request) => {
@@ -75,9 +77,9 @@ export function createDirectTransport(config: ProviderConfig): NarratorTransport
       method: 'POST',
       headers: {
         'content-type': 'application/json',
-        ...(config.apiKey ? { authorization: `Bearer ${config.apiKey}` } : {}),
-        // Kilo Gateway serves anonymous free models without a key.
-        ...(config.apiKey ? {} : { 'x-api-key': 'anonymous' }),
+        // Kilo Gateway accepts `anonymous` for every `:free` model, which is why
+        // no personal key is required to play.
+        authorization: `Bearer ${config.apiKey?.trim() || ANONYMOUS_TOKEN}`,
       },
       body: JSON.stringify({
         model: config.model,

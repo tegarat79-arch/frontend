@@ -12,7 +12,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "prompts:extract": "node scripts/extract-dsh-prompts.mjs"
+    "prompts:extract": "node scripts/extract-dsh-prompts.mjs",
+    "build:single": "npm run build && node scripts/build-singlefile.mjs"
   },
   "keywords": [
     "dsh-plugin",

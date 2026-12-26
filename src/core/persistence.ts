@@ -4,6 +4,7 @@
  */
 
 import { seedState } from './content.ts'
+import { DEFAULT_MODEL } from './freeModels.ts'
 import type { GameState, Lang } from './types.ts'
 
 const SAVE_KEY = 'ravi.save.v1'
@@ -22,7 +23,7 @@ export interface ProviderSettings {
 export const defaultSettings: ProviderSettings = {
   mode: 'proxy',
   baseUrl: 'https://api.kilo.ai/api/v1',
-  model: 'deepseek/deepseek-chat-v3.1:free',
+  model: DEFAULT_MODEL,
   temperature: 0.85,
 }
 

@@ -14,6 +14,7 @@
 import { readFileSync } from 'node:fs'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { Plugin } from 'vite'
+import { ANONYMOUS_TOKEN, DEFAULT_MODEL, FREE_MODELS } from '../src/core/freeModels.ts'
 
 interface ProviderEnv {
   baseUrl: string
@@ -43,7 +44,7 @@ function providerEnv(): ProviderEnv {
   const apiKey = pick('RAVI_API_KEY') ?? pick('KILO_API_KEY') ?? pick('OPENROUTER_API_KEY')
   return {
     baseUrl: pick('RAVI_BASE_URL') ?? 'https://api.kilo.ai/api/v1',
-    model: pick('RAVI_MODEL') ?? 'deepseek/deepseek-chat-v3.1:free',
+    model: pick('RAVI_MODEL') ?? DEFAULT_MODEL,
     ...(apiKey ? { apiKey } : {}),
     mock: pick('RAVI_MOCK') === '1',
   }
@@ -103,9 +104,8 @@ async function narrate(req: IncomingMessage, res: ServerResponse): Promise<void>
       signal: controller.signal,
       headers: {
         'content-type': 'application/json',
-        ...(env.apiKey
-          ? { authorization: `Bearer ${env.apiKey}` }
-          : { authorization: 'Bearer anonymous' }),
+        // No key required: Kilo serves every `:free` model to `anonymous`.
+        authorization: `Bearer ${env.apiKey ?? ANONYMOUS_TOKEN}`,
       },
       body: JSON.stringify({
         model: env.model,
@@ -182,6 +182,37 @@ async function probeProvider(env: ProviderEnv): Promise<Reachability> {
   return probeCache
 }
 
+/** Live free-model catalogue, with the known ids as a degraded fallback. */
+async function catalog(env: ProviderEnv, res: ServerResponse): Promise<void> {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), 5_000)
+  try {
+    const response = await fetch(`${env.baseUrl.replace(/\/+$/, '')}/models`, {
+      signal: controller.signal,
+      headers: { authorization: `Bearer ${env.apiKey ?? ANONYMOUS_TOKEN}` },
+    })
+    if (!response.ok) throw new Error(`models ${response.status}`)
+    const payload = (await response.json()) as { data?: Array<{ id?: string }> }
+    const ids = (payload.data ?? [])
+      .map((entry) => entry.id)
+      .filter((id): id is string => typeof id === 'string')
+    return json(res, 200, {
+      free: ids.filter((id) => id.endsWith(':free')),
+      total: ids.length,
+      degraded: false,
+    })
+  } catch (error) {
+    json(res, 200, {
+      free: FREE_MODELS.map((model) => model.id),
+      total: 0,
+      degraded: true,
+      detail: error instanceof Error ? error.message : 'catalog unreachable',
+    })
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
 function handler(req: IncomingMessage, res: ServerResponse): void {
   const url = req.url ?? '/'
   if (url.startsWith('/api/health')) {
@@ -207,6 +238,15 @@ function handler(req: IncomingMessage, res: ServerResponse): void {
         ...(probe.detail ? { detail: probe.detail } : {}),
       })
     })
+    return
+  }
+  if (url.startsWith('/api/models')) {
+    const env = providerEnv()
+    if (env.mock) {
+      json(res, 200, { free: FREE_MODELS.map((model) => model.id), total: 0, degraded: true })
+      return
+    }
+    void catalog(env, res)
     return
   }
   if (url.startsWith('/api/narrate') && req.method === 'POST') {

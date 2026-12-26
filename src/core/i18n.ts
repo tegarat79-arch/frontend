@@ -67,6 +67,11 @@ export type Dict = {
   modelName: string
   apiKey: string
   apiKeyHint: string
+  noKeyNeeded: string
+  freeModels: string
+  fetchCatalog: string
+  catalogFailed: string
+  keyOptional: string
   save: string
   saved: string
   settings: string
@@ -145,6 +150,11 @@ export const fa: Dict = {
   modelName: 'نام مدل',
   apiKey: 'کلید',
   apiKeyHint: 'کلید فقط در حافظهٔ همین مرورگر میماند و در فایل بازی ذخیره نمیشود.',
+  noKeyNeeded: 'بدون کلید کار می‌کند',
+  freeModels: 'مدل‌های رایگان دروازه',
+  fetchCatalog: 'گرفتن فهرست از سرویس',
+  catalogFailed: 'فهرست از سرویس نیامد؛ همین شناسه‌های شناخته‌شده هم کار می‌کنند.',
+  keyOptional: 'اختیاری — مدل‌هایی که با :free تمام می‌شوند با توکن بینام سرو می‌شوند.',
   save: 'ذخیره',
   saved: 'ذخیره شد',
   settings: 'تنظیمات',
@@ -223,6 +233,11 @@ export const en: Dict = {
   modelName: 'Model name',
   apiKey: 'Key',
   apiKeyHint: 'The key stays in this browser memory and never enters a save file.',
+  noKeyNeeded: 'Works without a key',
+  freeModels: 'Gateway free models',
+  fetchCatalog: 'Fetch catalogue from provider',
+  catalogFailed: 'Could not reach the catalogue; these known ids still work.',
+  keyOptional: 'Optional — :free models are served to the anonymous token.',
   save: 'Save',
   saved: 'Saved',
   settings: 'Settings',
