@@ -1615,3 +1615,88 @@ button:disabled {
   border-inline-start: 2px solid var(--bad);
   opacity: 0.55;
 }
+
+/* ── story rhythm ───────────────────────────────────────────────────────── */
+.mind__act {
+  margin-inline-start: 0.5rem;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  border: 1px solid var(--ravi-line);
+  font-size: 0.68rem;
+  font-style: normal;
+  font-weight: 500;
+  color: var(--ravi-dim);
+  letter-spacing: 0.02em;
+}
+
+.mind__hint {
+  margin: 0.15rem 0 0.55rem;
+  font-size: 0.72rem;
+  line-height: 1.5;
+  color: var(--ravi-dim);
+  opacity: 0.75;
+}
+
+.rhythm__meter {
+  block-size: 3px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--ravi-line) 70%, transparent);
+  overflow: hidden;
+}
+
+.rhythm__meter > i {
+  display: block;
+  block-size: 100%;
+  border-radius: inherit;
+  background: var(--ravi-accent);
+  transition: inline-size 400ms ease;
+}
+
+.rhythm__meter > i[data-beat='escalation'],
+.rhythm__meter > i[data-beat='complication'] {
+  background: #c9772f;
+}
+
+.rhythm__meter > i[data-beat='turn'] {
+  background: #a8443f;
+}
+
+.rhythm__meter > i[data-beat='breather'],
+.rhythm__meter > i[data-beat='closure'] {
+  background: #4f7d6a;
+}
+
+.rhythm__row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.6rem;
+  margin-top: 0.4rem;
+  font-size: 0.74rem;
+}
+
+.rhythm__beat {
+  font-weight: 600;
+  color: var(--ravi-text);
+}
+
+.rhythm__value {
+  color: var(--ravi-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.rhythm__reason {
+  margin: 0.3rem 0 0;
+  font-size: 0.7rem;
+  line-height: 1.55;
+  color: var(--ravi-dim);
+  opacity: 0.8;
+}
+
+.cast__line--bond[data-stance='warm'] {
+  color: #7fa98f;
+}
+
+.cast__line--bond[data-stance='cold'] {
+  color: #b4716b;
+}

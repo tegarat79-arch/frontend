@@ -7,12 +7,22 @@
  * so the turn still lands.
  */
 
-import type { ActionCard, GameDelta, GraphEdge, NarratorReply } from './types.ts'
+import { makeDecision } from './decisions.ts'
+import type { ActionCard, Decision, DecisionKind, GameDelta, GraphEdge, NarratorReply } from './types.ts'
 
 const FACT_KINDS = ['clue', 'insight', 'promise', 'secret', 'fact'] as const
 const FACT_STATUS = ['open', 'known', 'resolved'] as const
 const EDGE_KINDS = ['involves', 'hints', 'opposes', 'owes', 'at', 'holds'] as const
 const PRESENCE = ['present', 'offstage', 'gone'] as const
+const DECISION_KINDS = [
+  'helped',
+  'harmed',
+  'lied',
+  'threatened',
+  'ignored',
+  'kept-promise',
+  'broke-promise',
+] as const
 
 export function extractJsonObject(text: string): unknown | undefined {
   const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/i)
@@ -341,6 +351,27 @@ export function coerceDelta(value: unknown): GameDelta | undefined {
         ...(asLoc(raw.note) ? { note: asLoc(raw.note)! } : {}),
       }))
     if (edges.length) delta.edges = edges
+  }
+
+  if (Array.isArray(value.decisions)) {
+    const decisions: Decision[] = value.decisions
+      .filter(isRecord)
+      .filter((raw) => typeof raw.characterId === 'string')
+      .filter((raw) => DECISION_KINDS.includes(raw.kind as DecisionKind))
+      .map((raw) => {
+        const kind = raw.kind as DecisionKind
+        const weight = Math.max(1, Math.min(3, Math.round(Number(raw.weight) || 2))) as 1 | 2 | 3
+        const note = asLoc(raw.text)
+        const turn = Math.max(0, Math.round(Number(raw.turn) || 0))
+        return makeDecision({
+          characterId: raw.characterId as string,
+          kind,
+          weight,
+          turn,
+          ...(note ? { text: note } : {}),
+        })
+      })
+    if (decisions.length) delta.decisions = decisions
   }
 
   const cards = asCards(value.cards)

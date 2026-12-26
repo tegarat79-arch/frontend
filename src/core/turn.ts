@@ -12,6 +12,7 @@
  */
 
 import { tickAgendas } from './agents.ts'
+import { composeCards } from './cards.ts'
 import {
   appendEntry,
   applyDelta,
@@ -126,10 +127,12 @@ export async function runTurn(
   // In the mind channel the world is not editable, whatever the model believes.
   const delta = channel === 'mind' ? sanitiseMindDelta(reply.delta) : reply.delta
 
-  // Cards are always normalised: a model may return six broken cards, and the
-  // row is the one surface where a bad shape is visible to the player.
+  // Cards are always normalised, and when the model does not write the row it is
+  // compiled from the state the turn actually produced — the world decides what
+  // is possible, not a deck.
   let next = applyDelta(staged, delta)
-  next = { ...next, cards: sanitiseCards(next.cards) }
+  const modelCards = delta?.cards?.length ? sanitiseCards(delta.cards) : undefined
+  next = { ...next, cards: modelCards ?? next.cards }
 
   if (channel === 'scene') {
     const tick = tickAgendas(next)
@@ -150,6 +153,9 @@ export async function runTurn(
   } else {
     next = mindDrift({ ...next, turn: next.turn + 1 })
   }
+
+  // One compile, after the clock/cast/ledger have all moved.
+  next = { ...next, cards: modelCards ?? composeCards(next) }
 
   const place = next.scene.place
   next = appendEntry(

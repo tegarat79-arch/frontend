@@ -1,8 +1,8 @@
 {
-  "note": "System-prompt material vendored from DeepSeek Harness for راوی prompt derivation.",
+  "note": "System-prompt and MCP material vendored from DeepSeek Harness for راوی prompt derivation.",
   "repository": "deepseek-ai/deepseek-harness",
   "ref": "master",
-  "extractedAt": "2026-12-26T21:02:13.336Z",
+  "extractedAt": "2026-12-26T21:21:14.894Z",
   "files": [
     {
       "source": "snapshots/session/agent-instructions/system-prompt.expected.md",
@@ -27,6 +27,42 @@
       "target": "agent-instructions.md",
       "bytes": 21481,
       "sha256": "2fb63cedafa2c49922cb918137318ff3a191a60f7fdc0fd0f3e9d2116b917d2e"
+    },
+    {
+      "source": "docs/subsystems/mcp.md",
+      "target": "mcp-subsystem.md",
+      "bytes": 20312,
+      "sha256": "2fdc3e12e326dbdce3b18ac56f4f8c86464fde1e6d072b9a79e579f25aaba443"
+    },
+    {
+      "source": "docs/user/guide/mcp-memory.md",
+      "target": "mcp-memory-guide.md",
+      "bytes": 6695,
+      "sha256": "cc7a1215afb0b13d28fe21dda8913ad15ae7ddb37e71e1f690e05d729696d7f4"
+    },
+    {
+      "source": "docs/user/guide/computer-use-mcp.md",
+      "target": "mcp-computer-use-guide.md",
+      "bytes": 6261,
+      "sha256": "04e27546bf8c96df97a9da5ecbfb4230cec2fbde8c914d79050ea710b182f2cf"
+    },
+    {
+      "source": "snapshots/session/browser-use-playwright-mcp/system-prompt.expected.md",
+      "target": "mcp-rendered-system-prompt.md",
+      "bytes": 3517,
+      "sha256": "e3393a00f3841732a33b4f86c2f565b7b1a94cc87dd2885a4bbf184466f74bdf"
+    },
+    {
+      "source": "snapshots/session/browser-use-playwright-mcp/tool-schemas.expected.json",
+      "target": "mcp-tool-schemas.json",
+      "bytes": 26556,
+      "sha256": "43339abdbb6c5f849477fa5ffb467907eb3ccc80d8c42ebe99ac5933441c0c64"
+    },
+    {
+      "source": "snapshots/session/browser-use-playwright-mcp/cordis.yml",
+      "target": "mcp-cordis-config.yml",
+      "bytes": 994,
+      "sha256": "c6689eb1e1598ec276bfb1efc84a951ea3d5a9d785ab8cb233f933b388c3cc65"
     }
   ]
 }

@@ -6,8 +6,11 @@
  * tested against, because it is deterministic for a given seed.
  */
 
+import { makeDecision } from './decisions.ts'
 import { makeFact } from './memory.ts'
-import type { ActionCard, Channel, GameState, Item, NarratorReply } from './types.ts'
+import { analyseRhythm } from './rhythm.ts'
+import type { Beat } from './rhythm.ts'
+import type { ActionCard, Channel, DecisionKind, GameState, Item, Loc, NarratorReply } from './types.ts'
 
 const PLACES = {
   terminal: { fa: 'ترمینال متروک', en: 'Dead terminal' },
@@ -87,6 +90,113 @@ const LINES: Record<'observe' | 'move' | 'say' | 'use' | 'do', ReadonlyArray<Lin
   ],
 }
 
+/**
+ * Offline events are chosen by the beat the director asked for, never drawn at
+ * random. The prose is a fixture, but *which* fixture appears is a property of
+ * the story's state.
+ */
+const BEAT_EVENTS: Record<Beat, ReadonlyArray<Line>> = {
+  complication: [
+    {
+      fa: 'جلوی درِ خروجی، یک تیر فلزی تازه جوش خورده است. دیشب نبود. کسی تصمیم گرفته تو بمانی.',
+      en: 'A fresh weld bars the fire exit. It was not there last night. Someone has decided you stay.',
+    },
+    {
+      fa: 'باتری چراغ‌قوه‌ات همین حالا خالی شد، نه در شب. حساب کن چه چیزی را روشن نگه داشته بودی.',
+      en: 'Your torch battery dies now, not overnight. Count what you had been keeping lit.',
+    },
+  ],
+  revelation: [
+    {
+      fa: 'روی دیوار، با زغال، شماره‌ای نوشته شده که شمارهٔ خودت است. زیرش: «دو نفر دیگر هم می‌دانند.»',
+      en: 'On the wall, in charcoal, your own number. Under it: "two others know too."',
+    },
+    {
+      fa: 'می‌فهمی آن سه تق‌تق از لولهٔ آب می‌آید، نه از در. یعنی کسی درون دیوار حرکت می‌کند، نه پشتش.',
+      en: 'The three taps come from the water pipe, not the door. Someone moves inside the wall, not behind it.',
+    },
+  ],
+  escalation: [
+    {
+      fa: 'صدای موتور می‌آید و این بار نمی‌ایستد. نور چراغ‌هایش از شکاف سقف می‌گذرد و روی صورتت می‌ماند.',
+      en: 'An engine, and this time it does not stop. Its lights cross the roof break and settle on your face.',
+    },
+    {
+      fa: 'کریم قیمتش را عوض کرده: حالا آب می‌خواهد، نه پول. و می‌داند که تو هیچ نداری.',
+      en: 'Karim has changed his price: water now, not money. And he knows you have none.',
+    },
+  ],
+  breather: [
+    {
+      fa: 'چند دقیقه هیچ اتفاقی نمی‌افتد. میرا کنارت می‌نشیند و بی‌آنکه نگاهت کند، نصف قرص نان را می‌دهد.',
+      en: 'For a few minutes nothing happens. Mira sits beside you and, without looking up, hands you half a loaf.',
+    },
+    {
+      fa: 'باد می‌ایستد. برای اولین بار در این هفته، سکوت آن‌قدر کامل است که می‌توانی فکر کنی.',
+      en: 'The wind drops. For the first time this week the silence is complete enough to think in.',
+    },
+  ],
+  closure: [
+    {
+      fa: 'یکی از نگرانی‌هایت دیگر معنا ندارد؛ چیزی که دنبالش بودی خودش آمد و جواب داد، و تو هنوز نایستاده‌ای.',
+      en: 'One worry is dead: what you were chasing answered itself, and you have not stopped moving.',
+    },
+    {
+      fa: 'دو تا از تصمیم‌هایت به هم می‌رسند: هر دو یک راه دارند. انتخاب، انتخاب نیست؛ پذیرفتن است.',
+      en: 'Two of your choices meet: they share one road. Choosing is no longer choosing, only agreeing.',
+    },
+  ],
+  turn: [
+    {
+      fa: 'میرا اسم واقعی‌ات را می‌گوید — اسمی که فقط یک نفر در این شهر می‌دانست.',
+      en: 'Mira says your real name — a name only one person in this city knew.',
+    },
+    {
+      fa: 'کریم می‌گوید سهمیه‌ات بخشیده شد. بعد اضافه می‌کند: «به یک شرط»، و شرط را نمی‌گوید.',
+      en: 'Karim says your ration is forgiven. Then adds "on one condition", and does not name it.',
+    },
+  ],
+}
+
+/** Acts the player states outright, so the offline ledger is never fiction. */
+const INTENTS: ReadonlyArray<{ kind: DecisionKind; re: RegExp; text: Loc }> = [
+  {
+    kind: 'threatened',
+    re: /تهدید|وگرنه|می‌کشمت|threat|or else|i(?:'|’| a)?ll kill/i,
+    text: { fa: 'تهدیدشان کردی', en: 'you threatened them' },
+  },
+  {
+    kind: 'lied',
+    re: /دروغ|بهشان دروغ|lie to|bluff/i,
+    text: { fa: 'به آن‌ها دروغ گفتی', en: 'you lied to them' },
+  },
+  {
+    kind: 'helped',
+    re: /کمک|نجات|help|save you|پناه/i,
+    text: { fa: 'کمکشان کردی', en: 'you helped them' },
+  },
+]
+
+function intentDecision(state: GameState, input: string): NarratorReply['delta'] {
+  const intent = INTENTS.find((entry) => entry.re.test(input))
+  if (!intent) return undefined
+  const target =
+    state.characters.find((character) => character.presence === 'present') ??
+    state.characters.find((character) => character.presence !== 'gone')
+  if (!target) return undefined
+  return {
+    decisions: [
+      makeDecision({
+        characterId: target.id,
+        kind: intent.kind,
+        weight: 2,
+        text: intent.text,
+        turn: state.turn,
+      }),
+    ],
+  }
+}
+
 function hash(text: string): number {
   let value = 2166136261
   for (let index = 0; index < text.length; index += 1) {
@@ -100,77 +210,7 @@ function pick<T>(list: readonly T[], seed: number): T {
   return list[seed % list.length] as T
 }
 
-const CONTEXT_CARDS: ActionCard[] = [
-    {
-      id: 'of-east-reservoir',
-      kind: 'move',
-      title: { fa: 'راه بیفت سمت مخزن', en: 'Head for the reservoir' },
-      description: {
-        fa: 'اگر تا ظهر آب نبری، انبار سهمیه‌ات را قطع می‌کند.',
-        en: 'No water by noon and the depot cuts your ration.',
-      },
-      prompt: {
-        fa: 'به سمت مخزن شرقی راه می‌افتم.',
-        en: 'I set off toward the east reservoir.',
-      },
-      cost: { fa: '۴۰ دقیقه', en: '40 min' },
-    },
-    {
-      id: 'press-mira',
-      kind: 'say',
-      title: { fa: 'فشار بیاور روی میرا', en: 'Press Mira' },
-      description: {
-        fa: 'یک بار دیگر بپرس؛ این بار با اسم چاه هفتم.',
-        en: 'Ask again — this time with the name of well seven.',
-      },
-      prompt: {
-        fa: 'می‌گویم: «چاه هفتم چه ربطی به دیشب داشت؟»',
-        en: 'I say: "What did well seven have to do with last night?"',
-      },
-    },
-    {
-      id: 'take-the-bus',
-      kind: 'observe',
-      title: { fa: 'برو سراغ اتوبوس', en: 'Go to the bus' },
-      description: {
-        fa: 'صدای موتورش سه بار در شب بلند می‌شود. امشب می‌شود بار سوم.',
-        en: 'Its engine rises three times a night. Tonight is the third.',
-      },
-      prompt: {
-        fa: 'به سمت اتوبوس در انتهای سالن می‌روم.',
-        en: 'I walk toward the bus at the far end of the hall.',
-      },
-    },
-    {
-      id: 'bandage',
-      kind: 'do',
-      title: { fa: 'زخم را ببند', en: 'Dress the wound' },
-      description: {
-        fa: 'با پارچهٔ تمیزتر؛ بتادین را نگه دار برای بعد.',
-        en: 'With the cleaner cloth. Save the iodine for later.',
-      },
-      prompt: {
-        fa: 'زخم مچم را با پارچهٔ تمیزتر می‌بندم.',
-        en: 'I bind the cut on my wrist with the cleaner cloth.',
-      },
-    },
-    {
-      id: 'wait',
-      kind: 'observe',
-      title: { fa: 'صبر کن تا روشن شود', en: 'Wait for light' },
-      description: {
-        fa: 'در تاریکی ماندن گاهی عاقلانه‌ترین کار است؛ گاهی هم تنها کاری که می‌شود کرد.',
-        en: 'Staying in the dark is sometimes the wisest move. Sometimes the only one.',
-      },
-      prompt: {
-        fa: 'می‌نشینم و منتظر می‌مانم تا هوا روشن شود.',
-        en: 'I sit and wait for the light.',
-      },
-      cost: { fa: 'یک ساعت', en: '1h' },
-    },
-]
-
-export interface OfflineOptions {
+interface OfflineOptions {
   state: GameState
   input: string
   card?: ActionCard
@@ -209,8 +249,13 @@ export function offlineTurn({
   const kind = card?.kind ?? 'observe'
   const line = pick(LINES[kind] ?? LINES.observe, seed)
   const place = kind === 'move' ? PLACES.alley : state.scene.place
-  const threats: Array<0 | 1 | 2 | 3> = [1, 2, 2, 3]
-  const threat = threats[seed % threats.length] as 0 | 1 | 2 | 3
+
+  // The director, not the seed, decides what kind of turn this is.
+  const rhythm = analyseRhythm(state)
+  const beatLine = pick(BEAT_EVENTS[rhythm.beat], seed)
+  const threatStep = rhythm.beat === 'escalation' || rhythm.beat === 'turn' ? 1 : rhythm.beat === 'breather' ? -1 : 0
+  const threat = Math.max(0, Math.min(3, state.scene.threat + threatStep)) as 0 | 1 | 2 | 3
+  const intent = intentDecision(state, input)
 
   const delta: NonNullable<NarratorReply['delta']> = {
     scene: {
@@ -225,7 +270,9 @@ export function offlineTurn({
       ...(kind === 'do' ? { health: -2 } : {}),
       ...(kind === 'say' ? { mind: -1 } : {}),
     },
-    cards: rotateCards(CONTEXT_CARDS, seed + state.turn),
+    // No cards here on purpose: the turn compiles the row from the state it
+    // produced, so the deck can never drift from the world.
+    ...(intent ?? {}),
   }
 
   if (seed % 3 === 0) {
@@ -241,10 +288,6 @@ export function offlineTurn({
       },
     }
     delta.addItems = [found]
-  }
-
-  if (seed % 4 === 1) {
-    delta.relations = [{ id: 'mira', stance: -4, trust: -6 }]
   }
 
   if (seed % 5 === 2) {
@@ -270,12 +313,7 @@ export function offlineTurn({
     ]
   }
 
-  return { narration: line[state.lang], delta }
-}
-
-function rotateCards(cards: ActionCard[], seed: number): ActionCard[] {
-  const offset = seed % cards.length
-  return [...cards.slice(offset), ...cards.slice(0, offset)].slice(0, 4)
+  return { narration: `${line[state.lang]}\n\n${beatLine[state.lang]}`, delta }
 }
 
 export function bumpClock(time: string, minutes: number): string {

@@ -116,6 +116,69 @@ and the flag is enforced, not just asked for:
   the ledger says empty, the numbers still win (state is authoritative) but the
   prose can drift.
 
+## The director: rhythm instead of events
+
+`src/core/rhythm.ts` exists because the first version of this game had a table of
+random events, and a table is a confession that the game does not know where it
+is. The director computes, every turn:
+
+```
+tension = threat·16 + deadline + crowding + injury + exhaustion + despair   (0..100)
+act     = crisis ≥72 | rising ≥44 | aftermath (turn>6, tension<22) | setup
+beat    ∈ {revelation, closure, escalation, turn, complication, breather}
+```
+
+The rule order *is* the design, and each rule is a property of the state:
+
+| Condition | Beat | Why |
+| --- | --- | --- |
+| no open threads | revelation | the story must hand out a direction |
+| ≥4 open threads | closure | nobody carries seven wants |
+| deadline ≤ 90 min | escalation | the wall is visible |
+| tension ≥ 72 | turn (if it peaked last turn) / escalation | two peaks in a row is noise |
+| quiet ≥ 4 turns, past setup | complication | silence has to break |
+| many clues, few threads | revelation | re-read, don't add |
+| calm, quiet | breather | the next blow needs room |
+
+Consequences worth knowing:
+
+- **Determinism is the point.** The same state yields the same beat, so the
+  director can be unit-tested and a session can be replayed. There is no
+  `Math.random()` anywhere in pacing; the seed only chooses prose variants.
+- **The beat is not a plot.** It says what a turn should cost, never what happens.
+  The player's action owns the subject; the beat owns the price.
+- **The offline narrator obeys it too.** `offline.ts` selects its closing event
+  from `BEAT_EVENTS[beat]`, so even with no model the story moves in the direction
+  the state asked for.
+
+## Cards are compiled, not authored
+
+`composeCards(state)` builds the row from entities that exist — present
+characters (with stance and secrets), live threads (with place and deadline),
+inventory that the body actually needs, the sharpest clue, the scene itself. Scores
+pick the five; two scene affordances guarantee a floor of three. The seed deck in
+`content.ts` is therefore **empty**: the opening row is compiled from the opening
+state, and `runTurn` recompiles after the clock, cast and ledger have moved unless
+the model wrote its own row. A deck and a world that disagree is the failure mode
+this design deletes.
+
+## Relationships as a ledger
+
+`src/core/decisions.ts` records what the player did to whom —
+`helped`, `harmed`, `lied`, `threatened`, `ignored`, `kept-promise`,
+`broke-promise` — with a weight of 1–3. Stance and trust are then recomputed
+incrementally from a fixed weight table, modulated by the character's own `want`
+and `fear`. The model may propose a decision through `delta.decisions`; it cannot
+propose a stance. Idempotent per `(character, kind, turn)`, so a repetitive model
+cannot double-charge a relationship.
+
+Honest limits: the ledger only records what the model *declares* (or what the
+offline narrator detects from explicit intent verbs). An act the narrator
+describes but does not declare is prose without consequence. The defence is the
+contract instruction plus the prompt section that shows each present character's
+stance, trust and last four acts — the model has to contradict a visible history
+to drift.
+
 ## Natural next steps
 
 1. **Agenda consequences as data**: give each agenda an `onComplete` delta, so a

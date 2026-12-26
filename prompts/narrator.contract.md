@@ -43,6 +43,14 @@ Reply with **one** JSON object and nothing else, inside a ```json fence:
         "urgency": 1
       }
     ],
+    "decisions": [
+      {
+        "characterId": "mira",
+        "kind": "broke-promise",
+        "weight": 3,
+        "text": { "fa": "…", "en": "…" }
+      }
+    ],
     "cards": [
       {
         "id": "kebab-id",
@@ -63,6 +71,14 @@ Rules for the contract:
   optional: omit what did not change.
 - `vitals` numbers are **deltas**, not absolute values. Keep one turn within
   roughly ±15, and never push a value past its natural limit (0–100).
+- `decisions` is the relationship ledger. Emit **at most one per character per
+  turn**, and only when the player actually did something that person will
+  remember: `helped`, `harmed`, `lied`, `threatened`, `ignored`, `kept-promise`,
+  `broke-promise`. `weight` 1–3: 1 is a small courtesy, 3 is the kind of thing
+  they bring up ten turns later. Do not emit a decision for a mood you invented —
+  stance and trust are then recomputed from the ledger, so a decision you did not
+  earn will contradict the numbers. A character's own `drives` decide how hard an
+  act lands; you do not need to compute that.
 - `cards` **replaces** the whole action row. Always return 3–5 cards that fit the
   situation you just wrote, in the player's language, each one a thing a person
   could actually do in the next ten minutes. Never reuse an id for a different

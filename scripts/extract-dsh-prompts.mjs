@@ -33,10 +33,19 @@ const REPO = argValue('--repo', 'deepseek-ai/deepseek-harness')
 
 /** source path in dsh → file name in docs/dsh-prompts */
 const SOURCES = [
+  // System prompt: model-facing text and the machinery that assembles it.
   ['snapshots/session/agent-instructions/system-prompt.expected.md', 'rendered-system-prompt.md'],
   ['docs/subsystems/system-prompt.md', 'system-prompt-architecture.md'],
   ['packages/core/system-prompt/README.md', 'system-prompt-package.md'],
   ['packages/context/agent-instructions/README.md', 'agent-instructions.md'],
+  // MCP: the subsystem, the two shipped guides, and a real session whose prompt
+  // and tool schemas contain live MCP tools.
+  ['docs/subsystems/mcp.md', 'mcp-subsystem.md'],
+  ['docs/user/guide/mcp-memory.md', 'mcp-memory-guide.md'],
+  ['docs/user/guide/computer-use-mcp.md', 'mcp-computer-use-guide.md'],
+  ['snapshots/session/browser-use-playwright-mcp/system-prompt.expected.md', 'mcp-rendered-system-prompt.md'],
+  ['snapshots/session/browser-use-playwright-mcp/tool-schemas.expected.json', 'mcp-tool-schemas.json'],
+  ['snapshots/session/browser-use-playwright-mcp/cordis.yml', 'mcp-cordis-config.yml'],
 ]
 
 async function fetchText(path) {
@@ -83,7 +92,7 @@ await writeFile(
   join(OUT, 'MANIFEST.json'),
   `${JSON.stringify(
     {
-      note: 'System-prompt material vendored from DeepSeek Harness for راوی prompt derivation.',
+      note: 'System-prompt and MCP material vendored from DeepSeek Harness for راوی prompt derivation.',
       repository: REPO,
       ref: REF,
       extractedAt: new Date().toISOString(),

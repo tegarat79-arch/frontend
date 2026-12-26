@@ -97,8 +97,38 @@ scripts/         extract-dsh-prompts.mjs — refresh the pinned prompt sources
   with typed edges, feeding the prompt as an adjacency list and the Mind sheet as
   a deterministic radial picture.
 
+- **Rhythm director** (`src/core/rhythm.ts`) — no event table. Every turn the
+  director reads tension, open threads, live clues, quiet turns and the nearest
+  deadline, and says which beat the story owes — complication, revelation,
+  escalation, breather, closure or turn. Same state, same beat: pacing is testable
+  and replayable. The beat goes into the prompt; the content stays the model's.
+- **Compiled cards** (`src/core/cards.ts`) — the action row is not a deck. Each
+  card is built from something that exists: a present character (with their stance
+  and secret), a live thread (with its place and deadline), a usable item in the
+  inventory, the sharpest clue, the scene itself. The world decides what is
+  possible; the narrator writes the prose.
+- **Relationship ledger** (`src/core/decisions.ts`) — the player's acts toward each
+  person are recorded and weighted (`helped`, `lied`, `threatened`,
+  `broke-promise`, …), and stance/trust are recomputed from them, modulated by
+  that character's own want and fear. A relationship is a history, not a mood.
+
 Full write-up, including what is still prompt-level and what the next steps are:
-[`docs/intelligence.md`](docs/intelligence.md).
+[`docs/intelligence.md`](docs/intelligence.md) and [`skills/`](skills/README.md).
+
+## Skills, and the voice
+
+The writing rules are files, not vibes. `skills/` holds the craft the project runs
+on — `ravi-voice` (the anti-AI-tone filter), `ravi-scene` (but/therefore scene
+structure, cast logic) and `ravi-rhythm` (how a beat is chosen from state) — with
+the two MIT-licensed upstream skills they were adapted from vendored verbatim
+under `skills/vendor/`. The runtime copy of the voice rules is the `style` section
+of the system prompt (`prompts/narrator.style.md`), so what is reviewed here is
+what the model actually reads.
+
+The DeepSeek Harness material that the prompt architecture follows — including its
+**MCP layer** (subsystem doc, both user guides, a real MCP session's rendered
+system prompt and tool schemas, and the cordis config) — lives in
+`docs/dsh-prompts/` with a checksummed `MANIFEST.json`.
 
 ## Design commitments
 

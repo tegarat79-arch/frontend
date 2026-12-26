@@ -104,3 +104,32 @@ The narrator call belongs on the host, not in the browser:
   injected by the factory) and add the metadata form if the loader rejects it.
 - **Version pinning.** dsh is a developer preview with breaking changes; pin the
   `@deepseek-ai/*` versions the plugin is built against in `peerDependencies`.
+
+## MCP: what was vendored, and what we took
+
+`docs/dsh-prompts/` now carries the MCP layer alongside the system-prompt
+material — see `MANIFEST.json` for sources and checksums:
+
+- `mcp-subsystem.md` — how dsh models servers, tools, resources and server-level
+  *instructions*.
+- `mcp-memory-guide.md`, `mcp-computer-use-guide.md` — two shipped servers used
+  end to end, including config shape.
+- `mcp-rendered-system-prompt.md` — a real assembled prompt in which MCP tools
+  are live, plus `mcp-tool-schemas.json` for the exact schema shape.
+- `mcp-cordis-config.yml` — the config that wires a server into a session.
+
+Three things we took, and one we did not:
+
+1. **Server instructions are prompt material.** dsh injects them as their own
+   section, not as tool descriptions. Ravi's analogy is the `CHANNEL`/`RHYTHM`
+   sections: instructions that frame the turn, separate from the state.
+2. **Tool schemas are a contract, not documentation.** Names, `description` and
+   parameter docs are what the model actually reads — the same discipline as
+   `prompts/narrator.contract.md`.
+3. **On-demand loading.** dsh ships MCP resources without loading every tool into
+   the prompt (`2026-10-08-mcp-on-demand-tool-loading`). Ravi does the equivalent
+   with the ledger: 14 ranked facts and an adjacency list, never the whole history.
+4. **We did not adopt MCP itself** for the MVP. There is no server to talk to; the
+   transport layer (`src/core/transport.ts`) is deliberately one interface, so an
+   MCP-backed narrator or tool server can be added behind it later without
+   touching the reducer, the director or the UI.

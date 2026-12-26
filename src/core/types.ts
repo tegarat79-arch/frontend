@@ -231,11 +231,40 @@ export interface GameState {
   missions: Mission[]
   edges: GraphEdge[]
   cards: ActionCard[]
+  /** The relationship ledger: acts the player committed, newest last. */
+  decisions: Decision[]
   log: NarrativeEntry[]
   /** Completed narrator exchanges; drives pacing and fatigue. */
   turn: number
   /** Seed for the offline narrator so a session is reproducible. */
   seed: number
+}
+
+/* ------------------------------------------------------------------ *
+ * Decisions — what the player did to whom
+ * ------------------------------------------------------------------ */
+
+export type DecisionKind =
+  | 'helped'
+  | 'harmed'
+  | 'lied'
+  | 'threatened'
+  | 'ignored'
+  | 'kept-promise'
+  | 'broke-promise'
+
+/**
+ * A remembered act, not a mood. Stance and trust are derived from these, so a
+ * relationship in turn 20 is explainable by the things that actually happened.
+ */
+export interface Decision {
+  id: string
+  characterId: string
+  kind: DecisionKind
+  /** 1 (small) .. 3 (the kind of thing they do not forget). */
+  weight: 1 | 2 | 3
+  text: Loc
+  turn: number
 }
 
 /* ------------------------------------------------------------------ *
@@ -305,6 +334,8 @@ export interface GameDelta {
   characters?: CharacterPatch[]
   /** New graph edges discovered by the narrator. */
   edges?: GraphEdge[]
+  /** Acts that should move a relationship. Weighted, idempotent per turn. */
+  decisions?: Decision[]
   cards?: ActionCard[]
 }
 

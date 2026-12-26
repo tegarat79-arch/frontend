@@ -94,6 +94,11 @@ describe('sheets', () => {
     expect(mind).toContain(fa.agenda)
     expect(mind).toContain(resolveLoc(state.facts[0]!.text, 'fa').slice(0, 20))
     expect(mind).toContain('cast__agenda-track')
+    // The director's reading of the situation, and what the player did to Mira.
+    expect(mind).toContain(fa.rhythm)
+    expect(mind).toContain(fa.tension)
+    expect(mind).toContain('class="rhythm__meter"')
+    expect(mind).toContain(fa.bond)
   })
 
   it('renders the English surface when asked', () => {

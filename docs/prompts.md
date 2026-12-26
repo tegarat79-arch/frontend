@@ -23,8 +23,9 @@ a live state block, and a machine-checkable contract last.
 
 ## Provenance
 
-`scripts/extract-dsh-prompts.mjs` pins four upstream sources into
-`docs/dsh-prompts/` every time the prompt wording is revisited:
+`scripts/extract-dsh-prompts.mjs` pins ten upstream sources into
+`docs/dsh-prompts/` every time the prompt wording is revisited — four for the
+system-prompt architecture, six for the MCP layer:
 
 | File | Upstream | Why it is here |
 |---|---|---|
@@ -32,6 +33,12 @@ a live state block, and a machine-checkable contract last.
 | `system-prompt-architecture.md` | `docs/subsystems/system-prompt.md` | Section names, ordering and the assembly types |
 | `system-prompt-package.md` | `packages/core/system-prompt/README.md` | Registration/scope semantics, overrides |
 | `agent-instructions.md` | `packages/context/agent-instructions/README.md` | How workspace instructions are injected (the model we used for the `STATE` block) |
+| `mcp-subsystem.md` | `docs/subsystems/mcp.md` | How dsh models MCP servers, tools, resources and instructions |
+| `mcp-memory-guide.md` | `docs/user/guide/mcp-memory.md` | A shipped MCP server used end to end |
+| `mcp-computer-use-guide.md` | `docs/user/guide/computer-use-mcp.md` | A second server, for browser control |
+| `mcp-rendered-system-prompt.md` | `snapshots/session/browser-use-playwright-mcp/system-prompt.expected.md` | How MCP tools actually appear in a rendered prompt |
+| `mcp-tool-schemas.json` | `…/tool-schemas.expected.json` | The exact tool-schema shape sent to the model |
+| `mcp-cordis-config.yml` | `…/cordis.yml` | The config that wires a server in |
 
 `docs/dsh-prompts/MANIFEST.json` records repository, ref, timestamp, byte size
 and SHA-256 for each file, so "what did we base this on?" has an exact answer.
@@ -54,6 +61,27 @@ NODE_EXTRA_CA_CERTS=/path/to/ca.crt npm run prompts:extract
   player's decisions, and rescuing them for free.
 - **Free-form answers.** A coding agent may answer in markdown; a narrator may
   not, because the interface renders the thread, the cards and the rail.
+
+## Section order, and why
+
+`buildSystemPrompt()` assembles, in this order:
+
+1. `CHANNEL:` — scene or mind; the mind channel replaces the world's rules.
+2. `prompts/narrator.rules.md` — the world's contract with the player.
+3. `prompts/narrator.style.md` — the **voice** filter, adapted (MIT) from
+   `anti-ai-writing`: the five diseases, specificity, no significance inflation,
+   broken metre. It runs on every turn, in both languages.
+4. `RHYTHM` — the director's reading of the state and the beat this turn owes
+   (`src/core/rhythm.ts`). A directive, not a plot.
+5. `STATE` — the numbers, clock, inventory, threads.
+6. `CAST` — who wants what, fears what, and how far their private clock has run.
+7. `RELATIONSHIP LEDGER` — what the player actually did to each of them.
+8. `LEDGER` / `GRAPH` — facts and adjacency.
+9. `contract` — the JSON shape and the rules for changing the world.
+
+The order is deliberate: rules → voice → pacing → facts → people → output. The
+model reads *what kind of turn this is* before it reads *what is true*, which is
+what keeps a crisis act from arriving as a calm paragraph.
 
 ## Changing the prompt safely
 

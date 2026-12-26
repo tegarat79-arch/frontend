@@ -14,13 +14,16 @@
 import contractMd from '../../prompts/narrator.contract.md?raw'
 import mindMd from '../../prompts/narrator.mind.md?raw'
 import rulesMd from '../../prompts/narrator.rules.md?raw'
+import styleMd from '../../prompts/narrator.style.md?raw'
 import { castDigest } from './agents.ts'
+import { decisionDigest } from './decisions.ts'
 import { graphDigest } from './graph.ts'
 import { resolveLoc } from './loc.ts'
 import { factDigest } from './memory.ts'
+import { rhythmDirective } from './rhythm.ts'
 import type { Channel, GameState, Lang } from './types.ts'
 
-export const PROMPT_FILES = { rules: rulesMd, mind: mindMd, contract: contractMd }
+export const PROMPT_FILES = { rules: rulesMd, style: styleMd, mind: mindMd, contract: contractMd }
 
 export interface PromptBundle {
   system: string
@@ -99,15 +102,24 @@ export function buildSystemPrompt(state: GameState, channel: Channel = 'scene'):
   const lang = state.lang
   const rules = channel === 'mind' ? `${rulesMd.trim()}\n\n---\n\n${mindMd.trim()}` : rulesMd.trim()
 
+  const decisions = decisionDigest(state, lang)
+
+  // Section order matters: the director's beat is read right before the state so
+  // the model knows what the scene owes before it writes a line of it.
   return [
     CHANNEL_PREFIX[channel],
     rules,
+    styleMd.trim(),
+    rhythmDirective(state),
     stateBlock(state, lang),
     castDigest(state, lang),
+    decisions ? `RELATIONSHIP LEDGER (what the player actually did)\n${decisions}` : '',
     factDigest(state, lang),
     graphDigest(state, lang),
     contractMd.trim().replaceAll('{{LANG}}', langName(lang)),
-  ].join('\n\n---\n\n')
+  ]
+    .filter(Boolean)
+    .join('\n\n---\n\n')
 }
 
 export function buildPromptBundle(

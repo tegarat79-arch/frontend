@@ -6,8 +6,8 @@
  * whole opening is editorial work, not engine logic.
  */
 
+import { composeCards } from './cards.ts'
 import type {
-  ActionCard,
   GraphEdge,
   Character,
   Condition,
@@ -191,78 +191,6 @@ export function seedState(lang: 'fa' | 'en', seed = Date.now() % 100000): GameSt
     }),
   ]
 
-  const cards: ActionCard[] = [
-    {
-      id: 'listen',
-      kind: 'observe',
-      title: { fa: 'گوش کن', en: 'Listen' },
-      description: {
-        fa: 'سرت را به دیوار بتنی بچسبان و صدای شهر را از هم باز کن.',
-        en: 'Press your ear to the concrete and separate the city into sounds.',
-      },
-      prompt: {
-        fa: 'چند لحظه بیحرکت میمانم و به صداهای بیرون گوش میدهم.',
-        en: 'I stay still for a moment and listen to the sounds outside.',
-      },
-      cost: { fa: 'چند دقیقه', en: 'A few minutes' },
-    },
-    {
-      id: 'drink',
-      kind: 'use',
-      title: { fa: 'یک قلپ آب', en: 'A mouthful of water' },
-      description: {
-        fa: 'از قوطی بنوش؛ تشنگی فرو مینشیند ولی آب کم میشود.',
-        en: 'Drink from the canteen. Thirst eases, the water does not come back.',
-      },
-      prompt: {
-        fa: 'قوطی را باز میکنم و یک قلپ کوچک مینوشم.',
-        en: 'I open the canteen and take one small mouthful.',
-      },
-      cost: { fa: 'یک سهم آب', en: 'One share of water' },
-    },
-    {
-      id: 'east-reservoir',
-      kind: 'move',
-      title: { fa: 'راه بیفت سمت مخزن', en: 'Head for the reservoir' },
-      description: {
-        fa: 'از کوچهٔ پشتی راه بیفت. کوتاهتر است، ولی زیر سایهبانها چیزی حرکت میکرد.',
-        en: 'Take the back alley. Shorter — though something moved under the awnings.',
-      },
-      prompt: {
-        fa: 'وسایلم را جمع میکنم و از کوچهٔ پشتی به سمت مخزن شرقی راه میافتم.',
-        en: 'I gather my things and take the back alley toward the east reservoir.',
-      },
-      cost: { fa: '۴۰ دقیقه', en: '40 min' },
-    },
-    {
-      id: 'ask-mira',
-      kind: 'say',
-      title: { fa: 'از میرا بپرس', en: 'Ask Mira' },
-      description: {
-        fa: 'مستقیم بپرس دیشب کجا بود. جوابش را از لحنش بخوان، نه از کلمههایش.',
-        en: 'Ask her where she was last night. Read the answer in her voice, not her words.',
-      },
-      prompt: {
-        fa: 'رو به میرا میگویم: «دیشب کجا بودی؟»',
-        en: 'I turn to Mira: "Where were you last night?"',
-      },
-    },
-    {
-      id: 'check-wrist',
-      kind: 'do',
-      title: { fa: 'زخم مچ را باز کن', en: 'Unwrap the wrist' },
-      description: {
-        fa: 'پارچه را باز کن؛ اگر بوی عفونت بدهد، باید بتادین را خرج کنی.',
-        en: 'Lift the rag. If it smells wrong, the iodine has to be spent.',
-      },
-      prompt: {
-        fa: 'پارچهٔ دور مچم را باز میکنم و زخم را نگاه میکنم.',
-        en: 'I unwrap the cloth around my wrist and look at the cut.',
-      },
-      cost: { fa: 'بتادین، اگر لازم شد', en: 'Iodine, if it comes to that' },
-    },
-  ]
-
   const characters: Character[] = [
     character({
       id: 'mira',
@@ -378,7 +306,7 @@ export function seedState(lang: 'fa' | 'en', seed = Date.now() % 100000): GameSt
     { from: 'karim-quota', to: 'water-first', kind: 'hints' },
   ]
 
-  return {
+  const base: GameState = {
     version: 1,
     lang,
     seed,
@@ -401,7 +329,8 @@ export function seedState(lang: 'fa' | 'en', seed = Date.now() % 100000): GameSt
     facts,
     missions,
     edges,
-    cards,
+    cards: [],
+    decisions: [],
     log: [
       {
         id: 'e0',
@@ -416,4 +345,8 @@ export function seedState(lang: 'fa' | 'en', seed = Date.now() % 100000): GameSt
       },
     ],
   }
+
+  // The opening row is compiled from the opening situation, never authored by
+  // hand — so the deck and the world can never disagree.
+  return { ...base, cards: composeCards(base) }
 }

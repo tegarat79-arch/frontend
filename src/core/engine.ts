@@ -5,6 +5,7 @@
  */
 
 import { resolveLoc } from './loc.ts'
+import { recordDecisions } from './decisions.ts'
 import { expireThreads, mergeThread } from './missions.ts'
 import { rememberFacts, resolveFactList } from './memory.ts'
 import type {
@@ -164,6 +165,10 @@ export function applyDelta(state: GameState, delta: GameDelta | undefined): Game
       return true
     })
     if (additions.length) next = { ...next, edges: [...next.edges, ...additions] }
+  }
+
+  if (delta.decisions?.length) {
+    next = recordDecisions(next, delta.decisions)
   }
 
   next = rememberFacts(next, delta.facts ?? [])

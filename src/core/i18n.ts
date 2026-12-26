@@ -98,6 +98,21 @@ export type Dict = {
   fear: string
   agenda: string
   agendaProgress: string
+  rhythm: string
+  rhythmHint: string
+  tension: string
+  beatComplication: string
+  beatRevelation: string
+  beatEscalation: string
+  beatBreather: string
+  beatClosure: string
+  beatTurn: string
+  actSetup: string
+  actRising: string
+  actCrisis: string
+  actAftermath: string
+  bond: string
+
   offstage: string
   presentOn: string
   mergedInto: string
@@ -200,6 +215,20 @@ export const fa: Dict = {
   fear: 'می‌ترسد از',
   agenda: 'دستور کار',
   agendaProgress: 'پیشرفت',
+  rhythm: 'ریتم داستان',
+  rhythmHint: 'کارگردان از روی وضعیت صحنه تصمیم می‌گیرد، نه از روی شانس.',
+  tension: 'تنش',
+  beatComplication: 'مانع تازه',
+  beatRevelation: 'آشکار شدن',
+  beatEscalation: 'بالا رفتن قیمت',
+  beatBreather: 'نفس',
+  beatClosure: 'بستن یک نخ',
+  beatTurn: 'چرخش',
+  actSetup: 'آغاز',
+  actRising: 'اوج‌گیری',
+  actCrisis: 'بحران',
+  actAftermath: 'پس‌لرزه',
+  bond: 'رابطه',
   offstage: 'بیرون صحنه',
   presentOn: 'حاضر',
   mergedInto: 'ادغام‌شده',
@@ -302,6 +331,20 @@ export const en: Dict = {
   fear: 'Fears',
   agenda: 'Agenda',
   agendaProgress: 'Progress',
+  rhythm: 'Story rhythm',
+  rhythmHint: 'The director reads the situation; it does not roll dice.',
+  tension: 'Tension',
+  beatComplication: 'New obstacle',
+  beatRevelation: 'Revelation',
+  beatEscalation: 'Price goes up',
+  beatBreather: 'Breather',
+  beatClosure: 'Thread closes',
+  beatTurn: 'Turn',
+  actSetup: 'Setup',
+  actRising: 'Rising',
+  actCrisis: 'Crisis',
+  actAftermath: 'Aftermath',
+  bond: 'Bond',
   offstage: 'Offstage',
   presentOn: 'Present',
   mergedInto: 'Merged',

@@ -1,7 +1,11 @@
 import { visibleCast } from '../core/agents.ts'
-import { resolveLoc } from '../core/loc.ts'
+import { relationshipLine } from '../core/decisions.ts'
 import { num, t } from '../core/i18n.ts'
+import type { Dict } from '../core/i18n.ts'
+import { resolveLoc } from '../core/loc.ts'
 import { openFacts } from '../core/memory.ts'
+import { analyseRhythm } from '../core/rhythm.ts'
+import type { Act, Beat } from '../core/rhythm.ts'
 import type { Channel, GameState, Lang } from '../core/types.ts'
 import { GraphView } from './GraphView.tsx'
 
@@ -11,6 +15,27 @@ const KIND_LABEL: Record<string, { fa: string; en: string }> = {
   promise: { fa: 'قول', en: 'Promise' },
   secret: { fa: 'پنهان', en: 'Secret' },
   fact: { fa: 'رخداد', en: 'Development' },
+}
+
+const BEAT_KEY: Record<Beat, keyof Dict> = {
+  complication: 'beatComplication',
+  revelation: 'beatRevelation',
+  escalation: 'beatEscalation',
+  breather: 'beatBreather',
+  closure: 'beatClosure',
+  turn: 'beatTurn',
+}
+
+const ACT_KEY: Record<Act, keyof Dict> = {
+  setup: 'actSetup',
+  rising: 'actRising',
+  crisis: 'actCrisis',
+  aftermath: 'actAftermath',
+}
+
+function stanceBand(state: GameState, id: string): 'cold' | 'neutral' | 'warm' {
+  const stance = state.relations.find((relation) => relation.id === id)?.stance ?? 0
+  return stance <= -20 ? 'cold' : stance >= 20 ? 'warm' : 'neutral'
 }
 
 /**
@@ -35,6 +60,7 @@ export function MindSheet({
 }) {
   const facts = openFacts(state)
   const cast = visibleCast(state)
+  const rhythm = analyseRhythm(state)
 
   return (
     <div className="mind">
@@ -53,6 +79,26 @@ export function MindSheet({
             <small>{t(lang, 'mindHint')}</small>
           </span>
         </button>
+      </section>
+
+      <section className="mind__section" data-rhythm={rhythm.beat}>
+        <h3>
+          {t(lang, 'rhythm')}
+          <em className="mind__act">{t(lang, ACT_KEY[rhythm.act])}</em>
+        </h3>
+        <p className="mind__hint">{t(lang, 'rhythmHint')}</p>
+        <div className="rhythm">
+          <div className="rhythm__meter" aria-hidden="true">
+            <i style={{ inlineSize: `${rhythm.tension}%` }} data-beat={rhythm.beat} />
+          </div>
+          <div className="rhythm__row">
+            <span className="rhythm__beat">{t(lang, BEAT_KEY[rhythm.beat])}</span>
+            <span className="rhythm__value">
+              {t(lang, 'tension')} {num(lang, rhythm.tension)}
+            </span>
+          </div>
+          <p className="rhythm__reason">{resolveLoc(rhythm.reason, lang)}</p>
+        </div>
       </section>
 
       <section className="mind__section">
@@ -111,6 +157,9 @@ export function MindSheet({
               </p>
               <p className="cast__line cast__line--fear">
                 <span>{t(lang, 'fear')}</span> {resolveLoc(character.drives.fear, lang)}
+              </p>
+              <p className="cast__line cast__line--bond" data-stance={stanceBand(state, character.id)}>
+                <span>{t(lang, 'bond')}</span> {relationshipLine(state, character.id, lang)}
               </p>
               <div className="cast__agenda">
                 <span className="cast__agenda-title">
