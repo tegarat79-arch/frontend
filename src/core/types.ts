@@ -52,7 +52,11 @@ export interface Relation {
 }
 
 export type MissionKind = 'mission' | 'event'
-export type MissionStatus = 'open' | 'active' | 'done' | 'failed'
+/**
+ * A thread never silently disappears: it merges into another one, it expires on
+ * a clock, or it resolves. The rail keeps every ended state visible.
+ */
+export type MissionStatus = 'open' | 'active' | 'merged' | 'done' | 'failed' | 'expired'
 
 export interface MissionStep {
   id: string
@@ -72,9 +76,21 @@ export interface Mission {
   steps?: MissionStep[]
   /** What happens if nobody acts. Shown in the tooltip. */
   stake?: Loc
+  /** Where this thread went when it was absorbed by another. */
+  mergedInto?: string
+  /** Wall-clock expiry: when the scene passes this, the thread is spent. */
+  expires?: { day: number; time: string }
+  /** Node ids this thread touches; feeds the scene graph. */
+  links?: string[]
 }
 
 export type ActionKind = 'say' | 'do' | 'move' | 'use' | 'observe'
+
+/**
+ * Which room the player is speaking from. `scene` is the world; `mind` is the
+ * conversation with the narrator inside the character's own head.
+ */
+export type Channel = 'scene' | 'mind'
 
 export interface ActionCard {
   id: string
@@ -87,9 +103,85 @@ export interface ActionCard {
   cost?: Loc
 }
 
+/* ------------------------------------------------------------------ *
+ * Cast: independent agents
+ * ------------------------------------------------------------------ */
+
+export interface Drives {
+  /** What this person is actively trying to get. */
+  want: Loc
+  /** What they will not risk, and therefore what bends them. */
+  fear: Loc
+  /** Something true they are hiding. Never shown in the status sheet. */
+  secret?: Loc
+}
+
+export interface Agenda {
+  id: string
+  title: Loc
+  /** 0..100 — advances every turn on its own, whether or not the player looks. */
+  progress: number
+  /** The line the world reports when the clock completes. */
+  onComplete: Loc
+  /** Node id this agenda is aimed at (place, item, person, thread). */
+  targetId?: string
+}
+
+export type Presence = 'present' | 'offstage' | 'gone'
+
+export interface Character {
+  id: string
+  name: Loc
+  role: Loc
+  /** How they speak: register, tics, what they refuse to say. */
+  speech: Loc
+  drives: Drives
+  agenda: Agenda
+  presence: Presence
+  /** 0..100 — how hard they are trying to be near the player right now. */
+  pull: number
+}
+
+/* ------------------------------------------------------------------ *
+ * Memory: the fact ledger
+ * ------------------------------------------------------------------ */
+
+export type FactKind = 'clue' | 'insight' | 'promise' | 'secret' | 'fact'
+export type FactStatus = 'open' | 'known' | 'resolved'
+
+export interface Fact {
+  id: string
+  text: Loc
+  kind: FactKind
+  status: FactStatus
+  /** 0..100 — ranking into the prompt; pinned facts never fall out. */
+  salience: number
+  /** Graph node ids this fact connects. */
+  links: string[]
+  turn: number
+  pinned?: boolean
+}
+
+/* ------------------------------------------------------------------ *
+ * Scene graph
+ * ------------------------------------------------------------------ */
+
+export type NodeKind = 'character' | 'thread' | 'fact' | 'place' | 'item'
+
+export type EdgeKind = 'involves' | 'hints' | 'opposes' | 'owes' | 'at' | 'holds'
+
+export interface GraphEdge {
+  from: string
+  to: string
+  kind: EdgeKind
+  note?: Loc
+}
+
 export interface NarrativeEntry {
   id: string
   role: 'narrator' | 'player' | 'system'
+  /** Defaults to 'scene' for older saves. */
+  channel?: Channel
   text: Loc
   day: number
   time: string
@@ -134,7 +226,10 @@ export interface GameState {
   player: Player
   inventory: Item[]
   relations: Relation[]
+  characters: Character[]
+  facts: Fact[]
   missions: Mission[]
+  edges: GraphEdge[]
   cards: ActionCard[]
   log: NarrativeEntry[]
   /** Completed narrator exchanges; drives pacing and fatigue. */
@@ -173,6 +268,10 @@ export interface MissionPatch {
   urgency?: 0 | 1 | 2 | 3
   summary?: Loc
   stepDone?: string[]
+  /** Absorb this thread into another one instead of closing it. */
+  mergedInto?: string
+  /** Give the thread a wall-clock deadline. */
+  expires?: { day: number; time: string }
 }
 
 /**
@@ -180,6 +279,14 @@ export interface MissionPatch {
  * a model reply may omit whole sections; unknown ids are ignored by the reducer
  * instead of throwing.
  */
+export interface CharacterPatch {
+  id: string
+  presence?: Presence
+  pull?: number
+  agendaProgress?: number
+  agendaNote?: Loc
+}
+
 export interface GameDelta {
   scene?: Partial<Pick<Scene, 'day' | 'time' | 'place' | 'weather' | 'threat'>>
   vitals?: VitalDelta
@@ -190,6 +297,14 @@ export interface GameDelta {
   relations?: RelationDelta[]
   missions?: MissionPatch[]
   addMissions?: Mission[]
+  /** New or updated ledger entries. */
+  facts?: Fact[]
+  /** Retire a fact once the story has spent it. */
+  resolveFacts?: string[]
+  /** Autonomous-agent updates, e.g. a character leaving the room. */
+  characters?: CharacterPatch[]
+  /** New graph edges discovered by the narrator. */
+  edges?: GraphEdge[]
   cards?: ActionCard[]
 }
 
@@ -204,6 +319,7 @@ export interface NarratorReply {
 /** A model request assembled by the core and sent through a transport. */
 export interface TurnRequest {
   state: GameState
+  channel: Channel
   /** What the player just did or said, in the active language. */
   input: string
   /** Card that produced the input, when there was one. */

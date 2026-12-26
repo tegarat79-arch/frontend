@@ -4,13 +4,15 @@
  * range, and a malformed model reply can at worst be a no-op — never a crash.
  */
 
+import { resolveLoc } from './loc.ts'
+import { expireThreads, mergeThread } from './missions.ts'
+import { rememberFacts, resolveFactList } from './memory.ts'
 import type {
   ActionCard,
   Condition,
   GameDelta,
   GameState,
   Item,
-  Loc,
   Mission,
   MissionPatch,
   NarrativeEntry,
@@ -21,10 +23,7 @@ import type {
 const clamp = (value: number, min: number, max: number): number =>
   Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : min
 
-export function resolveLoc(loc: Loc | undefined, lang: 'fa' | 'en'): string {
-  if (!loc) return ''
-  return loc[lang] || loc.en || loc.fa
-}
+export { resolveLoc }
 
 export function newId(prefix: string, seed: number): string {
   return `${prefix}-${seed.toString(36)}-${Math.random().toString(36).slice(2, 7)}`
@@ -124,6 +123,52 @@ export function applyDelta(state: GameState, delta: GameDelta | undefined): Game
   for (const patch of delta.missions ?? []) {
     next = { ...next, missions: upsertMission(next.missions, patch) }
   }
+  for (const patch of delta.missions ?? []) {
+    if (patch.mergedInto) next = mergeThread(next, patch.id, patch.mergedInto)
+    if (patch.expires) {
+      next = {
+        ...next,
+        missions: next.missions.map((mission) =>
+          mission.id === patch.id ? { ...mission, expires: patch.expires } : mission,
+        ),
+      }
+    }
+  }
+
+  if (delta.characters?.length) {
+    next = {
+      ...next,
+      characters: next.characters.map((character) => {
+        const patch = delta.characters?.find((entry) => entry.id === character.id)
+        if (!patch) return character
+        return {
+          ...character,
+          ...(patch.presence ? { presence: patch.presence } : {}),
+          ...(patch.pull !== undefined ? { pull: clamp(patch.pull, 0, 100) } : {}),
+          agenda:
+            patch.agendaProgress !== undefined
+              ? { ...character.agenda, progress: clamp(patch.agendaProgress, 0, 100) }
+              : character.agenda,
+        }
+      }),
+    }
+  }
+
+  if (delta.edges?.length) {
+    const seen = new Set(next.edges.map((edge) => [edge.from, edge.to, edge.kind].join('|')))
+    const additions = delta.edges.filter((edge) => {
+      if (edge.from === edge.to) return false
+      const key = [edge.from, edge.to, edge.kind].join('|')
+      if (seen.has(key)) return false
+      seen.add(key)
+      return true
+    })
+    if (additions.length) next = { ...next, edges: [...next.edges, ...additions] }
+  }
+
+  next = rememberFacts(next, delta.facts ?? [])
+  next = resolveFactList(next, delta.resolveFacts ?? [])
+
   for (const mission of delta.addMissions ?? []) {
     if (next.missions.some((entry) => entry.id === mission.id)) continue
     next = { ...next, missions: [...next.missions, mission] }
@@ -159,8 +204,13 @@ export function applyDelta(state: GameState, delta: GameDelta | undefined): Game
     next = { ...next, cards: sanitiseCards(delta.cards) }
   }
 
-  next = { ...next, scene: { ...next.scene, threat: clamp(next.scene.threat, 0, 3) as 0 | 1 | 2 | 3 } }
-  return next
+  next = {
+    ...next,
+    scene: { ...next.scene, threat: clamp(next.scene.threat, 0, 3) as 0 | 1 | 2 | 3 },
+  }
+
+  // A scene that moved may have walked past a thread's deadline.
+  return expireThreads(next)
 }
 
 export function sanitiseCards(cards: ActionCard[]): ActionCard[] {
@@ -196,6 +246,7 @@ export function appendEntry(
   const full: NarrativeEntry = {
     id: entry.id || newId('e', seed),
     role: entry.role,
+    ...(entry.channel ? { channel: entry.channel } : {}),
     text: entry.text,
     day: entry.day ?? state.scene.day,
     time: entry.time ?? state.scene.time,

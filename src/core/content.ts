@@ -6,7 +6,18 @@
  * whole opening is editorial work, not engine logic.
  */
 
-import type { ActionCard, Condition, GameState, Item, Loc, Mission, Relation } from './types.ts'
+import type {
+  ActionCard,
+  GraphEdge,
+  Character,
+  Condition,
+  Fact,
+  GameState,
+  Item,
+  Loc,
+  Mission,
+  Relation,
+} from './types.ts'
 
 export const SCENARIO_ID = 'ashfall'
 export const SCENARIO_TITLE: Loc = { fa: 'خاکستر', en: 'Ashfall' }
@@ -30,6 +41,10 @@ const relation = (
 ): Relation => ({ id, name, kind, stance, trust, note })
 
 const mission = (m: Mission): Mission => m
+
+const character = (c: Character): Character => c
+
+const fact = (f: Fact): Fact => f
 
 export function seedState(lang: 'fa' | 'en', seed = Date.now() % 100000): GameState {
   const conditions: Condition[] = [
@@ -134,6 +149,8 @@ export function seedState(lang: 'fa' | 'en', seed = Date.now() % 100000): GameSt
       status: 'active',
       urgency: 3,
       place: { fa: 'مخزن شرقی', en: 'East reservoir' },
+      links: ['sgt-karim', 'mira'],
+      expires: { day: 1, time: '12:00' },
       steps: [
         { id: 'reach', title: { fa: 'خودت را به مخزن برسان', en: 'Get to the reservoir' }, done: false },
         { id: 'deal', title: { fa: 'با کریم معامله کن یا از او رد شو', en: 'Deal with Karim, or get past him' }, done: false },
@@ -246,6 +263,121 @@ export function seedState(lang: 'fa' | 'en', seed = Date.now() % 100000): GameSt
     },
   ]
 
+  const characters: Character[] = [
+    character({
+      id: 'mira',
+      name: { fa: 'میرا', en: 'Mira' },
+      role: { fa: 'همراه؛ سال‌ها پیش با هم از حومه بیرون آمدید', en: 'Companion; you both came out of the suburbs years ago' },
+      speech: {
+        fa: 'کم‌حرف، جواب‌های کوتاه، وقتی دروغ می‌گوید جمله‌اش را با «راستش» شروع می‌کند',
+        en: 'Sparse. Short answers. When she lies she opens with "honestly"',
+      },
+      drives: {
+        want: { fa: 'بفهمد چاه هفتم کجا بسته شده و چه کسی بستش', en: 'To learn where well seven was sealed, and by whom' },
+        fear: { fa: 'اینکه مجبور شود بین تو و خواهرش یکی را انتخاب کند', en: 'Being forced to choose between you and her sister' },
+        secret: { fa: 'دیشب از ترمینال بیرون رفت و کسی را دید که نباید می‌دید', en: 'She left the terminal last night and met someone she should not have' },
+      },
+      agenda: {
+        id: 'well-seven',
+        title: { fa: 'پیدا کردن دهانهٔ چاه هفتم', en: 'Find the mouth of well seven' },
+        progress: 34,
+        onComplete: {
+          fa: 'میرا نقشهٔ نیمه‌سوختهٔ چاه را پیدا می‌کند و تصمیم می‌گیرد تنهایی برود',
+          en: 'Mira finds the half-burnt map of the well and decides to go alone',
+        },
+        targetId: 'mira-secret',
+      },
+      presence: 'present',
+      pull: 70,
+    }),
+    character({
+      id: 'sgt-karim',
+      name: { fa: 'سرکارگر کریم', en: 'Foreman Karim' },
+      role: { fa: 'سرِ آب شرقی؛ کلید مخزن دست اوست', en: 'Runs the eastern water; the reservoir key is his' },
+      speech: {
+        fa: 'با فاصله حرف می‌زند، قیمت می‌دهد نه جواب، اسم کوچک کسی را صدا نمی‌زند',
+        en: 'Talks at a distance. Quotes prices, not answers. Never uses a first name',
+      },
+      drives: {
+        want: { fa: 'سهمیهٔ انبار را دو برابر کند تا خودش از فهرست خط نخورد', en: 'To double the depot quota so his own name stays off the strike list' },
+        fear: { fa: 'اینکه بفهمند یک سوم آب مخزن را به بازار سوخته می‌فروشد', en: 'That they learn he sells a third of the reservoir to the burnt market' },
+      },
+      agenda: {
+        id: 'karim-skims',
+        title: { fa: 'جابه‌جا کردن بشکه‌های مخزن در سکوت', en: 'Moving the reservoir barrels quietly' },
+        progress: 12,
+        onComplete: {
+          fa: 'کریم دو بشکه را جابه‌جا می‌کند و مهر سهمیهٔ تو را باطل اعلام می‌کند',
+          en: 'Karim moves two barrels and declares your ration stamp void',
+        },
+        targetId: 'water-first',
+      },
+      presence: 'offstage',
+      pull: 20,
+    }),
+  ]
+
+  const facts: Fact[] = [
+    fact({
+      id: 'wrist-cut',
+      text: {
+        fa: 'زخم مچت از دیشب است و یادت نمی‌آید چطور برداشتی.',
+        en: 'The cut on your wrist is from last night, and you cannot remember taking it.',
+      },
+      kind: 'insight',
+      status: 'open',
+      salience: 80,
+      links: ['mira'],
+      turn: 0,
+    }),
+    fact({
+      id: 'bus-three-times',
+      text: {
+        fa: 'اتوبوس هر شب سه بار روشن می‌شود و بار سوم کسی سوارش می‌شود.',
+        en: 'The bus turns over three times a night, and on the third someone boards it.',
+      },
+      kind: 'clue',
+      status: 'open',
+      salience: 70,
+      links: ['the-bus', 'mira'],
+      turn: 0,
+    }),
+    fact({
+      id: 'mira-well-seven-lie',
+      text: {
+        fa: 'میرا وقتی اسم چاه هفتم می‌آید جمله‌اش را با «راستش» شروع می‌کند.',
+        en: 'Whenever well seven comes up, Mira opens with "honestly".',
+      },
+      kind: 'secret',
+      status: 'known',
+      salience: 90,
+      pinned: true,
+      links: ['mira', 'mira-secret'],
+      turn: 0,
+    }),
+    fact({
+      id: 'karim-quota',
+      text: {
+        fa: 'کریم می‌گوید سهمیه قطع شده، ولی دیشب سه بشکه به بازار سوخته رفت.',
+        en: 'Karim says the quota is cut, yet three barrels went to the burnt market last night.',
+      },
+      kind: 'clue',
+      status: 'open',
+      salience: 65,
+      links: ['sgt-karim', 'water-first'],
+      turn: 0,
+    }),
+  ]
+
+  const edges: GraphEdge[] = [
+    { from: 'mira', to: 'water-first', kind: 'involves' },
+    { from: 'mira', to: 'mira-secret', kind: 'involves' },
+    { from: 'sgt-karim', to: 'water-first', kind: 'opposes' },
+    { from: 'the-bus', to: 'mira', kind: 'hints' },
+    { from: 'wrist-cut', to: 'mira', kind: 'hints' },
+    { from: 'karim-quota', to: 'water-first', kind: 'hints' },
+  ]
+
   return {
     version: 1,
     lang,
@@ -265,7 +397,10 @@ export function seedState(lang: 'fa' | 'en', seed = Date.now() % 100000): GameSt
     },
     inventory,
     relations,
+    characters,
+    facts,
     missions,
+    edges,
     cards,
     log: [
       {

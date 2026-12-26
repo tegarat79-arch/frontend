@@ -3,11 +3,13 @@ import { t } from '../core/i18n.ts'
 import type { Lang, Mission, MissionStatus } from '../core/types.ts'
 import { Reveal, RevealPanel } from './Reveal.tsx'
 
-const STATUS_KEY: Record<MissionStatus, 'active' | 'done' | 'failed' | 'pending' | 'statusOpen'> = {
+const STATUS_KEY: Record<MissionStatus, keyof typeof import('../core/i18n.ts').fa> = {
   active: 'active',
   done: 'done',
   failed: 'failed',
   open: 'statusOpen',
+  merged: 'mergedInto',
+  expired: 'expired',
 }
 
 function Urgency({ level }: { level: number }) {
@@ -22,13 +24,18 @@ function Urgency({ level }: { level: number }) {
 
 function ThreadItem({
   mission,
+  missions,
   lang,
   onJump,
 }: {
   mission: Mission
+  missions: Mission[]
   lang: Lang
   onJump: (mission: Mission) => void
 }) {
+  const host = mission.mergedInto
+    ? missions.find((entry) => entry.id === mission.mergedInto)
+    : undefined
   return (
     <Reveal>
       {({ open, id, handlers }) => (
@@ -52,8 +59,15 @@ function ThreadItem({
               <Urgency level={mission.urgency} />
             </span>
             <span className="thread-item__place">
-              {resolveLoc(mission.place, lang) || t(lang, mission.kind === 'mission' ? 'missions' : 'events')}
+              {resolveLoc(mission.place, lang) ||
+                t(lang, mission.kind === 'mission' ? 'missions' : 'events')}
             </span>
+            {mission.mergedInto ? (
+              <span className="thread-item__merged">
+                ↳ {t(lang, 'mergedInto')}:{' '}
+                {host ? resolveLoc(host.title, lang) : mission.mergedInto}
+              </span>
+            ) : null}
           </button>
           <RevealPanel id={id} open={open} align="end">
             <p className="reveal__body">{resolveLoc(mission.summary, lang)}</p>
@@ -91,8 +105,17 @@ export function MissionRail({
   lang: Lang
   onJump: (mission: Mission) => void
 }) {
-  const missionList = missions.filter((mission) => mission.kind === 'mission')
-  const eventList = missions.filter((mission) => mission.kind === 'event')
+  const spent: MissionStatus[] = ['done', 'failed', 'merged', 'expired']
+  const byKind = (kind: Mission['kind']) =>
+    missions
+      .filter((mission) => mission.kind === kind)
+      .sort((a, b) => {
+        const rank = (mission: Mission) => (spent.includes(mission.status) ? 1 : 0)
+        if (rank(a) !== rank(b)) return rank(a) - rank(b)
+        return b.urgency - a.urgency
+      })
+  const missionList = byKind('mission')
+  const eventList = byKind('event')
 
   return (
     <div className="rail__body">
@@ -100,7 +123,13 @@ export function MissionRail({
         <h2 className="rail__heading">{t(lang, 'missions')}</h2>
         {missionList.length ? (
           missionList.map((mission) => (
-            <ThreadItem key={mission.id} mission={mission} lang={lang} onJump={onJump} />
+            <ThreadItem
+              key={mission.id}
+              mission={mission}
+              missions={missions}
+              lang={lang}
+              onJump={onJump}
+            />
           ))
         ) : (
           <p className="rail__empty">{t(lang, 'missionsEmpty')}</p>
@@ -110,7 +139,13 @@ export function MissionRail({
         <h2 className="rail__heading">{t(lang, 'events')}</h2>
         {eventList.length ? (
           eventList.map((mission) => (
-            <ThreadItem key={mission.id} mission={mission} lang={lang} onJump={onJump} />
+            <ThreadItem
+              key={mission.id}
+              mission={mission}
+              missions={missions}
+              lang={lang}
+              onJump={onJump}
+            />
           ))
         ) : (
           <p className="rail__empty">{t(lang, 'missionsEmpty')}</p>
@@ -118,7 +153,7 @@ export function MissionRail({
       </section>
       <p className="rail__legend">
         {t(lang, 'holdHint')} · {t(lang, 'status')}:{' '}
-        {(['active', 'open', 'done'] as MissionStatus[]).map((status) => (
+        {(['active', 'open', 'merged', 'expired'] as MissionStatus[]).map((status) => (
           <span key={status} data-status={status} className="rail__legend-item">
             {t(lang, STATUS_KEY[status])}
           </span>

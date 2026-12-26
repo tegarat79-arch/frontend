@@ -6,7 +6,8 @@
  * tested against, because it is deterministic for a given seed.
  */
 
-import type { ActionCard, GameState, Item, NarratorReply } from './types.ts'
+import { makeFact } from './memory.ts'
+import type { ActionCard, Channel, GameState, Item, NarratorReply } from './types.ts'
 
 const PLACES = {
   terminal: { fa: 'ترمینال متروک', en: 'Dead terminal' },
@@ -16,6 +17,22 @@ const PLACES = {
 } as const
 
 type Line = { fa: string; en: string }
+
+/** The mind channel: shorter, more intimate, always ends on a question. */
+const MIND_LINES: ReadonlyArray<Line> = [
+  {
+    fa: 'می‌نشینی و به خودت گوش می‌دهی. سه چیز را می‌دانی و هیچ‌کدام را نتوانسته‌ای به هم وصل کنی: زخم مچ، سکوت میرا، و آن سه بار صدای موتور. هر سه یک شب را نشان می‌دهند.\n\nسؤالی که از آن فرار می‌کنی این است: آن شب تو کجا بودی؟',
+    en: 'You sit and listen to yourself. You know three things and have joined none of them: the wrist, Mira\'s silence, and the engine three times. All three point at one night.\n\nThe question you keep stepping around is: where were you that night?',
+  },
+  {
+    fa: 'یک چیز را بلند می‌گویی، فقط برای اینکه بشنوی چقدر احمقانه است. صدایش در سرت می‌شکند و برنمی‌گردد. بعد فکر می‌کنی: اگر میرا راست می‌گفت، پس چه کسی دروغ گفت؟',
+    en: 'You say one thing out loud, just to hear how stupid it sounds. The sound breaks in your head and does not come back. Then: if Mira was telling the truth, who was lying?',
+  },
+  {
+    fa: 'خستگی مثل لایه‌ای روی فکرهایت نشسته. می‌شماری چند نفر در این شهر اسم واقعی‌ات را می‌دانند. به دو نفر می‌رسی و از دومی مطمئن نیستی.\n\nکدام‌یک از آن دو به کریم چیزی گفته است؟',
+    en: 'Tiredness sits on your thinking like a film. You count how many people in this city know your real name. You get to two, and you are not certain about the second.\n\nWhich of those two has told Karim something?',
+  },
+]
 
 const LINES: Record<'observe' | 'move' | 'say' | 'use' | 'do', ReadonlyArray<Line>> = {
   observe: [
@@ -157,11 +174,38 @@ export interface OfflineOptions {
   state: GameState
   input: string
   card?: ActionCard
+  channel?: Channel
 }
 
 /** Deterministic narration + delta for the current turn. */
-export function offlineTurn({ state, input, card }: OfflineOptions): NarratorReply {
+export function offlineTurn({
+  state,
+  input,
+  card,
+  channel = 'scene',
+}: OfflineOptions): NarratorReply {
   const seed = hash(`${state.seed}:${state.turn}:${input}`)
+
+  if (channel === 'mind') {
+    // Insight without a cost is cheating: the mind, or the body, pays.
+    const anchor =
+      state.characters.find((character) => character.presence === 'present')?.id ??
+      state.missions.find((mission) => mission.status === 'active' || mission.status === 'open')?.id
+    const insight = makeFact({
+      id: `insight-${seed % 997}`,
+      text: {
+        fa: 'دریافتی که هر سه نشانهٔ این شب به یک نفر وصل می‌شوند — و آن یک نفر میرا نیست.',
+        en: 'You worked out that all three signs from that night lead to one person — and that person is not Mira.',
+      },
+      kind: 'insight',
+      salience: 55,
+      ...(anchor ? { links: [anchor] } : {}),
+    })
+    return {
+      narration: pick(MIND_LINES, seed)[state.lang],
+      delta: { vitals: { mind: -1 }, facts: [insight] },
+    }
+  }
   const kind = card?.kind ?? 'observe'
   const line = pick(LINES[kind] ?? LINES.observe, seed)
   const place = kind === 'move' ? PLACES.alley : state.scene.place
@@ -205,6 +249,25 @@ export function offlineTurn({ state, input, card }: OfflineOptions): NarratorRep
 
   if (seed % 5 === 2) {
     delta.missions = [{ id: 'water-first', urgency: 3, status: 'active' }]
+  }
+
+  if (seed % 7 === 3) {
+    // A clue the player earned, wired into the graph so it cannot be lost.
+    const anchor =
+      state.characters.find((character) => character.presence === 'present')?.id ??
+      state.missions[0]?.id
+    delta.facts = [
+      makeFact({
+        id: `clue-${seed % 991}`,
+        text: {
+          fa: 'روی آسفالت، جای کشیدن چیزی سنگین است؛ به سمت مخزن شرقی می‌رود، نه از آن.',
+          en: 'Drag marks in the asphalt: something heavy went toward the east reservoir, not away from it.',
+        },
+        kind: 'clue',
+        salience: 68,
+        ...(anchor ? { links: [anchor] } : []),
+      }),
+    ]
   }
 
   return { narration: line[state.lang], delta }

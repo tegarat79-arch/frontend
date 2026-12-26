@@ -16,7 +16,7 @@ import {
 } from '../core/persistence.ts'
 import { createDirectTransport, createProxyTransport, probeNarrator } from '../core/transport.ts'
 import { runTurn } from '../core/turn.ts'
-import type { ActionCard, GameState, Lang, Mission } from '../core/types.ts'
+import type { ActionCard, Channel, GameState, Lang, Mission } from '../core/types.ts'
 
 export type Health = {
   mode: 'model' | 'offline'
@@ -39,6 +39,8 @@ export interface GameApi {
   lastFallback?: string
   health: Health
   settings: ProviderSettings
+  channel: Channel
+  setChannel: (channel: Channel) => void
   send: (input: string, card?: ActionCard) => Promise<void>
   retry: () => Promise<void>
   restart: () => void
@@ -56,6 +58,7 @@ export function useGame(): GameApi {
   const [lastFallback, setLastFallback] = useState<string | undefined>()
   const [health, setHealth] = useState<Health>({ mode: 'offline' })
   const [settings, setSettings] = useState<ProviderSettings>(loadSettings)
+  const [channel, setChannel] = useState<Channel>('scene')
   const lastAttempt = useRef<{ input: string; card?: ActionCard } | undefined>(undefined)
 
   useEffect(() => {
@@ -88,7 +91,7 @@ export function useGame(): GameApi {
       setError(undefined)
       lastAttempt.current = { input: trimmed, ...(card ? { card } : {}) }
       try {
-        const outcome = await runTurn(state, trimmed, card, { transport })
+        const outcome = await runTurn(state, trimmed, card, { transport, channel })
         setState(outcome.state)
         setLastSource(outcome.result.source)
         setLastFallback(outcome.result.fallbackReason)
@@ -98,7 +101,7 @@ export function useGame(): GameApi {
         setBusy(false)
       }
     },
-    [busy, state, transport],
+    [busy, state, transport, channel],
   )
 
   const retry = useCallback(async () => {
@@ -151,6 +154,8 @@ export function useGame(): GameApi {
     ...(lastFallback ? { lastFallback } : {}),
     health,
     settings,
+    channel,
+    setChannel,
     send,
     retry,
     restart,

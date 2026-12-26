@@ -7,7 +7,12 @@
  * so the turn still lands.
  */
 
-import type { ActionCard, GameDelta, NarratorReply } from './types.ts'
+import type { ActionCard, GameDelta, GraphEdge, NarratorReply } from './types.ts'
+
+const FACT_KINDS = ['clue', 'insight', 'promise', 'secret', 'fact'] as const
+const FACT_STATUS = ['open', 'known', 'resolved'] as const
+const EDGE_KINDS = ['involves', 'hints', 'opposes', 'owes', 'at', 'holds'] as const
+const PRESENCE = ['present', 'offstage', 'gone'] as const
 
 export function extractJsonObject(text: string): unknown | undefined {
   const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/i)
@@ -64,6 +69,13 @@ export function balancedObject(text: string, start: number): string | undefined 
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
+
+const normId = (text: string): string =>
+  text
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 24) || 'entry'
 
 const asString = (value: unknown): string | undefined =>
   typeof value === 'string' && value.trim() ? value.trim() : undefined
@@ -227,6 +239,14 @@ export function coerceDelta(value: unknown): GameDelta | undefined {
         ...(Array.isArray(raw.stepDone)
           ? { stepDone: raw.stepDone.filter((id): id is string => typeof id === 'string') }
           : {}),
+        ...(typeof raw.mergedInto === 'string' && raw.mergedInto !== raw.id
+          ? { mergedInto: raw.mergedInto }
+          : {}),
+        ...(isRecord(raw.expires) &&
+        typeof raw.expires.day === 'number' &&
+        typeof raw.expires.time === 'string'
+          ? { expires: { day: Math.max(1, Math.round(raw.expires.day)), time: raw.expires.time } }
+          : {}),
       }))
     if (missions.length) delta.missions = missions
   }
@@ -253,6 +273,74 @@ export function coerceDelta(value: unknown): GameDelta | undefined {
       })
       .filter((entry): entry is NonNullable<typeof entry> => Boolean(entry))
     if (added.length) delta.addMissions = added
+  }
+
+  if (Array.isArray(value.facts)) {
+    const facts = value.facts
+      .filter(isRecord)
+      .map((raw) => {
+        const text = asLoc(raw.text)
+        if (!text) return undefined
+        const kind = FACT_KINDS.includes(raw.kind as (typeof FACT_KINDS)[number])
+          ? (raw.kind as (typeof FACT_KINDS)[number])
+          : 'clue'
+        const status = FACT_STATUS.includes(raw.status as (typeof FACT_STATUS)[number])
+          ? (raw.status as (typeof FACT_STATUS)[number])
+          : 'open'
+        return {
+          id: asString(raw.id) ?? `fact-${normId(text.en)}`,
+          text,
+          kind,
+          status,
+          salience: typeof raw.salience === 'number' ? Math.max(0, Math.min(100, Math.round(raw.salience))) : 60,
+          links: Array.isArray(raw.links)
+            ? raw.links.filter((link): link is string => typeof link === 'string')
+            : [],
+          turn: 0,
+          ...(raw.pinned === true ? { pinned: true } : {}),
+        }
+      })
+      .filter((entry): entry is NonNullable<typeof entry> => Boolean(entry))
+    if (facts.length) delta.facts = facts
+  }
+
+  if (Array.isArray(value.resolveFacts)) {
+    const ids = value.resolveFacts.filter((id): id is string => typeof id === 'string')
+    if (ids.length) delta.resolveFacts = ids
+  }
+
+  if (Array.isArray(value.characters)) {
+    const characters = value.characters
+      .filter(isRecord)
+      .filter((raw) => typeof raw.id === 'string')
+      .map((raw) => ({
+        id: raw.id as string,
+        ...(PRESENCE.includes(raw.presence as (typeof PRESENCE)[number])
+          ? { presence: raw.presence as (typeof PRESENCE)[number] }
+          : {}),
+        ...(typeof raw.pull === 'number'
+          ? { pull: Math.max(0, Math.min(100, Math.round(raw.pull))) }
+          : {}),
+        ...(typeof raw.agendaProgress === 'number'
+          ? { agendaProgress: Math.max(0, Math.min(100, Math.round(raw.agendaProgress))) }
+          : {}),
+      }))
+    if (characters.length) delta.characters = characters
+  }
+
+  if (Array.isArray(value.edges)) {
+    const edges: GraphEdge[] = value.edges
+      .filter(isRecord)
+      .filter((raw) => typeof raw.from === 'string' && typeof raw.to === 'string')
+      .map((raw) => ({
+        from: raw.from as string,
+        to: raw.to as string,
+        kind: EDGE_KINDS.includes(raw.kind as (typeof EDGE_KINDS)[number])
+          ? (raw.kind as (typeof EDGE_KINDS)[number])
+          : ('hints' as const),
+        ...(asLoc(raw.note) ? { note: asLoc(raw.note)! } : {}),
+      }))
+    if (edges.length) delta.edges = edges
   }
 
   const cards = asCards(value.cards)

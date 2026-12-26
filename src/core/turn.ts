@@ -4,13 +4,27 @@
  * The important property is that a turn always produces a new state, even when
  * the model is missing or hostile. Failures degrade to the offline narrator and
  * leave a trace, so the UI can be honest about what happened.
+ *
+ * Two channels run through the same pipeline. `scene` is the world, and the
+ * clock, the cast's private clocks and drift all move. `mind` is the conversation
+ * with the narrator inside the character's head: time is paused, the world may
+ * not be changed, and the only thing that can be produced is insight.
  */
 
-import { appendEntry, applyDelta, drift, newId, resolveLoc, sanitiseCards, tickConditions } from './engine.ts'
+import { tickAgendas } from './agents.ts'
+import {
+  appendEntry,
+  applyDelta,
+  drift,
+  newId,
+  resolveLoc,
+  sanitiseCards,
+  tickConditions,
+} from './engine.ts'
 import { offlineTurn } from './offline.ts'
 import { parseReply } from './parse.ts'
 import { buildPromptBundle } from './prompt.ts'
-import type { ActionCard, GameState, TurnResult } from './types.ts'
+import type { ActionCard, Channel, GameDelta, GameState, TurnResult } from './types.ts'
 import type { NarratorTransport } from './transport.ts'
 
 export interface RunTurnOptions {
@@ -18,11 +32,45 @@ export interface RunTurnOptions {
   /** Disable the offline narrator to surface errors in tests and diagnostics. */
   allowOffline?: boolean
   now?: () => number
+  channel?: Channel
 }
 
 export interface TurnOutcome {
   state: GameState
   result: TurnResult
+}
+
+/** Fields the mind channel is allowed to touch. Everything else is dropped. */
+const MIND_SAFE_KEYS: Array<keyof GameDelta> = ['vitals', 'facts', 'resolveFacts']
+
+export function sanitiseMindDelta(delta: GameDelta | undefined): GameDelta | undefined {
+  if (!delta) return undefined
+  const safe: GameDelta = {}
+  for (const key of MIND_SAFE_KEYS) {
+    const value = delta[key]
+    if (value !== undefined) {
+      // Assignment through a union key needs the cast; the keys are known-safe.
+      ;(safe as Record<string, unknown>)[key] = value
+    }
+  }
+  // The action row is scene furniture; it survives untouched.
+  return Object.keys(safe).length ? safe : undefined
+}
+
+/** Thinking costs the body, but the world does not move. */
+function mindDrift(state: GameState): GameState {
+  const vitals = state.player.vitals
+  return {
+    ...state,
+    player: {
+      ...state.player,
+      vitals: {
+        ...vitals,
+        mind: Math.max(0, vitals.mind - 1),
+        stamina: Math.max(0, vitals.stamina - 1),
+      },
+    },
+  }
 }
 
 export async function runTurn(
@@ -34,16 +82,23 @@ export async function runTurn(
   const trimmed = input.trim()
   if (!trimmed) throw new Error('empty player action')
 
+  const channel: Channel = options.channel ?? 'scene'
   const seed = options.now?.() ?? Date.now()
+
   const playerEntry = appendEntry(
     state,
-    { id: newId('p', seed), role: 'player', text: { fa: trimmed, en: trimmed } },
+    { id: newId('p', seed), role: 'player', channel, text: { fa: trimmed, en: trimmed } },
     seed,
   )
   const staged: GameState = { ...playerEntry, lang: state.lang }
 
-  const bundle = buildPromptBundle(staged, trimmed)
-  let reply = offlineTurn({ state: staged, input: trimmed, ...(card ? { card } : {}) })
+  const bundle = buildPromptBundle(staged, trimmed, channel)
+  let reply = offlineTurn({
+    state: staged,
+    input: trimmed,
+    channel,
+    ...(card ? { card } : {}),
+  })
   let source: TurnResult['source'] = 'offline'
   let fallbackReason: string | undefined
 
@@ -59,14 +114,42 @@ export async function runTurn(
     } catch (error) {
       if (options.allowOffline === false) throw error
       fallbackReason = error instanceof Error ? error.message : 'narrator unavailable'
-      reply = offlineTurn({ state: staged, input: trimmed, ...(card ? { card } : {}) })
+      reply = offlineTurn({
+        state: staged,
+        input: trimmed,
+        channel,
+        ...(card ? { card } : {}),
+      })
     }
   }
 
+  // In the mind channel the world is not editable, whatever the model believes.
+  const delta = channel === 'mind' ? sanitiseMindDelta(reply.delta) : reply.delta
+
   // Cards are always normalised: a model may return six broken cards, and the
   // row is the one surface where a bad shape is visible to the player.
-  let next = applyDelta(staged, reply.delta)
+  let next = applyDelta(staged, delta)
   next = { ...next, cards: sanitiseCards(next.cards) }
+
+  if (channel === 'scene') {
+    const tick = tickAgendas(next)
+    next = tick.state
+    for (const [index, development] of tick.developments.entries()) {
+      next = appendEntry(
+        next,
+        {
+          id: newId('dev', seed + 10 + index),
+          role: 'system',
+          channel: 'scene',
+          text: { fa: development, en: development },
+        },
+        seed + 10 + index,
+      )
+    }
+    next = tickConditions(drift({ ...next, turn: next.turn + 1 }))
+  } else {
+    next = mindDrift({ ...next, turn: next.turn + 1 })
+  }
 
   const place = next.scene.place
   next = appendEntry(
@@ -74,6 +157,7 @@ export async function runTurn(
     {
       id: newId('n', seed + 1),
       role: 'narrator',
+      channel,
       text: { fa: reply.narration, en: reply.narration },
       place,
     },
@@ -83,12 +167,10 @@ export async function runTurn(
   if (reply.aside) {
     next = appendEntry(
       next,
-      { id: newId('s', seed + 2), role: 'system', text: reply.aside, place },
+      { id: newId('s', seed + 2), role: 'system', channel, text: reply.aside, place },
       seed + 2,
     )
   }
-
-  next = tickConditions(drift({ ...next, turn: next.turn + 1 }))
 
   return {
     state: next,
@@ -101,7 +183,8 @@ export function transcript(state: GameState): string {
   return state.log
     .map((entry) => {
       const who = entry.role === 'player' ? resolveLoc(state.player.name, state.lang) : entry.role
-      return `[day ${entry.day} ${entry.time}] ${who}: ${resolveLoc(entry.text, state.lang)}`
+      const where = entry.channel === 'mind' ? ' (mind)' : ''
+      return `[day ${entry.day} ${entry.time}]${where} ${who}: ${resolveLoc(entry.text, state.lang)}`
     })
     .join('\n\n')
 }

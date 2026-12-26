@@ -6,6 +6,7 @@ import { ActionCards } from './ActionCards.tsx'
 import { Composer } from './Composer.tsx'
 import { Header } from './Header.tsx'
 import { InventoryPanel } from './InventoryPanel.tsx'
+import { MindSheet } from './MindSheet.tsx'
 import { MissionRail } from './MissionRail.tsx'
 import { SettingsSheet } from './SettingsSheet.tsx'
 import { Sheet } from './Sheet.tsx'
@@ -13,13 +14,14 @@ import { StatusPanel } from './StatusPanel.tsx'
 import { Thread } from './Thread.tsx'
 import { useGame } from './useGame.ts'
 
-type Drawer = 'inventory' | 'status' | 'settings' | null
+type Drawer = 'inventory' | 'status' | 'mind' | 'settings' | null
 
 export function App() {
   const game = useGame()
   const { lang, state } = game
   const [drawer, setDrawer] = useState<Drawer>(null)
   const [draft, setDraft] = useState('')
+  const [highlight, setHighlight] = useState<string | undefined>(undefined)
 
   useEffect(() => {
     document.documentElement.lang = lang
@@ -97,6 +99,8 @@ export function App() {
               onSubmit={() => void submit()}
               onOpenInventory={() => setDrawer('inventory')}
               onOpenStatus={() => setDrawer('status')}
+              onOpenMind={() => setDrawer('mind')}
+              channel={game.channel}
               modelBadge={modelBadge}
               modelTitle={modelTitle}
             />
@@ -124,6 +128,26 @@ export function App() {
         onClose={() => setDrawer(null)}
       >
         <StatusPanel state={state} lang={lang} />
+      </Sheet>
+
+      <Sheet
+        open={drawer === 'mind'}
+        title={t(lang, 'mindSpace')}
+        lang={lang}
+        onClose={() => setDrawer(null)}
+      >
+        <MindSheet
+          state={state}
+          lang={lang}
+          channel={game.channel}
+          onChannel={(next) => {
+            game.setChannel(next)
+            setDrawer(null)
+            document.querySelector<HTMLTextAreaElement>('.composer__field textarea')?.focus()
+          }}
+          onHighlight={setHighlight}
+          {...(highlight ? { highlight } : {})}
+        />
       </Sheet>
 
       <Sheet

@@ -2,22 +2,35 @@
  * Prompt assembly for the narrator.
  *
  * The shape follows the sectioned structure DeepSeek Harness uses for its own
- * system prompts (identity → environment → rules → state → output contract),
- * extracted into `prompts/` so the wording is editorial and reviewable instead
- * of being buried in TypeScript. See `docs/prompts.md`.
+ * system prompts (identity → rules → live state → output contract), extracted
+ * into `prompts/` so the wording is editorial and reviewable instead of being
+ * buried in TypeScript. See `docs/prompts.md`.
+ *
+ * Two channels share the assembly; the mind channel swaps the rule section and
+ * restricts what the model may change.
  */
 
-// Imported as text: the prompt is editorial content, not code.
+// Imported as text: prompts are editorial content, not code.
 import contractMd from '../../prompts/narrator.contract.md?raw'
+import mindMd from '../../prompts/narrator.mind.md?raw'
 import rulesMd from '../../prompts/narrator.rules.md?raw'
-import { resolveLoc } from './engine.ts'
-import type { GameState, Lang } from './types.ts'
+import { castDigest } from './agents.ts'
+import { graphDigest } from './graph.ts'
+import { resolveLoc } from './loc.ts'
+import { factDigest } from './memory.ts'
+import type { Channel, GameState, Lang } from './types.ts'
 
-export const PROMPT_FILES = { rules: rulesMd, contract: contractMd }
+export const PROMPT_FILES = { rules: rulesMd, mind: mindMd, contract: contractMd }
 
 export interface PromptBundle {
   system: string
   messages: Array<{ role: 'user' | 'assistant'; content: string }>
+}
+
+const CHANNEL_PREFIX: Record<Channel, string> = {
+  scene: 'CHANNEL: scene — you are the world.',
+  mind:
+    'CHANNEL: mind — the player is speaking to you inside their own head. The scene is paused; only the rules in the next section apply.',
 }
 
 function langName(lang: Lang): string {
@@ -42,6 +55,10 @@ function stateBlock(state: GameState, lang: Lang): string {
     .map(
       (mission) =>
         `${mission.id} [${mission.status}, urgency ${mission.urgency}] ${resolveLoc(mission.title, lang)}${
+          mission.mergedInto ? ` → merged into ${mission.mergedInto}` : ''
+        }${
+          mission.expires ? ` (expires day ${mission.expires.day} ${mission.expires.time})` : ''
+        }${
           mission.steps?.length
             ? ` — steps: ${mission.steps
                 .map((step) => `${step.id}${step.done ? '✓' : '✗'}`)
@@ -54,6 +71,7 @@ function stateBlock(state: GameState, lang: Lang): string {
   return `STATE
 - lang: ${lang}
 - day ${state.scene.day}, ${state.scene.time}, at ${resolveLoc(state.scene.place, lang)} (threat ${state.scene.threat}/3)
+- weather: ${resolveLoc(state.scene.weather, lang) || 'unstated'}
 - vitals: health ${vitals.health}, mind ${vitals.mind}, stamina ${vitals.stamina}, hunger ${vitals.hunger}, thirst ${vitals.thirst} (hunger/thirst high = bad)
 - conditions: ${conditions || 'none'}
 - inventory: ${inventory || 'empty'}
@@ -63,33 +81,47 @@ function stateBlock(state: GameState, lang: Lang): string {
 - turn: ${state.turn}`
 }
 
-function recentThread(state: GameState, lang: Lang): string {
-  const tail = state.log.slice(-6)
+function recentThread(state: GameState, lang: Lang, channel: Channel): string {
+  const tail = state.log
+    .filter((entry) => (entry.channel ?? 'scene') === channel)
+    .slice(-6)
+  if (!tail.length) return '(this channel has no history yet)'
   return tail
     .map((entry) => {
-      const who = entry.role === 'player' ? 'PLAYER' : entry.role === 'narrator' ? 'NARRATOR' : 'SYSTEM'
+      const who =
+        entry.role === 'player' ? 'PLAYER' : entry.role === 'narrator' ? 'NARRATOR' : 'SYSTEM'
       return `${who}: ${resolveLoc(entry.text, lang)}`
     })
     .join('\n\n')
 }
 
-export function buildSystemPrompt(state: GameState): string {
+export function buildSystemPrompt(state: GameState, channel: Channel = 'scene'): string {
   const lang = state.lang
+  const rules = channel === 'mind' ? `${rulesMd.trim()}\n\n---\n\n${mindMd.trim()}` : rulesMd.trim()
+
   return [
-    rulesMd.trim(),
+    CHANNEL_PREFIX[channel],
+    rules,
     stateBlock(state, lang),
+    castDigest(state, lang),
+    factDigest(state, lang),
+    graphDigest(state, lang),
     contractMd.trim().replaceAll('{{LANG}}', langName(lang)),
   ].join('\n\n---\n\n')
 }
 
-export function buildPromptBundle(state: GameState, input: string): PromptBundle {
+export function buildPromptBundle(
+  state: GameState,
+  input: string,
+  channel: Channel = 'scene',
+): PromptBundle {
   const lang = state.lang
   return {
-    system: buildSystemPrompt(state),
+    system: buildSystemPrompt(state, channel),
     messages: [
-      { role: 'user', content: `RECENT THREAD\n${recentThread(state, lang)}` },
-      { role: 'assistant', content: 'Understood. Continue the scene.' },
-      { role: 'user', content: `PLAYER ACTION: ${input}` },
+      { role: 'user', content: `RECENT THREAD (${channel})\n${recentThread(state, lang, channel)}` },
+      { role: 'assistant', content: 'Understood. Continue.' },
+      { role: 'user', content: `PLAYER ACTION (${channel}): ${input}` },
     ],
   }
 }

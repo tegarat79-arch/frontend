@@ -16,6 +16,7 @@ import { resolveLoc } from '../../core/engine.ts'
 import { dicts } from '../../core/i18n.ts'
 import { App } from '../App.tsx'
 import { InventoryPanel } from '../InventoryPanel.tsx'
+import { MindSheet } from '../MindSheet.tsx'
 import { StatusPanel } from '../StatusPanel.tsx'
 
 const fa = dicts.fa
@@ -47,10 +48,11 @@ describe('<App />', () => {
     expect(html.match(/class="action" /g)?.length).toBe(state.cards.length)
   })
 
-  it('renders the inventory and status entries below the composer', () => {
+  it('renders the inventory, status and mind entries below the composer', () => {
     expect(html).toContain('class="composer"')
     expect(html).toContain(fa.inventory)
     expect(html).toContain(fa.status)
+    expect(html).toContain(fa.mindButton)
     expect(html).toContain('composer__model')
   })
 
@@ -78,6 +80,20 @@ describe('sheets', () => {
     expect(inventory).toContain('inventory__group')
     expect(inventory).toContain(resolveLoc(state.inventory[1]!.name, 'fa'))
     expect(inventory).toContain('inventory__condition')
+  })
+
+  it('draws the scene graph, ledger and cast in the mind sheet', () => {
+    const mind = renderToString(
+      <MindSheet state={state} lang="fa" channel="scene" onChannel={() => {}} onHighlight={() => {}} />,
+    )
+    expect(mind).toContain('class="graph"')
+    expect(mind).toContain('graph__edges')
+    expect(mind).toContain(fa.mindToggle)
+    expect(mind).toContain(fa.cast)
+    expect(mind).toContain(resolveLoc(state.characters[0]!.name, 'fa'))
+    expect(mind).toContain(fa.agenda)
+    expect(mind).toContain(resolveLoc(state.facts[0]!.text, 'fa').slice(0, 20))
+    expect(mind).toContain('cast__agenda-track')
   })
 
   it('renders the English surface when asked', () => {

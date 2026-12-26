@@ -18,6 +18,21 @@ Reply with **one** JSON object and nothing else, inside a ```json fence:
     "removeItems": [{ "id": "iodine", "qty": 1 }],
     "relations": [{ "id": "mira", "stance": 5, "trust": -10, "note": { "fa": "…", "en": "…" } }],
     "missions": [{ "id": "water-first", "status": "active", "urgency": 3, "stepDone": ["reach"] }],
+    "mergeMissions": [{ "id": "the-bus", "mergedInto": "water-first" }],
+    "facts": [
+      {
+        "id": "karim-quota",
+        "text": { "fa": "…", "en": "…" },
+        "kind": "clue",
+        "status": "open",
+        "salience": 70,
+        "links": ["sgt-karim", "water-first"],
+        "pinned": false
+      }
+    ],
+    "resolveFacts": ["bus-three-times"],
+    "characters": [{ "id": "mira", "presence": "offstage", "pull": 40, "agendaProgress": 55 }],
+    "edges": [{ "from": "mira", "to": "the-bus", "kind": "involves" }],
     "addMissions": [
       {
         "id": "new-thread",
@@ -57,5 +72,24 @@ Rules for the contract:
 - Every `{ "fa": …, "en": … }` pair must carry the same meaning in both
   languages, and place names must match across languages so the interface can
   follow the scene.
+- `facts` is the ledger that survives the whole session. Record anything the
+  player must not be allowed to forget: a name, a lie, a number, a promise, the
+  state of a wound. Give every fact `links` to the nodes it touches (a character,
+  a thread, an item id, a fact id) — an unconnected fact will be called out in the
+  prompt and you will be asked to wire it next turn. Set `pinned: true` for the
+  two or three things the whole story stands on.
+- `resolveFacts` closes entries the scene has spent. Do not resolve something that
+  is still pulling.
+- `mergeMissions` absorbs one thread into another when the story makes them one
+  thing ("the bus" becomes part of "water before noon"). The absorbed thread is
+  not deleted: it keeps a pointer to its host and stays visible in the rail. Use
+  it instead of silently dropping a thread, and prefer it over opening a thread
+  that is really the same thread with a new name.
+- `characters` lets the cast act on its own: move someone `offstage`, let them
+  arrive (`present`), change how hard they are pushing toward the player (`pull`),
+  or move their private clock (`agendaProgress`). Never rewrite their drives; you
+  may only report what they do.
+- `edges` records a connection the narration just established, so later turns can
+  find it again.
 - If you have nothing to add, return `"delta": {}`. A prose-only turn is legal
   and the interface will keep the previous cards.

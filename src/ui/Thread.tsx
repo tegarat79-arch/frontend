@@ -25,7 +25,11 @@ export function Thread({
         const text = resolveLoc(entry.text, lang)
         if (entry.role === 'player') {
           return (
-            <div className="turn turn--player" key={entry.id}>
+            <div
+              className="turn turn--player"
+              data-channel={entry.channel === 'mind' ? 'mind' : 'scene'}
+              key={entry.id}
+            >
               <div className="turn__bubble">{text}</div>
             </div>
           )
@@ -38,7 +42,11 @@ export function Thread({
           )
         }
         return (
-          <article className="turn turn--narrator" key={entry.id}>
+          <article
+            className="turn turn--narrator"
+            data-channel={entry.channel === 'mind' ? 'mind' : 'scene'}
+            key={entry.id}
+          >
             <div className="turn__meta">
               <span>
                 {t(lang, 'day')} {num(lang, entry.day)}

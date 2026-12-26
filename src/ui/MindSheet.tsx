@@ -1,0 +1,130 @@
+import { visibleCast } from '../core/agents.ts'
+import { resolveLoc } from '../core/loc.ts'
+import { num, t } from '../core/i18n.ts'
+import { openFacts } from '../core/memory.ts'
+import type { Channel, GameState, Lang } from '../core/types.ts'
+import { GraphView } from './GraphView.tsx'
+
+const KIND_LABEL: Record<string, { fa: string; en: string }> = {
+  clue: { fa: 'سرنخ', en: 'Clue' },
+  insight: { fa: 'دریافت', en: 'Insight' },
+  promise: { fa: 'قول', en: 'Promise' },
+  secret: { fa: 'پنهان', en: 'Secret' },
+  fact: { fa: 'رخداد', en: 'Development' },
+}
+
+/**
+ * Mindspace: the third sheet. It is both a mode switch (talk to the narrator
+ * inside your head) and a picture of what the character currently knows, who is
+ * pushing on them, and how the pieces connect.
+ */
+export function MindSheet({
+  state,
+  lang,
+  channel,
+  onChannel,
+  highlight,
+  onHighlight,
+}: {
+  state: GameState
+  lang: Lang
+  channel: Channel
+  onChannel: (channel: Channel) => void
+  highlight?: string
+  onHighlight: (id: string | undefined) => void
+}) {
+  const facts = openFacts(state)
+  const cast = visibleCast(state)
+
+  return (
+    <div className="mind">
+      <section className="mind__mode">
+        <button
+          type="button"
+          className="mind__toggle"
+          aria-pressed={channel === 'mind'}
+          onClick={() => onChannel(channel === 'mind' ? 'scene' : 'mind')}
+        >
+          <span className="mind__switch" data-on={channel === 'mind'} aria-hidden="true">
+            <i />
+          </span>
+          <span>
+            <strong>{t(lang, 'mindToggle')}</strong>
+            <small>{t(lang, 'mindHint')}</small>
+          </span>
+        </button>
+      </section>
+
+      <section className="mind__section">
+        <h3>{t(lang, 'network')}</h3>
+        <GraphView state={state} lang={lang} {...(highlight ? { highlight } : {})} />
+      </section>
+
+      <section className="mind__section">
+        <h3>{t(lang, 'insights')}</h3>
+        {facts.length ? (
+          <ul className="facts">
+            {facts.map((fact) => (
+              <li
+                key={fact.id}
+                className="fact"
+                data-kind={fact.kind}
+                data-status={fact.status}
+                onMouseEnter={() => onHighlight(fact.id)}
+                onMouseLeave={() => onHighlight(undefined)}
+              >
+                <span className="fact__kind">
+                  {resolveLoc(KIND_LABEL[fact.kind] ?? KIND_LABEL.clue!, lang)}
+                  {fact.pinned ? <em className="fact__pin">{t(lang, 'pinned')}</em> : null}
+                </span>
+                <p className="fact__text">{resolveLoc(fact.text, lang)}</p>
+                {fact.links.length ? (
+                  <span className="fact__links">{fact.links.join(' · ')}</span>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="empty">{t(lang, 'insightsEmpty')}</p>
+        )}
+      </section>
+
+      <section className="mind__section">
+        <h3>{t(lang, 'cast')}</h3>
+        <ul className="cast">
+          {cast.map((character) => (
+            <li
+              key={character.id}
+              className="cast__row"
+              data-presence={character.presence}
+              onMouseEnter={() => onHighlight(character.id)}
+              onMouseLeave={() => onHighlight(undefined)}
+            >
+              <div className="cast__head">
+                <strong>{resolveLoc(character.name, lang)}</strong>
+                <span className="cast__presence">
+                  {t(lang, character.presence === 'present' ? 'presentOn' : 'offstage')}
+                </span>
+              </div>
+              <p className="cast__line">
+                <span>{t(lang, 'want')}</span> {resolveLoc(character.drives.want, lang)}
+              </p>
+              <p className="cast__line cast__line--fear">
+                <span>{t(lang, 'fear')}</span> {resolveLoc(character.drives.fear, lang)}
+              </p>
+              <div className="cast__agenda">
+                <span className="cast__agenda-title">
+                  {t(lang, 'agenda')}: {resolveLoc(character.agenda.title, lang)}
+                </span>
+                <span className="cast__agenda-track">
+                  <i style={{ inlineSize: `${character.agenda.progress}%` }} />
+                </span>
+                <span className="cast__agenda-value">{num(lang, character.agenda.progress)}</span>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </div>
+  )
+}

@@ -19,7 +19,9 @@ returns on every turn.
 | Mission rail (right) | Separated rectangles for **missions** and **events**; hover or press-and-hold for summary, steps and stakes; click to jump into that thread |
 | Action cards (above input) | 3–5 things you can do *right now*; each has a title, a hold-to-read description and a cost |
 | Composer | Free text or a card; `Enter` sends, `Shift+Enter` breaks a line |
-| Inventory / Status (below input) | Two buttons where a chat client shows its model name: a categorised inventory with quantities and wear, and a live status sheet (vitals, conditions, relations with people and factions) |
+| Inventory / Status / Mind (below input) | Three buttons where a chat client shows its model name: a categorised inventory with quantities and wear, a live status sheet (vitals, conditions, relations), and **Mindspace** — the place where the character talks to the narrator inside their own head, with the scene graph, the clue ledger and the cast's private agendas |
+| Independent cast | Each named character has wants, fears, a speech register and a private clock that runs whether or not the player looks; when it completes, the world reports a consequence the player did not cause |
+| Thread lifecycle | Missions and events can be **absorbed** by another thread or **expire** on a wall clock — neither is deleted: the rail keeps the row, dimmed, with a pointer to where it went |
 | Language | Persian (RTL) and English (LTR), switchable at any time — the world data is stored bilingually, so switching is a view change, not a reset |
 
 ## Quick start
@@ -81,6 +83,22 @@ docs/            architecture, prompt provenance, dsh packaging plan
 docs/dsh-prompts/  pinned DeepSeek Harness prompt sources (generated, see MANIFEST.json)
 scripts/         extract-dsh-prompts.mjs — refresh the pinned prompt sources
 ```
+
+## Three systems behind the feel
+
+- **Ledger** (`src/core/memory.ts`) — every turn may record clues, insights and
+  promises with a salience and graph links; the prompt always carries the top
+  slice, and `pinned` entries can never fall out. This is how the narrator stops
+  forgetting the name from three turns ago.
+- **Cast clocks** (`src/core/agents.ts`) — a character's own goal advances every
+  scene turn (faster offstage, faster under threat) and fires a pinned consequence
+  at 100. Drives are not editable by the model.
+- **Scene graph** (`src/core/graph.ts`) — characters, threads and facts as nodes
+  with typed edges, feeding the prompt as an adjacency list and the Mind sheet as
+  a deterministic radial picture.
+
+Full write-up, including what is still prompt-level and what the next steps are:
+[`docs/intelligence.md`](docs/intelligence.md).
 
 ## Design commitments
 

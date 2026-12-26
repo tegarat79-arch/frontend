@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { t } from '../core/i18n.ts'
-import type { Lang } from '../core/types.ts'
+import type { Channel, Lang } from '../core/types.ts'
 
 export function Composer({
   lang,
@@ -10,6 +10,8 @@ export function Composer({
   onSubmit,
   onOpenInventory,
   onOpenStatus,
+  onOpenMind,
+  channel,
   modelBadge,
   modelTitle,
 }: {
@@ -20,6 +22,8 @@ export function Composer({
   onSubmit: () => void
   onOpenInventory: () => void
   onOpenStatus: () => void
+  onOpenMind: () => void
+  channel: Channel
   modelBadge: string
   modelTitle: string
 }) {
@@ -33,13 +37,25 @@ export function Composer({
   }, [draft])
 
   return (
-    <div className="composer">
+    <div className="composer" data-channel={channel}>
+      {channel === 'mind' ? (
+        <div className="composer__channel" role="status">
+          <span aria-hidden="true">◍</span>
+          {t(lang, 'mindOn')} — {t(lang, 'mindHint')}
+        </div>
+      ) : null}
       <div className="composer__field">
         <textarea
           ref={areaRef}
           value={draft}
           rows={1}
-          placeholder={t(lang, 'composerPlaceholder')}
+          placeholder={
+            channel === 'mind'
+              ? lang === 'fa'
+                ? 'در ذهنت چه می‌گویی؟'
+                : 'What do you say, inside your head?'
+              : t(lang, 'composerPlaceholder')
+          }
           aria-label={t(lang, 'composerPlaceholder')}
           onChange={(event) => onDraft(event.target.value)}
           onKeyDown={(event) => {
@@ -72,6 +88,17 @@ export function Composer({
               ♥
             </span>
             {t(lang, 'status')}
+          </button>
+          <button
+            type="button"
+            className="pill"
+            onClick={onOpenMind}
+            data-active={channel === 'mind'}
+          >
+            <span className="pill__glyph" aria-hidden="true">
+              ◍
+            </span>
+            {t(lang, 'mindButton')}
           </button>
         </div>
         <span className="composer__model" title={modelTitle}>

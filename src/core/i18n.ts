@@ -84,6 +84,25 @@ export type Dict = {
   retry: string
   turn: string
   holdHint: string
+  mindButton: string
+  mindSpace: string
+  mindToggle: string
+  mindHint: string
+  mindOn: string
+  insights: string
+  insightsEmpty: string
+  clues: string
+  network: string
+  cast: string
+  want: string
+  fear: string
+  agenda: string
+  agendaProgress: string
+  offstage: string
+  presentOn: string
+  mergedInto: string
+  expired: string
+  pinned: string
 }
 
 export const fa: Dict = {
@@ -167,6 +186,25 @@ export const fa: Dict = {
   retry: 'تلاش دوباره',
   turn: 'نوبت',
   holdHint: 'برای جزئیات نگه دار',
+  mindButton: 'ذهن',
+  mindSpace: 'فضای ذهن',
+  mindToggle: 'گفت‌وگو با راوی در ذهن',
+  mindHint: 'اینجا صحنه متوقف می‌شود؛ هر چه پیدا کنی از خودت است، نه از خیابان.',
+  mindOn: 'در ذهن',
+  insights: 'دریافت‌ها و پرسش‌ها',
+  insightsEmpty: 'ذهنت فعلاً ساکت است.',
+  clues: 'سرنخ‌ها',
+  network: 'شبکهٔ صحنه',
+  cast: 'آدم‌ها',
+  want: 'می‌خواهد',
+  fear: 'می‌ترسد از',
+  agenda: 'دستور کار',
+  agendaProgress: 'پیشرفت',
+  offstage: 'بیرون صحنه',
+  presentOn: 'حاضر',
+  mergedInto: 'ادغام‌شده',
+  expired: 'از دست رفته',
+  pinned: 'میخکوب',
 }
 
 export const en: Dict = {
@@ -250,6 +288,25 @@ export const en: Dict = {
   retry: 'Try again',
   turn: 'Turn',
   holdHint: 'Hold for details',
+  mindButton: 'Mind',
+  mindSpace: 'Mindspace',
+  mindToggle: 'Talk to the narrator in your head',
+  mindHint: 'The scene pauses here; whatever you find comes from you, not the street.',
+  mindOn: 'In your head',
+  insights: 'Insights and questions',
+  insightsEmpty: 'Your head is quiet for now.',
+  clues: 'Clues',
+  network: 'Scene network',
+  cast: 'Cast',
+  want: 'Wants',
+  fear: 'Fears',
+  agenda: 'Agenda',
+  agendaProgress: 'Progress',
+  offstage: 'Offstage',
+  presentOn: 'Present',
+  mergedInto: 'Merged',
+  expired: 'Expired',
+  pinned: 'Pinned',
 }
 
 export const dicts: Record<'fa' | 'en', Dict> = { fa, en }
