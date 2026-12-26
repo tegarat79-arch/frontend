@@ -1700,3 +1700,13 @@ button:disabled {
 .cast__line--bond[data-stance='cold'] {
   color: #b4716b;
 }
+
+/* The composer states the contract: free text is the main instrument, and the
+   world is allowed to refuse. */
+.composer__free {
+  margin: 0 0 0.35rem;
+  font-size: 0.68rem;
+  line-height: 1.5;
+  color: var(--ravi-dim);
+  opacity: 0.7;
+}

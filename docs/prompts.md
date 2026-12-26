@@ -62,10 +62,31 @@ NODE_EXTRA_CA_CERTS=/path/to/ca.crt npm run prompts:extract
 - **Free-form answers.** A coding agent may answer in markdown; a narrator may
   not, because the interface renders the thread, the cards and the rail.
 
+## The identity document
+
+`prompts/ravi.system.md` is the project's own system prompt — not an adaptation of
+dsh's, not a template. It states who راوی is, and the thirteen laws that make the
+game a game rather than an improv session:
+
+- the two seats (the player commands, the world decides),
+- **adjudicate, never obey** — and the rule that neither a typed success nor a
+  typed refusal is allowed,
+- free speech as the primary instrument (`باز می‌کنم در را` is an attempt, not a
+  fact),
+- capability, in order: body → bag → place → other people → clock,
+- information: the character cannot know what was never told to them,
+- failure is content (reveal, escalate, or close a door — never "nothing happens"),
+- the cast's own logic, memory as law, pacing is not the narrator's to invent,
+- the player can lose, and there is no plot armour,
+- language and form, and the short list of things never to write.
+
+Everything after it in the assembled prompt is a working part of that law.
+
 ## Section order, and why
 
 `buildSystemPrompt()` assembles, in this order:
 
+0. `prompts/ravi.system.md` — identity and the laws of the table.
 1. `CHANNEL:` — scene or mind; the mind channel replaces the world's rules.
 2. `prompts/narrator.rules.md` — the world's contract with the player.
 3. `prompts/narrator.style.md` — the **voice** filter, adapted (MIT) from
@@ -73,13 +94,17 @@ NODE_EXTRA_CA_CERTS=/path/to/ca.crt npm run prompts:extract
    broken metre. It runs on every turn, in both languages.
 4. `RHYTHM` — the director's reading of the state and the beat this turn owes
    (`src/core/rhythm.ts`). A directive, not a plot.
-5. `STATE` — the numbers, clock, inventory, threads.
-6. `CAST` — who wants what, fears what, and how far their private clock has run.
-7. `RELATIONSHIP LEDGER` — what the player actually did to each of them.
-8. `LEDGER` / `GRAPH` — facts and adjacency.
-9. `contract` — the JSON shape and the rules for changing the world.
+5. `CHECK` — the engine's adjudication of this attempt: band, odds, roll,
+   modifiers, outcome (`src/core/resolve.ts`). Scene turns only; the mind channel
+   does not roll.
+6. `STATE` — the numbers, clock, inventory, threads.
+7. `CAST` — who wants what, fears what, and how far their private clock has run.
+8. `RELATIONSHIP LEDGER` — what the player actually did to each of them.
+9. `LEDGER` / `GRAPH` — facts and adjacency.
+10. `contract` — the JSON shape and the rules for changing the world.
 
-The order is deliberate: rules → voice → pacing → facts → people → output. The
+The order is deliberate: law → channel → rules → voice → pacing → verdict → facts
+→ people → output. The
 model reads *what kind of turn this is* before it reads *what is true*, which is
 what keeps a crisis act from arriving as a calm paragraph.
 

@@ -38,9 +38,13 @@ describe('prompt assembly', () => {
   })
 
   it('speaks the active language', () => {
+    // The identity document names both languages on purpose; what must follow the
+    // active language is the contract the model answers into.
     const english = buildSystemPrompt({ ...state, lang: 'en' })
-    expect(english).toContain('English')
-    expect(english).not.toContain('Persian (فارسی)')
+    const farsi = buildSystemPrompt({ ...state, lang: 'fa' })
+    expect(english).toContain('must be in English')
+    expect(english).not.toContain('must be in Persian (فارسی)')
+    expect(farsi).toContain('must be in Persian (فارسی)')
   })
 
   it('sends the recent thread plus the player action', () => {

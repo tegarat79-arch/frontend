@@ -21,6 +21,7 @@ export type Dict = {
   actions: string
   actionsHint: string
   composerPlaceholder: string
+  composerFree: string
   send: string
   sending: string
   thinking: string
@@ -138,6 +139,7 @@ export const fa: Dict = {
   actions: 'کارهای در دسترس',
   actionsHint: 'نگهداشتن انگشت یا بردن نشانگر روی هر کارت، توضیحش را باز میکند.',
   composerPlaceholder: 'چه میکنی؟ چه میگویی؟',
+  composerFree: 'هر کاری می‌توانی بخواهی — لازم نیست از کارت‌ها باشد، و لازم نیست شدنی باشد.',
   send: 'بفرست',
   sending: 'در حال فرستادن…',
   thinking: 'راوی در حال شکلدادن صحنه است…',
@@ -254,6 +256,7 @@ export const en: Dict = {
   actions: 'What you can do',
   actionsHint: 'Hover or press and hold a card to read what it costs.',
   composerPlaceholder: 'What do you do? What do you say?',
+  composerFree: 'Ask for anything — it does not have to be a card, and it does not have to work.',
   send: 'Send',
   sending: 'Sending…',
   thinking: 'The narrator is shaping the scene…',

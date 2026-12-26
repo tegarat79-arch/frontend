@@ -10,6 +10,7 @@ import { makeDecision } from './decisions.ts'
 import { makeFact } from './memory.ts'
 import { analyseRhythm } from './rhythm.ts'
 import type { Beat } from './rhythm.ts'
+import type { Attempt } from './resolve.ts'
 import type { ActionCard, Channel, DecisionKind, GameState, Item, Loc, NarratorReply } from './types.ts'
 
 const PLACES = {
@@ -158,6 +159,48 @@ const BEAT_EVENTS: Record<Beat, ReadonlyArray<Line>> = {
   ],
 }
 
+/**
+ * The fixture for a failed attempt. Not excuses — each one names the specific
+ * thing that stopped the hand, because that is what the system prompt asks of the
+ * model and the fallback is held to the same standard.
+ */
+const FAIL_LINES: Record<'observe' | 'move' | 'say' | 'use' | 'do', ReadonlyArray<Line>> = {
+  observe: [
+    {
+      fa: 'خیره می‌شوی و چیزی که دنبالش بودی نیست — فقط لکه‌های همان چیزی که قبلاً دیدی. چشم، وقتی خسته باشد، جزئیات را از خودش می‌سازد.',
+      en: 'You stare and the thing you were looking for is not there — only the same stains you already read. A tired eye invents its own detail.',
+    },
+  ],
+  move: [
+    {
+      fa: 'راه می‌افتی و کوچه بن‌بست است: دیوار تازه‌کاری‌شده، بدون دری. برمی‌گردی و می‌فهمی بیست دقیقه از دست رفته — و رد پاهایت را کسی دیده.',
+      en: 'You walk and the alley is closed: freshly mortared wall, no door. You turn back knowing twenty minutes are gone — and someone saw your tracks.',
+    },
+  ],
+  say: [
+    {
+      fa: 'حرف را که می‌زنی، جواب نمی‌گیری. فقط نگاهت می‌کند، طولانی‌تر از آنکه راحت باشد، و بعد از کنارت رد می‌شود. حالا می‌داند که تو می‌خواهی بدانی.',
+      en: 'You say it and get nothing back. They just look, longer than is comfortable, then walk past. Now they know that you want to know.',
+    },
+  ],
+  use: [
+    {
+      fa: 'دستت به چیزی می‌خورد که همراهت نیست. جای خالی‌اش را روی کمربند حس می‌کنی و برای اولین بار مطمئن می‌شوی که دیشب بیشتر از یک چیز از دست داده‌ای.',
+      en: 'Your hand closes on something that is not on you. You feel the empty place on the belt, and for the first time you are sure last night took more than one thing.',
+    },
+  ],
+  do: [
+    {
+      fa: 'دستت را دراز می‌کنی و مانع، مانع است: فلز خم نمی‌شود و شانه‌ات جواب نمی‌دهد. یک لایه از پوست کنده می‌شود و چیزی جز درد به دست نمی‌آوری.',
+      en: 'You reach in and the obstacle holds: the metal does not bend and your shoulder is not the tool. A layer of skin comes off, and you buy nothing but pain.',
+    },
+    {
+      fa: 'کار را انجام می‌دهی و آنچه می‌خواستی نمی‌شود؛ چیزی که ساده به نظر می‌رسید، از آن طرف هم طراحی شده بود.',
+      en: 'You do it and it does not do what you needed; the simple thing was designed from the other side too.',
+    },
+  ],
+}
+
 /** Acts the player states outright, so the offline ledger is never fiction. */
 const INTENTS: ReadonlyArray<{ kind: DecisionKind; re: RegExp; text: Loc }> = [
   {
@@ -215,6 +258,8 @@ interface OfflineOptions {
   input: string
   card?: ActionCard
   channel?: Channel
+  /** The engine's adjudication, when the turn went through a check. */
+  attempt?: Attempt
 }
 
 /** Deterministic narration + delta for the current turn. */
@@ -223,6 +268,7 @@ export function offlineTurn({
   input,
   card,
   channel = 'scene',
+  attempt,
 }: OfflineOptions): NarratorReply {
   const seed = hash(`${state.seed}:${state.turn}:${input}`)
 
@@ -313,7 +359,32 @@ export function offlineTurn({
     ]
   }
 
-  return { narration: `${line[state.lang]}\n\n${beatLine[state.lang]}`, delta }
+  // A verdict is not decoration: when the attempt failed, the fixture says so.
+  if (attempt && attempt.outcome === 'failure') {
+    const failed = pick(FAIL_LINES[kind] ?? FAIL_LINES.do, seed)
+    return {
+      narration: `${failed[state.lang]}\n\n${beatLine[state.lang]}`,
+      delta: {
+        scene: {
+          time: bumpClock(state.scene.time, attempt.cost.minutes),
+          ...(attempt.cost.threat
+            ? { threat: Math.max(0, Math.min(3, state.scene.threat + attempt.cost.threat)) as 0 | 1 | 2 | 3 }
+            : {}),
+          ...(kind === 'move' ? { place } : {}),
+        },
+        ...(intent ?? {}),
+      },
+    }
+  }
+
+  const partial =
+    attempt?.outcome === 'partial'
+      ? state.lang === 'fa'
+        ? '\n\nنصفش شد. آن نصف دیگرش را همین حالا از تو گرفت.'
+        : '\n\nHalf of it lands. It takes the other half out of you now.'
+      : ''
+
+  return { narration: `${line[state.lang]}${partial}\n\n${beatLine[state.lang]}`, delta }
 }
 
 export function bumpClock(time: string, minutes: number): string {

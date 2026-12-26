@@ -65,7 +65,27 @@ Reply with **one** JSON object and nothing else, inside a ```json fence:
 }
 ```
 
-Rules for the contract:
+## The CHECK block
+
+Every scene turn arrives with a `CHECK` section computed by the engine before you
+are called: the player's declared intent, the band (`sure`, `likely`, `risky`,
+`desperate`), the odds, the roll, the modifiers that moved them, and the
+**outcome** (`SUCCESS`, `PARTIAL`, `FAILURE`).
+
+- The outcome is not a suggestion. Write **that** result.
+- **FAILURE** — the action does not happen. Say the specific thing that stopped
+  it (the bar, the wrist, the wrong pocket, the person who refused), charge a
+  visible cost, and leave a different route open. Never soften it into a partial.
+- **PARTIAL** — half lands. Name both halves: what worked, and exactly what it
+  took from the player.
+- **SUCCESS** — it works, and it still costs time, water, noise or goodwill. A
+  clean success is still not free.
+- Do not re-roll, do not "but then luckily", do not add a fresh complication that
+  turns a success into a failure because the scene wanted tension.
+- If the player attempted something the CHECK did not anticipate (mid-turn change
+  of plan), narrate only what their declared action could reach.
+
+## Rules for the contract:
 
 - `narration` is mandatory and must be in {{LANG}}. Every other field is
   optional: omit what did not change.

@@ -22,10 +22,12 @@ import {
   sanitiseCards,
   tickConditions,
 } from './engine.ts'
-import { offlineTurn } from './offline.ts'
+import { bumpClock, offlineTurn } from './offline.ts'
 import { parseReply } from './parse.ts'
+import { assessAttempt, attemptLine } from './resolve.ts'
+import type { Attempt } from './resolve.ts'
 import { buildPromptBundle } from './prompt.ts'
-import type { ActionCard, Channel, GameDelta, GameState, TurnResult } from './types.ts'
+import type { ActionCard, Channel, GameDelta, GameState, Scene, TurnResult } from './types.ts'
 import type { NarratorTransport } from './transport.ts'
 
 export interface RunTurnOptions {
@@ -93,12 +95,19 @@ export async function runTurn(
   )
   const staged: GameState = { ...playerEntry, lang: state.lang }
 
-  const bundle = buildPromptBundle(staged, trimmed, channel)
+  // The world judges the attempt before the narrator sees it: free text is a
+  // command, not a wish, and it can fail on its own merits. The mind channel is
+  // a conversation inside the head — the body is not moving, so nothing is rolled.
+  const attempt: Attempt | undefined =
+    channel === 'scene' ? assessAttempt(staged, trimmed, card) : undefined
+
+  const bundle = buildPromptBundle(staged, trimmed, channel, attempt)
   let reply = offlineTurn({
     state: staged,
     input: trimmed,
     channel,
     ...(card ? { card } : {}),
+    ...(attempt ? { attempt } : {}),
   })
   let source: TurnResult['source'] = 'offline'
   let fallbackReason: string | undefined
@@ -120,6 +129,7 @@ export async function runTurn(
         input: trimmed,
         channel,
         ...(card ? { card } : {}),
+        ...(attempt ? { attempt } : {}),
       })
     }
   }
@@ -133,6 +143,19 @@ export async function runTurn(
   let next = applyDelta(staged, delta)
   const modelCards = delta?.cards?.length ? sanitiseCards(delta.cards) : undefined
   next = { ...next, cards: modelCards ?? next.cards }
+
+  if (channel === 'scene' && attempt && attempt.outcome !== 'success') {
+    // A model may write a clean success on a failure band. The prose can drift;
+    // the numbers cannot: the world still charges for the attempt.
+    const price = attempt.cost
+    const scene: Partial<Scene> = {
+      time: bumpClock(next.scene.time, price.minutes),
+      ...(price.threat
+        ? { threat: Math.max(0, Math.min(3, next.scene.threat + price.threat)) as 0 | 1 | 2 | 3 }
+        : {}),
+    }
+    next = applyDelta(next, { scene, vitals: price.vitals })
+  }
 
   if (channel === 'scene') {
     const tick = tickAgendas(next)
@@ -169,6 +192,15 @@ export async function runTurn(
     },
     seed + 1,
   )
+
+  const verdict = attempt ? attemptLine(attempt) : undefined
+  if (verdict) {
+    next = appendEntry(
+      next,
+      { id: newId('c', seed + 3), role: 'system', channel, text: verdict, place },
+      seed + 3,
+    )
+  }
 
   if (reply.aside) {
     next = appendEntry(

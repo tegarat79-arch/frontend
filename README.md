@@ -115,6 +115,26 @@ scripts/         extract-dsh-prompts.mjs — refresh the pinned prompt sources
 Full write-up, including what is still prompt-level and what the next steps are:
 [`docs/intelligence.md`](docs/intelligence.md) and [`skills/`](skills/README.md).
 
+## The table: you command, the world adjudicates
+
+Typing is the main instrument. Cards are affordances, not a menu — and a command
+is never a result. `src/core/resolve.ts` reads each declared attempt against the
+body, the bag, the ground, the people and what the character knows, rolls a
+deterministic number, and hands the narrator a `CHECK` it may not overturn:
+
+- **success** — it works, and it still costs time, water or goodwill;
+- **partial** — half lands, the other half is charged;
+- **failure** — it does not happen; the narrator must name the specific thing that
+  stopped it, charge something visible, and leave another route open.
+
+The reducer charges the cost *after* the model answers, so a narrator that writes
+a clean success on a failure band produces a scene that visibly contradicts
+itself instead of a silent lie. The law itself — adjudicate never obey, capability,
+information, failure as content, the cast's own logic, no plot armour — is written
+as this project's own system prompt in
+[`prompts/ravi.system.md`](prompts/ravi.system.md), and the machinery is described
+in [`docs/resolution.md`](docs/resolution.md).
+
 ## Skills, and the voice
 
 The writing rules are files, not vibes. `skills/` holds the craft the project runs
