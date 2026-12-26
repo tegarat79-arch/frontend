@@ -564,6 +564,13 @@ button:disabled {
 
 /* ---------------------------------------------------------------- reveal */
 
+/* Cards sit at the bottom of the screen, so their description opens upward;
+   otherwise it lands on the hint line and the composer. */
+.actions .reveal {
+  inset-block-start: auto;
+  inset-block-end: calc(100% + 8px);
+}
+
 .reveal {
   position: absolute;
   inset-block-start: calc(100% + 8px);
