@@ -96,6 +96,23 @@ The offline narrator is held to the same bar by different means: every fixture
 carries a body event and a concrete observation, and `pickFresh` refuses to reuse
 the previous line, so a session without a model never repeats an image.
 
+## What the world tells the narrator, and what it refuses to
+
+Two sections were added so that the player stops being the centre of the story:
+
+- **GEAR** — every owned thing's real behaviour (a G3's mass, magazine, recoil
+  and cold sensitivity), plus the one line of truth the player has actually
+  verified. It carries an explicit ban on numbers, bars and percentages, and on
+  narrating an undiscovered fault as known.
+- **WORLD NOW** — attention, live consequences with their age, and the offscreen
+  beats, followed by the rules: these exist whether or not the player looks; you
+  may not write that nobody heard; the world keeps its own answer when the
+  player's plan presupposes something false.
+
+When the player handles gear, an **INSPECTION** block is appended: the engine's
+finding, whether it was hidden until the bolt was worked, and the instruction to
+show the discovery in the hands.
+
 ## Section order, and why
 
 `buildSystemPrompt()` assembles, in this order:

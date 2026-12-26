@@ -123,7 +123,23 @@ export function App() {
         lang={lang}
         onClose={() => setDrawer(null)}
       >
-        <InventoryPanel items={state.inventory} lang={lang} />
+        <InventoryPanel
+          items={state.inventory}
+          lang={lang}
+          onInspect={(item) => {
+            // Inspection is a scene action, not a UI toggle: the player says it
+            // out loud and the world answers with what the hand finds.
+            setDrawer(null)
+            setDraft(
+              lang === 'fa'
+                ? `می‌خواهم ${item.name.fa} را باز کنم و ببینم چه وضعی دارد.`
+                : `I want to strip the ${item.name.en} and see what state it is in.`,
+            )
+            requestAnimationFrame(() =>
+              document.querySelector<HTMLTextAreaElement>('.composer__field textarea')?.focus(),
+            )
+          }}
+        />
       </Sheet>
 
       <Sheet

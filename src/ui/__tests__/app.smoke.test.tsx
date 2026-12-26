@@ -66,9 +66,12 @@ describe('<App />', () => {
 })
 
 describe('sheets', () => {
-  it('draws meters, conditions and relations from real state', () => {
+  it('describes the body and the relations in words, never in numbers', () => {
     const status = renderToString(<StatusPanel state={state} lang="fa" />)
-    expect(status).toContain('role="meter"')
+    // No bars, no percentages: a body is described, not measured.
+    expect(status).not.toContain('role="meter"')
+    expect(status).not.toMatch(/\d+\s*\/\s*100/)
+    expect(status).toContain('body__value')
     expect(status).toContain(fa.health)
     for (const relation of state.relations) {
       expect(status).toContain(resolveLoc(relation.name, 'fa'))
@@ -76,11 +79,14 @@ describe('sheets', () => {
     expect(status).toContain(resolveLoc(state.player.conditions[0]!.title, 'fa'))
   })
 
-  it('groups the inventory by category, with quantity and wear', () => {
+  it('describes each item from what has actually been checked', () => {
     const inventory = renderToString(<InventoryPanel items={state.inventory} lang="fa" />)
     expect(inventory).toContain('inventory__group')
     expect(inventory).toContain(resolveLoc(state.inventory[1]!.name, 'fa'))
-    expect(inventory).toContain('inventory__condition')
+    // The unchecked rifle is stated as unknown, and nothing is a number.
+    expect(inventory).toContain('inventory__state')
+    expect(inventory).toContain('data-band="unseen"')
+    expect(inventory).not.toContain('inventory__condition')
   })
 
   it('asks the five origin questions exactly once, at the start', () => {

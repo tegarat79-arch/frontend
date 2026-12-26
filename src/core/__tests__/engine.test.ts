@@ -41,12 +41,12 @@ describe('applyDelta', () => {
           name: { fa: 'ماسک', en: 'Gas mask' },
           qty: 1,
           category: 'tool',
-          condition: 40,
+          wear: 40,
         },
       ],
     })
     expect(next.inventory.find((item) => item.id === 'ration')?.qty).toBe(4)
-    expect(next.inventory.find((item) => item.id === 'gas-mask')?.condition).toBe(40)
+    expect(next.inventory.find((item) => item.id === 'gas-mask')?.wear).toBe(40)
   })
 
   it('removes items at zero quantity', () => {

@@ -53,7 +53,9 @@ function addItem(inventory: Item[], incoming: Item): Item[] {
       ? {
           ...entry,
           qty: Math.max(0, entry.qty + Math.max(0, incoming.qty)),
-          ...(incoming.condition !== undefined ? { condition: incoming.condition } : {}),
+          ...(incoming.wear !== undefined ? { wear: incoming.wear } : {}),
+          ...(incoming.seen !== undefined ? { seen: incoming.seen } : {}),
+          ...(incoming.model !== undefined ? { model: incoming.model } : {}),
         }
       : entry,
   )

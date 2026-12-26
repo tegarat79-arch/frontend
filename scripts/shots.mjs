@@ -110,6 +110,17 @@ try {
   await page.keyboard.press('Escape')
   await new Promise((resolve) => setTimeout(resolve, 300))
 
+  // 5b — the status sheet: a body described in words, never a bar
+  await page.evaluate(() => {
+    document
+      .querySelector('.composer .pill[data-pill="status"]')
+      ?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+  })
+  await new Promise((resolve) => setTimeout(resolve, 500))
+  await shoot(page, '05b-status-fa')
+  await page.keyboard.press('Escape')
+  await new Promise((resolve) => setTimeout(resolve, 300))
+
   // 6 — the same session in English
   await page.evaluate(() => {
     const toggle = [...document.querySelectorAll('.langtoggle button')].find((button) =>

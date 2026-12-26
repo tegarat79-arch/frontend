@@ -15,6 +15,7 @@
  */
 
 import { draw } from './hash.ts'
+import { inspectionTarget, wearBand } from './kit.ts'
 import { resolveLoc } from './loc.ts'
 import { isSpent } from './missions.ts'
 import type { ActionCard, GameState, Loc, Vitals } from './types.ts'
@@ -70,6 +71,9 @@ const CLOCK: Record<AttemptKind, number> = {
 export function classify(input: string, card?: ActionCard): AttemptKind {
   if (card) return card.kind
   const text = input.toLowerCase()
+  // Firing is not walking. «به سمت آسمان شلیک می‌کنم» used to classify as `move`
+  // because of «به سمت», and the narrator then described approaching someone.
+  if (/شلیک|تیراندازی|تیر می‌زنم|گلوله|fire a|fire the|shoot/i.test(text)) return 'do'
   if (/می‌روم|راه می‌افتم|به سمت|head|walk|go to|run to/i.test(text)) return 'move'
   if (/می‌گویم|می‌پرسم|جواب|tell|say|ask|shout/i.test(text)) return 'say'
   // Opening a wound is not using an item; drinking is. `use` is reserved for
@@ -112,6 +116,9 @@ export function assessAttempt(state: GameState, input: string, card?: ActionCard
   // wrapped it in — this is the bridge between free text and the inventory.
   let kind = classify(input, card)
   if (kind === 'do' && state.inventory.some((item) => mentions(haystack, item.name))) kind = 'use'
+  // Taking a thing apart to look at it is observation, not use: the player is
+  // not spending the rifle, they are learning about it.
+  if (inspectionTarget(input, state.inventory, state.lang)) kind = 'observe'
   const modifiers: Modifier[] = []
   let odds = BASE[kind]
 
@@ -161,6 +168,25 @@ export function assessAttempt(state: GameState, input: string, card?: ActionCard
     if (absent) {
       // You cannot negotiate with an empty room.
       push(kind === 'say' ? -0.35 : -0.15, 'آن آدم اینجا نیست', 'that person is not here')
+    }
+  }
+
+  // A weapon is not a symbol. If it has been left in the damp, the fault is
+  // mechanical: the bolt short-strokes and the shot is slower and less sure. The
+  // player is not told a number — just that the thing in their hands is tired.
+  if (/شلیک|تیر|fire|shoot/i.test(input)) {
+    const weapon =
+      state.inventory.find((item) => mentions(haystack, item.name)) ??
+      state.inventory.find((item) => item.category === 'weapon' && item.model === 'g3')
+    if (weapon?.model) {
+      const band = wearBand(typeof weapon.wear === 'number' ? weapon.wear : 0)
+      if (band === 'failing' || band === 'broken') {
+        push(-0.18, 'گلنگدن سلاح تا آخر نمی‌آید', 'the weapon will not cycle')
+      } else if (band === 'worn') {
+        push(-0.07, 'سلاح در سرما سنگین شده', 'the weapon is sluggish in the cold')
+      } else if (band === 'sound') {
+        push(0.04, 'سلاح تمیز است', 'the weapon is clean')
+      }
     }
   }
 

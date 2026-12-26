@@ -33,6 +33,18 @@ const STOP = new Set([
 ])
 
 /**
+ * Places and abstractions are not strangers. «آن محله» is a direction, not a
+ * person waiting to be invented — building a boy with a torch for it was the
+ * kind of contradiction that makes the world feel arbitrary.
+ */
+export const PLACE_NOUNS = new Set([
+  'محله', 'کوچه', 'خیابان', 'شهر', 'ترمینال', 'مخزن', 'بازار', 'اتوبان', 'جاده',
+  'ساختمان', 'ساختمون', 'اتاق', 'انبار', 'پشت‌بام', 'پشت بام', 'دیوار', 'پنجره',
+  'آسمان', 'زمین', 'مسیر', 'سمت', 'طرف', 'جهت', 'ناحیه', 'منطقه', 'بلوک', 'ایستگاه',
+  'street', 'alley', 'block', 'district', 'city', 'road', 'sky', 'direction', 'side',
+])
+
+/**
  * Known words, not a known string: «در» must be found as a word, not as a
  * substring of «دریافت». Everything already named anywhere in the state counts as
  * defined — that is what stops the narrator re-inventing Mira's name.
@@ -67,13 +79,13 @@ export function unknownReferences(state: GameState, input: string): string[] {
 
   for (const match of input.matchAll(/(?:آن|این|اون|همان)\s+([\u0600-\u06FF]{2,})/g)) {
     const noun = match[1]!
-    if (STOP.has(noun)) continue
+    if (STOP.has(noun) || PLACE_NOUNS.has(noun)) continue
     if (known.has(noun)) continue
     found.push(noun)
   }
   for (const match of input.matchAll(/\b(?:the|that|this)\s+([a-zA-Z]{4,})\b/gi)) {
     const noun = match[1]!
-    if (STOP.has(noun.toLowerCase())) continue
+    if (STOP.has(noun.toLowerCase()) || PLACE_NOUNS.has(noun.toLowerCase())) continue
     if (known.has(noun.toLowerCase())) continue
     found.push(noun)
   }

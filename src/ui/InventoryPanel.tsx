@@ -1,5 +1,6 @@
-import { num, t } from '../core/i18n.ts'
 import { resolveLoc } from '../core/engine.ts'
+import { num, t } from '../core/i18n.ts'
+import { describeItem } from '../core/kit.ts'
 import type { ItemCategory, Item, Lang, Loc } from '../core/types.ts'
 
 const CATEGORY: Record<ItemCategory, Loc> = {
@@ -13,12 +14,22 @@ const CATEGORY: Record<ItemCategory, Loc> = {
 
 const ORDER: ItemCategory[] = ['weapon', 'tool', 'med', 'food', 'doc', 'misc']
 
+/**
+ * The bag is prose, not a spreadsheet.
+ *
+ * There is no bar and no percentage here on purpose: the player knows only what
+ * they have actually checked, and the honest answer for something they have not
+ * touched since last night is that they do not know. `onInspect` turns that into
+ * an action in the scene, where knowledge is earned.
+ */
 export function InventoryPanel({
   items,
   lang,
+  onInspect,
 }: {
   items: Item[]
   lang: Lang
+  onInspect?: (item: Item) => void
 }) {
   if (!items.length) {
     return <p className="empty">{t(lang, 'inventoryEmpty')}</p>
@@ -33,30 +44,46 @@ export function InventoryPanel({
           <section key={category} className="inventory__group">
             <h3 className="inventory__heading">{resolveLoc(CATEGORY[category], lang)}</h3>
             <ul>
-              {group.map((item) => (
-                <li key={item.id} className="inventory__item">
-                  <div className="inventory__main">
-                    <span className="inventory__name">{resolveLoc(item.name, lang)}</span>
-                    {item.qty > 1 ? (
-                      <span className="inventory__qty" aria-label={t(lang, 'quantity')}>
-                        ×{num(lang, item.qty)}
-                      </span>
-                    ) : null}
-                  </div>
-                  {item.note ? (
-                    <p className="inventory__note">{resolveLoc(item.note, lang)}</p>
-                  ) : null}
-                  {typeof item.condition === 'number' ? (
-                    <div className="inventory__condition" data-low={item.condition < 35}>
-                      <span className="inventory__condition-label">{t(lang, 'condition')}</span>
-                      <span className="inventory__condition-track">
-                        <i style={{ inlineSize: `${item.condition}%` }} />
-                      </span>
-                      <span className="inventory__condition-value">{num(lang, item.condition)}</span>
+              {group.map((item) => {
+                const state = describeItem(item, lang)
+                return (
+                  <li key={item.id} className="inventory__item" data-known={state.known}>
+                    <div className="inventory__main">
+                      <span className="inventory__name">{resolveLoc(item.name, lang)}</span>
+                      {item.qty > 1 ? (
+                        <span className="inventory__qty" aria-label={t(lang, 'quantity')}>
+                          ×{num(lang, item.qty)}
+                        </span>
+                      ) : null}
                     </div>
-                  ) : null}
-                </li>
-              ))}
+
+                    <p className="inventory__state" data-band={state.band ?? 'unseen'}>
+                      {state.headline}
+                    </p>
+                    {state.detail ? <p className="inventory__detail">{state.detail}</p> : null}
+                    {!state.known ? (
+                      <p className="inventory__unchecked">{t(lang, 'uncheckedHint')}</p>
+                    ) : null}
+
+                    {/* The note says what the player wrote down; the detail says
+                        what the gear is telling them. Showing both repeated the
+                        same sentence twice on the canteen and the rebar. */}
+                    {item.note && state.known && !state.detail ? (
+                      <p className="inventory__note">{resolveLoc(item.note, lang)}</p>
+                    ) : null}
+
+                    {onInspect ? (
+                      <button
+                        type="button"
+                        className="inventory__inspect"
+                        onClick={() => onInspect(item)}
+                      >
+                        {t(lang, 'inspect')}
+                      </button>
+                    ) : null}
+                  </li>
+                )
+              })}
             </ul>
           </section>
         )

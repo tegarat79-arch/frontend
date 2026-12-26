@@ -71,6 +71,13 @@ function normalise(parsed: GameState, lang: Lang): GameState {
     cards: array(parsed.cards),
     decisions: array(parsed.decisions),
     log: array(parsed.log),
+    // Older saves predate the living world; give them an empty one rather than
+    // making the app crash on a save it wrote itself two builds ago.
+    world: {
+      attention: typeof parsed.world?.attention === 'number' ? parsed.world.attention : 0,
+      ripples: array(parsed.world?.ripples),
+      beats: array(parsed.world?.beats),
+    },
   }
 }
 

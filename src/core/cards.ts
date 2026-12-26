@@ -187,8 +187,8 @@ function inventoryCards(state: GameState): Candidate[] {
         kind: 'do',
         title: t(`${resolveLoc(weapon.name, state.lang)} را آماده کن`, `Ready the ${resolveLoc(weapon.name, state.lang)}`),
         description: t(
-          `وضعیتش ${weapon.condition ?? 100} از ۱۰۰ است؛ یک ضربهٔ محکم بیشتر از دستش برمی‌آید.`,
-          `It is at ${weapon.condition ?? 100}/100; one hard swing left in it.`,
+          'نوکش خم شده؛ اهرم است، نه تیغه — هر جا لازم باشد صافش می‌کنی و کار می‌کند.',
+          'The tip is bent. It is a lever, not a blade — straighten it and it keeps working.',
         ),
         prompt: t(
           `${resolveLoc(weapon.name, state.lang)} را در دست می‌گیرم و پشت ستون می‌مانم.`,

@@ -18,6 +18,9 @@ import rulesMd from '../../prompts/narrator.rules.md?raw'
 import styleMd from '../../prompts/narrator.style.md?raw'
 import { castDigest } from './agents.ts'
 import { decisionDigest } from './decisions.ts'
+import { gearDigest, inspectionDirective } from './kit.ts'
+import type { Inspection } from './kit.ts'
+import { worldDigest } from './ripple.ts'
 import { improvSection } from './improv.ts'
 import { graphDigest } from './graph.ts'
 import { resolveLoc } from './loc.ts'
@@ -56,8 +59,15 @@ function stateBlock(state: GameState, lang: Lang): string {
   const conditions = state.player.conditions
     .map((condition) => `${condition.id} (${resolveLoc(condition.title, lang)})`)
     .join(', ')
+  // Deliberately no wear figure here: the model must not be handed a number it
+  // could then put in the prose. The GEAR section explains what is known.
   const inventory = state.inventory
-    .map((item) => `${item.id}×${item.qty} (${resolveLoc(item.name, lang)})`)
+    .map(
+      (item) =>
+        `${item.id}×${item.qty} (${resolveLoc(item.name, lang)}${
+          item.seen ? '' : ', unchecked'
+        })`,
+    )
     .join(', ')
   const relations = state.relations
     .map(
@@ -115,6 +125,8 @@ export function buildSystemPrompt(
   attempt?: Attempt,
   /** The player's text, when this prompt is being built for a specific attempt. */
   input = '',
+  /** The engine's answer when the player handled a piece of gear this turn. */
+  inspection?: Inspection,
 ): string {
   const lang = state.lang
   const rules = channel === 'mind' ? `${rulesMd.trim()}\n\n---\n\n${mindMd.trim()}` : rulesMd.trim()
@@ -134,6 +146,12 @@ export function buildSystemPrompt(
     channel === 'scene' && attempt ? checkDirective(attempt) : '',
     // Discovery: what the player just pointed at that the world has not built.
     channel === 'scene' ? improvSection(state, input) : '',
+    // The gear's real behaviour, and the little the player has actually verified.
+    channel === 'scene' ? gearDigest(state, lang) : '',
+    // What the world is carrying because of the player, and what it is doing
+    // whether or not the player looks.
+    channel === 'scene' ? worldDigest(state, lang) : '',
+    channel === 'scene' && inspection ? inspectionDirective(inspection, lang) : '',
     stateBlock(state, lang),
     origin,
     castDigest(state, lang),
@@ -151,10 +169,11 @@ export function buildPromptBundle(
   input: string,
   channel: Channel = 'scene',
   attempt?: Attempt,
+  inspection?: Inspection,
 ): PromptBundle {
   const lang = state.lang
   return {
-    system: buildSystemPrompt(state, channel, attempt, input),
+    system: buildSystemPrompt(state, channel, attempt, input, inspection),
     messages: [
       { role: 'user', content: `RECENT THREAD (${channel})\n${recentThread(state, lang, channel)}` },
       { role: 'assistant', content: 'Understood. Continue.' },

@@ -66,6 +66,8 @@ export type Dict = {
   inventoryEmpty: string
   quantity: string
   condition: string
+  inspect: string
+  uncheckedHint: string
   steps: string
   stake: string
   openThread: string
@@ -192,6 +194,8 @@ export const fa: Dict = {
   conditionsEmpty: 'بدنت فعلاً چیزی جز خستگی ندارد.',
   relations: 'رابطهها',
   relationsEmpty: 'هنوز کسی به تو اعتماد نکرده.',
+  inspect: 'بازرسی',
+  uncheckedHint: 'تا خودت نگاهش نکنی، هرچه بگویی حدس است.',
   people: 'اشخاص',
   factions: 'جناحها',
   stance: 'موضع',
@@ -324,6 +328,8 @@ export const en: Dict = {
   conditionsEmpty: 'Nothing but tiredness in the body.',
   relations: 'Relations',
   relationsEmpty: 'Nobody has decided about you yet.',
+  inspect: 'Inspect',
+  uncheckedHint: 'Until you look at it yourself, anything you say is a guess.',
   people: 'People',
   factions: 'Factions',
   stance: 'Stance',

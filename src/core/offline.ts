@@ -13,6 +13,9 @@ import { advanceClock } from './missions.ts'
 import { makeFact } from './memory.ts'
 import { analyseRhythm } from './rhythm.ts'
 import type { Beat } from './rhythm.ts'
+import { GEAR, wearBand } from './kit.ts'
+import type { Inspection } from './kit.ts'
+import { consequences, sourceOf } from './ripple.ts'
 import type { Attempt } from './resolve.ts'
 import type { ActionCard, Channel, DecisionKind, GameState, Item, Loc, NarratorReply } from './types.ts'
 
@@ -352,6 +355,8 @@ interface OfflineOptions {
   channel?: Channel
   /** The engine's adjudication, when the turn went through a check. */
   attempt?: Attempt
+  /** The engine's answer, when the player handled a piece of gear. */
+  inspection?: Inspection
 }
 
 /** Deterministic narration + delta for the current turn. */
@@ -361,8 +366,39 @@ export function offlineTurn({
   card,
   channel = 'scene',
   attempt,
+  inspection,
 }: OfflineOptions): NarratorReply {
   const seed = fnv1a(`${state.seed}:${state.turn}:${input}`)
+
+  // Handling gear is a scene of its own: the answer comes from the engine, so
+  // the fallback narrates the discovery rather than a status readout.
+  if (inspection) {
+    const name = inspection.item.name[state.lang]
+    const finding = inspection.finding[state.lang]
+    const cost =
+      state.lang === 'fa'
+        ? inspection.band === 'sound'
+          ? 'حالا می‌دانی چه داری — این خودش چیزی است که تا امروز نداشتی.'
+          : inspection.wasHidden
+            ? 'آن یک شلیک را برای وقتی نگه دار که فاصله‌ات کمتر از بیست قدم است.'
+            : 'باید تصمیم بگیری: وقت بگذاری و درستش کنی، یا با همین جلو بروی.'
+        : inspection.band === 'sound'
+          ? 'Now you know what you are carrying — which is more than you had this morning.'
+          : inspection.wasHidden
+            ? 'Save that one shot for when the distance is under twenty paces.'
+            : 'You have to decide: spend the time to fix it, or go on with it as it is.'
+    return {
+      narration:
+        state.lang === 'fa'
+          ? `${name} را برمی‌داری؛ فلز سرد است و بوی روغن کهنه می‌دهد. ${finding}\n\n${cost}`
+          : `You pick up the ${name}; the metal is cold and smells of old oil. ${finding}\n\n${cost}`,
+      delta: {
+        scene: { time: advanceClock(state.scene.time, 6) },
+        vitals: { stamina: -1 },
+        inspections: [{ id: inspection.itemId }],
+      },
+    }
+  }
 
   if (channel === 'mind') {
     // Insight without a cost is cheating: the mind, or the body, pays.
@@ -425,6 +461,55 @@ export function offlineTurn({
     }
   }
 
+  // Firing is its own act, not "you reach out and do it": the shoulder, the
+  // report, the hot casing, and the weapon's actual state deciding how many
+  // rounds leave the barrel.
+  if (/شلیک|تیر می‌زنم|fire|shoot/i.test(input)) {
+    const weapon =
+      state.inventory.find((item) => item.category === 'weapon' && input.includes(item.name.fa.slice(0, 4))) ??
+      state.inventory.find((item) => item.model === 'g3') ??
+      state.inventory.find((item) => item.category === 'weapon')
+    const model = weapon?.model ? GEAR[weapon.model] : undefined
+    const band = wearBand(typeof weapon?.wear === 'number' ? weapon.wear : 0)
+    const jammed = Boolean(model?.hidesFault) && (band === 'failing' || band === 'broken')
+    const fa = jammed
+      ? `ژ۳ را به شانه می‌چسبانی و ماشه را می‌کشی. یک شلیک می‌آید — کوتاه، خشک، آن‌قدر بلند که گوشت زنگ بزند — و گلنگدن تا نیمه برمی‌گردد و همان‌جا می‌ماند. فشنگ بعدی در نمی‌آید. پوکهٔ داغ روی خاکستر می‌افتد و خشاب، به‌اندازهٔ نوزده شلیک، دیگر فقط وزن است.`
+      : `ژ۳ را به شانه می‌چسبانی، نفس را نگه می‌داری و ماشه را می‌کشی. پس‌زمینه‌اش شانه‌ات را عقب می‌اندازد و صدا از دیوارها برمی‌گردد؛ پوکه داغ روی خاکستر می‌افتد.`
+    const en = jammed
+      ? `You seat the G3 and pull. One shot — short, dry, loud enough to set your ears ringing — and the bolt comes halfway back and stops. The next round never feeds. The hot casing lands in the ash, and nineteen rounds of that magazine are now just weight.`
+      : `You seat the G3, hold your breath, and pull. The recoil shoves your shoulder back and the report comes off the walls; the hot casing lands in the ash.`
+    const consecutive = consequences(state, input, attempt)
+    const echo = consecutive.ripples.find((ripple) => ripple.kind === 'sound')
+    const witness = consecutive.ripples.find((ripple) => ripple.kind === 'witness')
+    return {
+      narration:
+        state.lang === 'fa'
+          ? `${fa}${echo ? `\n\n${echo.text.fa}` : ''}${witness ? ` ${witness.text.fa}` : ''}\n\n${beatLine.fa}`
+          : `${en}${echo ? `\n\n${echo.text.en}` : ''}${witness ? ` ${witness.text.en}` : ''}\n\n${beatLine.en}`,
+      delta: {
+        scene: { time: advanceClock(state.scene.time, 4), threat },
+        vitals: { stamina: -2, mind: -1 },
+        ...(jammed
+          ? {
+              facts: [
+                makeFact({
+                  id: `jam-${state.seed}-${state.turn}`,
+                  text: {
+                    fa: 'گلنگدن ژ۳ تا نیمه برگشت و ماند؛ خشاب دیگر فقط وزن است.',
+                    en: 'The G3 bolt came halfway back and stopped; the magazine is now only weight.',
+                  },
+                  kind: 'fact',
+                  salience: 86,
+                  pinned: true,
+                }),
+              ],
+            }
+          : {}),
+        ...(intent ?? {}),
+      },
+    }
+  }
+
   const delta: NonNullable<NarratorReply['delta']> = {
     scene: {
       time: advanceClock(state.scene.time, kind === 'move' ? 35 : 12),
@@ -449,7 +534,7 @@ export function offlineTurn({
       name: { fa: 'تسمهٔ لاستیکی', en: 'Rubber strap' },
       qty: 1,
       category: 'misc',
-      condition: 60,
+      wear: 40,
       note: {
         fa: 'از میان آوار بیرون کشیدی؛ به کار می‌آید، نمی‌دانی کجا.',
         en: 'Pulled it out of the rubble. It will be useful somewhere.',
@@ -483,7 +568,10 @@ export function offlineTurn({
 
   // Discovery: the player pointed at something undefined, so the fallback builds
   // it — concretely, and recorded in the ledger in the same turn.
-  const unknown = unknownReferences(state, input)
+  // Discovery answers an act of attention, not an act of force: a gunshot turn
+  // must be about the shot and its echo, not about inventing a bystander.
+  const attentive = /نگاه|می‌بینم|نزدیک|سراغ|می‌روم|به سمت|ایستاده|نشسته|look|approach|walk toward/i.test(input)
+  const unknown = sourceOf(input) === 'quiet' && attentive ? unknownReferences(state, input) : []
   if (unknown.length) {
     // Respect the noun the player used: «آن مرد» must not be answered with a
     // woman holding a bundle.
@@ -589,7 +677,20 @@ export function offlineTurn({
     }
   }
 
-  return { narration: `${line[state.lang]}${partial}\n\n${beatLine[state.lang]}`, delta }
+  // Whatever the world just heard, the fallback says it out loud. Without this
+  // the offline narrator answered the player's intention and never the world's
+  // reaction — which is the difference between a game and a wish.
+  const echo = consequences(state, input, attempt).ripples.find((ripple) => ripple.kind === 'sound')
+  const echoLine = echo ? `\n\n${echo.text[state.lang]}` : ''
+  const witness = consequences(state, input, attempt).ripples.find(
+    (ripple) => ripple.kind === 'witness',
+  )
+  const witnessLine = witness ? ` ${witness.text[state.lang]}` : ''
+
+  return {
+    narration: `${line[state.lang]}${partial}${echoLine}${witnessLine}\n\n${beatLine[state.lang]}`,
+    delta,
+  }
 }
 
 

@@ -19,14 +19,61 @@ export type Severity = 'good' | 'info' | 'warn' | 'bad'
 
 export type ItemCategory = 'tool' | 'weapon' | 'food' | 'med' | 'doc' | 'misc'
 
+/**
+ * Gear is not a number on a bar.
+ *
+ * `wear` is the hidden physical truth (0 = new, 100 = finished) and is never
+ * rendered: the player only ever sees what they have actually looked at, which
+ * is `seen`. That is the whole point — a pistol carried all week through damp
+ * ash is not "at 61%", it is *unchecked*, and the moment you strip it you learn
+ * what the damp did to it.
+ */
 export interface Item {
   id: string
   name: Loc
   qty: number
   category: ItemCategory
-  /** 0..100 — worn gear degrades instead of vanishing. */
-  condition?: number
+  /** Hidden: 0 (new) .. 100 (finished). Never shown, never narrated as a digit. */
+  wear?: number
+  /** The last state the player actually got eyes/hands on, and when. */
+  seen?: { wear: number; day: number; time: string }
+  /** Entry in the gear catalogue: how this specific thing behaves. */
+  model?: string
   note?: Loc
+}
+
+/** A consequence the world is still carrying: sound, a trace, a witness. */
+export type RippleKind = 'sound' | 'trace' | 'witness' | 'absence'
+
+export interface Ripple {
+  id: string
+  kind: RippleKind
+  text: Loc
+  /** 0..100 — how far it travelled. */
+  loudness: number
+  turn: number
+  /** Turns left before it stops being "live" and becomes ledger history. */
+  ttl: number
+  place?: Loc
+}
+
+/** A development the player did not cause and may never see directly. */
+export interface OffscreenBeat {
+  id: string
+  turn: number
+  text: Loc
+}
+
+/**
+ * The part of the state that belongs to the world rather than to the player:
+ * how awake the block is, what it is still carrying, and what has been happening
+ * while nobody looked.
+ */
+export interface WorldState {
+  /** 0..100 — how much attention the player's actions have earned. */
+  attention: number
+  ripples: Ripple[]
+  beats: OffscreenBeat[]
 }
 
 export interface Condition {
@@ -253,6 +300,8 @@ export interface GameState {
   turn: number
   /** Seed for the offline narrator so a session is reproducible. */
   seed: number
+  /** The living world: attention, consequences in flight, offscreen beats. */
+  world: WorldState
 }
 
 /* ------------------------------------------------------------------ *
@@ -351,6 +400,8 @@ export interface GameDelta {
   edges?: GraphEdge[]
   /** Acts that should move a relationship. Weighted, idempotent per turn. */
   decisions?: Decision[]
+  /** Gear the player handled: the engine answers what they found — a model only narrates it. */
+  inspections?: ItemRef[]
   cards?: ActionCard[]
 }
 

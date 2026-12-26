@@ -14,6 +14,15 @@
 import { tickAgendas } from './agents.ts'
 import { composeCards } from './cards.ts'
 import {
+  inspectItem,
+  inspectionTarget,
+  useWear,
+  weatherWear,
+} from './kit.ts'
+import type { Inspection } from './kit.ts'
+import { ageRipples, consequences, settleAttention, stir } from './ripple.ts'
+import { worldPulse } from './worldbeat.ts'
+import {
   appendEntry,
   applyDelta,
   drift,
@@ -94,7 +103,7 @@ export async function runTurn(
     { id: newId('p', seed), role: 'player', channel, text: { fa: trimmed, en: trimmed } },
     seed,
   )
-  const staged: GameState = { ...playerEntry, lang: state.lang }
+  let staged: GameState = { ...playerEntry, lang: state.lang }
 
   // The world judges the attempt before the narrator sees it: free text is a
   // command, not a wish, and it can fail on its own merits. The mind channel is
@@ -102,13 +111,41 @@ export async function runTurn(
   const attempt: Attempt | undefined =
     channel === 'scene' ? assessAttempt(staged, trimmed, card) : undefined
 
-  const bundle = buildPromptBundle(staged, trimmed, channel, attempt)
+  // Gear knowledge is earned by handling it, and the engine answers before the
+  // narrator writes: the bag and the prose can never disagree about what the
+  // player found when they finally took the rifle apart.
+  const target = channel === 'scene' ? inspectionTarget(trimmed, staged.inventory, staged.lang) : undefined
+  const inspection: Inspection | undefined = target ? inspectItem(target, staged) : undefined
+  if (inspection) {
+    staged.inventory = staged.inventory.map((item) =>
+      item.id === inspection.itemId ? inspection.item : item,
+    )
+  }
+
+  // Consequences exist before the prose does: a shot that is about to be written
+  // already has an echo, a casing and neighbours who heard it.
+  const ripplePlan =
+    channel === 'scene' ? consequences(staged, trimmed, attempt) : { ripples: [], attention: 0, heardBy: [] }
+  if (ripplePlan.ripples.length) {
+    staged.world = {
+      ...staged.world,
+      attention: Math.min(100, staged.world.attention + ripplePlan.attention),
+      ripples: [...staged.world.ripples, ...ripplePlan.ripples].slice(-10),
+    }
+    // The block reacting is part of the state the narrator reads, not a surprise
+    // it may ignore.
+    const stirred = stir(staged)
+    staged = stirred.state
+  }
+
+  const bundle = buildPromptBundle(staged, trimmed, channel, attempt, inspection)
   let reply = offlineTurn({
     state: staged,
     input: trimmed,
     channel,
     ...(card ? { card } : {}),
     ...(attempt ? { attempt } : {}),
+    ...(inspection ? { inspection } : {}),
   })
   let source: TurnResult['source'] = 'offline'
   let fallbackReason: string | undefined
@@ -131,6 +168,7 @@ export async function runTurn(
         channel,
         ...(card ? { card } : {}),
         ...(attempt ? { attempt } : {}),
+        ...(inspection ? { inspection } : {}),
       })
     }
   }
@@ -159,6 +197,33 @@ export async function runTurn(
   }
 
   if (channel === 'scene') {
+    // Weather and use do their quiet work: nothing announced, everything real.
+    const minutes = attempt?.cost.minutes ?? 5
+    next = {
+      ...next,
+      inventory: useWear(weatherWear(next, minutes), trimmed, attempt?.kind ?? 'do'),
+    }
+    next = ageRipples(settleAttention(next))
+    const pulse = worldPulse(next)
+    next = pulse.state
+    if (pulse.beat) {
+      // The world moving is visible, not just recorded: a player should be able
+      // to point at the moment the story happened without them.
+      next = appendEntry(
+        next,
+        {
+          id: newId('world', seed + 30),
+          role: 'system',
+          channel: 'scene',
+          text: {
+            fa: `بیرون از صحنه — ${pulse.beat.text.fa}`,
+            en: `Offscreen — ${pulse.beat.text.en}`,
+          },
+        },
+        seed + 30,
+      )
+    }
+
     const tick = tickAgendas(next)
     next = tick.state
     for (const [index, development] of tick.developments.entries()) {

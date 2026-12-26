@@ -206,7 +206,8 @@ at 420×880):
 | `02-scene-fa.png` | The thread: narrator, adjudicated attempt, rail, cards |
 | `03-cards-fa.png` | A card's description open (keyboard focus — same panel as hover) |
 | `04-mind-fa.png` | Mindspace: rhythm chips and the scene graph |
-| `05-inventory-fa.png` | Inventory |
+| `05-inventory-fa.png` | Inventory: prose states, an unchecked rifle, inspect buttons |
+| `05b-status-fa.png` | Status: a body described in sentences, no bars, no numbers |
 | `06-scene-en.png` | The same session in English (LTR) |
 | `07-mobile-fa.png` | Phone layout — chat takes the full height |
 | `08-missions-mobile.png` | Phone layout, missions pulled up from the pill |
@@ -227,6 +228,39 @@ LD_LIBRARY_PATH=/tmp/chromium-libs/lib npm run shots
 Persian text is rendered with Vazirmatn, shipped in `public/fonts/` (OFL) and
 declared with `@font-face` at the top of `src/ui/ravi.css` — no system font
 installation is required.
+
+## You are not the centre of the world
+
+The world keeps a clock of its own:
+
+- **Acts leave consequences.** A shot is a report, an echo that walks four
+  blocks, a hot casing in the ash, and somebody who now knows the street you are
+  on. `ripple.ts` records them, ages them, and raises attention until the block
+  comes to look — which raises the threat and sets a character in motion.
+- **The world moves while you stand still.** Every third turn something happens
+  offscreen — a pump starts, a house burns, a dog stops barking — and it is shown
+  in the thread as «بیرون از صحنه», never as an announcement about you.
+- **Your plan is a proposal.** If it presupposes a person who is not there, a
+  door that is closed, or a street that is empty, the world keeps its answer and
+  says it in one concrete sentence.
+
+## Gear is described, never measured
+
+There is no durability bar in Ravi, and no percentage anywhere.
+
+- An item carries a hidden `wear` value and a `seen` value: what you last
+  verified with your hands and when.
+- Unchecked gear is described as unchecked — «تا نگاهش نکنی، هرچه بگویی حدس
+  است» — and the day you strip the weapon you learn what a night of damp ash did
+  to the oil, the spring, the bolt.
+- The catalogue is real: a G3 is 7.62×51, twenty rounds, 4.4 kg, cold-sensitive;
+  a steel canteen rusts at the seam; a length of rebar is a lever that bends and
+  straightens rather than a blade with three swings in it.
+- A fault bites mechanically before it is narrated: a neglected bolt short-strokes
+  in the check, and the turn is about the one round you have left.
+
+The same rule governs the status sheet: the body is described in sentences
+(«نفس کم داری؛ باید بنشینی»), and relations in words, never in bars.
 
 ## Design commitments
 

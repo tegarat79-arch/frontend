@@ -22,6 +22,7 @@ import { exportSave, importSave } from '../src/core/persistence.ts'
 import { buildSystemPrompt } from '../src/core/prompt.ts'
 import { assessAttempt, attemptLine } from '../src/core/resolve.ts'
 import { unknownReferences } from '../src/core/improv.ts'
+import { describeItem } from '../src/core/kit.ts'
 import { analyseRhythm } from '../src/core/rhythm.ts'
 import { parseReply } from '../src/core/parse.ts'
 import { runTurn, sanitiseMindDelta } from '../src/core/turn.ts'
@@ -61,6 +62,9 @@ async function playSession(): Promise<string> {
 
   const inputs = [
     'به صداها گوش می‌دهم؛ از کدام سمت می‌آید؟',
+    // The rifle has not been touched since last night: the first thing a careful
+    // person does is find out what the damp did to it.
+    'می‌خواهم تفنگ ژ۳ را باز کنم و ببینم چه وضعی دارد.',
     'رو به میرا می‌گویم: «دیشب کجا بودی؟»',
     'وسایلم را جمع می‌کنم و از کوچهٔ پشتی به سمت مخزن شرقی راه می‌افتم.',
     'از قوطی آب یک قلپ می‌نوشم.',
@@ -68,6 +72,8 @@ async function playSession(): Promise<string> {
     'به کریم می‌گویم سهمیه‌ام را پس بدهد، وگرنه خودم برمی‌دارم.',
     'زخم مچم را باز می‌کنم و نگاه می‌کنم.',
     'به آن مرد که کنار بشکه ایستاده نگاه می‌کنم.',
+    // The world's answer to a loud act: say it, then let the block catch up.
+    'به سمت آسمان شلیک می‌کنم تا هرکس در این محله هست بداند من مانده‌ام.',
     'هیچ کاری نمی‌کنم؛ پشت دیوار می‌نشینم و منتظر روشن شدن هوا می‌مانم.',
   ]
 
@@ -86,6 +92,22 @@ async function playSession(): Promise<string> {
     if (narrator) lines.push(`> **راوی:** ${narrator.text.fa.replace(/\n\n/g, '\n>\n> ')}`)
     const verdict = attemptLine(attempt)
     if (verdict) lines.push(`*سیستم:* ${verdict.fa}`)
+    const before = state.inventory.find((item) => item.id === 'g3')
+    const after = next.inventory.find((item) => item.id === 'g3')
+    if (after?.seen && !before?.seen) {
+      const described = describeItem(after, 'fa')
+      lines.push(
+        `*دانش تازه:* ژ۳ در ${after.seen.time} بازرسی شد؛ حالا در اینونتوری نوشته است: «${described.headline}»`,
+      )
+    }
+    if (next.world.attention !== state.world.attention) {
+      lines.push(
+        `*توجهٔ محله:* ${state.world.attention} → ${next.world.attention} · پیامدهای زنده: ${next.world.ripples.length}`,
+      )
+    }
+    for (const beat of next.world.beats.slice(state.world.beats.length)) {
+      lines.push(`*بیرون از صحنه:* ${beat.text.fa}`)
+    }
     lines.push('')
     state = next
   }
@@ -100,6 +122,9 @@ async function playSession(): Promise<string> {
   state = afterMind
 
   const rhythm = analyseRhythm(state)
+  lines.push(
+    `**جهان:** توجه ${state.world.attention}/۱۰۰ · ${state.world.ripples.length} پیامد در جریان · ${state.world.beats.length} رخدادِ بیرون از صحنه`,
+  )
   lines.push(
     `**وضعیت پایانی:** روز ${state.scene.day}، ${state.scene.time} · threat ${state.scene.threat} · ` +
       `تنش ${rhythm.tension}/۱۰۰ (${rhythm.act}/${rhythm.beat}) · ${state.missions.filter((m) => m.status === 'open' || m.status === 'active').length} نخ باز · ${state.facts.length} سرنخ · ${state.cards.length} کارت`,

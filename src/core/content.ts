@@ -22,14 +22,19 @@ import type {
 export const SCENARIO_ID = 'ashfall'
 export const SCENARIO_TITLE: Loc = { fa: 'خاکستر', en: 'Ashfall' }
 
+/**
+ * Seed gear carries a hidden `wear` figure and, where it matters, a catalogue
+ * `model`. Whether the player *knows* the state is separate: the G3 below has
+ * never been looked at, which is exactly what makes the first inspection a
+ * scene instead of a status readout.
+ */
 const item = (
   id: string,
   name: Loc,
   qty: number,
   category: Item['category'],
-  condition: number,
-  note?: Loc,
-): Item => ({ id, name, qty, category, condition, ...(note ? { note } : {}) })
+  extra: Omit<Partial<Item>, 'id' | 'name' | 'qty' | 'category'> = {},
+): Item => ({ id, name, qty, category, ...extra })
 
 const relation = (
   id: string,
@@ -70,24 +75,56 @@ export function seedState(lang: 'fa' | 'en', seed = Date.now() % 100000): GameSt
   ]
 
   const inventory: Item[] = [
-    item('canteen', { fa: 'قوطی فلزی آب', en: 'Steel canteen' }, 1, 'tool', 62, {
-      fa: 'یک سوم پر؛ آبش بوی فلز میدهد.',
-      en: 'A third full. The water tastes of the can.',
+    item('g3', { fa: 'تفنگ ژ۳', en: 'G3 rifle' }, 1, 'weapon', {
+      model: 'g3',
+      // A night in damp ash on a rifle nobody has cleaned: worn, not broken.
+      wear: 46,
+      // Never checked. The player carries a rifle whose real state they do not
+      // know — which is the point of the whole gear system.
+      note: {
+        fa: 'خشابش پر است و از دیشب دستت نگرفته‌ای؛ هرچه هست، هنوز نمی‌دانی.',
+        en: 'The magazine is full and you have not had your hands on it since last night. Whatever it is now, you do not know yet.',
+      },
     }),
-    item('pry-bar', { fa: 'میلگرد تیز', en: 'Sharpened rebar' }, 1, 'weapon', 40, {
-      fa: 'نوکش خم شده؛ یک ضربه بیشتر از دستش برنمیآید.',
-      en: 'Bent tip. One good swing left in it.',
+    item('pry-bar', { fa: 'میلگرد تیز', en: 'Sharpened rebar' }, 1, 'weapon', {
+      model: 'rebar',
+      wear: 34,
+      seen: { wear: 34, day: 1, time: '03:10' },
+      note: {
+        fa: 'نوکش خم شده و یک لایه زنگ رویش نشسته؛ ولی این چیز نمی‌شکند.',
+        en: 'The tip is bent and a skin of rust has settled on it. The thing itself does not break.',
+      },
     }),
-    item('iodine', { fa: 'بتادین', en: 'Iodine' }, 1, 'med', 80, {
-      fa: 'نصف شیشه؛ برای دو زخم دیگر کافی است.',
-      en: 'Half a bottle. Two more wounds.',
+    item('canteen', { fa: 'قوطی فلزی آب', en: 'Steel canteen' }, 1, 'tool', {
+      model: 'canteen',
+      wear: 30,
+      seen: { wear: 30, day: 1, time: '03:10' },
+      note: {
+        fa: 'یک سوم پر؛ آبش بوی فلز می‌دهد.',
+        en: 'A third full. The water tastes of the can.',
+      },
     }),
-    item('ration', { fa: 'بیسکویت فشرده', en: 'Compressed ration' }, 2, 'food', 95),
-    item('photo', { fa: 'عکس تاشده', en: 'Folded photo' }, 1, 'misc', 30, {
-      fa: 'دو چهره که یکی از آنها را بهسختی به یاد میآوری.',
-      en: 'Two faces. You barely remember one of them.',
+    item('iodine', { fa: 'بتادین', en: 'Iodine' }, 1, 'med', {
+      model: 'iodine',
+      wear: 22,
+      seen: { wear: 22, day: 1, time: '02:40' },
+      note: {
+        fa: 'نصف شیشه؛ برای دو زخم دیگر کافی است.',
+        en: 'Half a bottle. Two more wounds.',
+      },
     }),
-    item('battery', { fa: 'باتری قلمی', en: 'AA battery' }, 3, 'tool', 100),
+    item('ration', { fa: 'بیسکویت فشرده', en: 'Compressed ration' }, 2, 'food', {
+      model: 'ration',
+      wear: 12,
+      seen: { wear: 12, day: 1, time: '02:40' },
+    }),
+    item('photo', { fa: 'عکس تاشده', en: 'Folded photo' }, 1, 'misc', {
+      note: {
+        fa: 'دو چهره که یکی از آن‌ها را به‌سختی به یاد می‌آوری.',
+        en: 'Two faces. You barely remember one of them.',
+      },
+    }),
+    item('battery', { fa: 'باتری قلمی', en: 'AA battery' }, 3, 'tool', {}),
   ]
 
   const relations: Relation[] = [
@@ -331,6 +368,7 @@ export function seedState(lang: 'fa' | 'en', seed = Date.now() % 100000): GameSt
     edges,
     cards: [],
     decisions: [],
+    world: { attention: 0, ripples: [], beats: [] },
     log: [
       {
         id: 'e0',
