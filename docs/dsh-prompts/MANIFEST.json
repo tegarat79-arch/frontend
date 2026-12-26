@@ -1,0 +1,32 @@
+{
+  "note": "System-prompt material vendored from DeepSeek Harness for راوی prompt derivation.",
+  "repository": "deepseek-ai/deepseek-harness",
+  "ref": "master",
+  "extractedAt": "2026-12-26T21:02:13.336Z",
+  "files": [
+    {
+      "source": "snapshots/session/agent-instructions/system-prompt.expected.md",
+      "target": "rendered-system-prompt.md",
+      "bytes": 6471,
+      "sha256": "3b0c54d1d465c14beb48c296413390eca6be5d96929907886b766b244f19933e"
+    },
+    {
+      "source": "docs/subsystems/system-prompt.md",
+      "target": "system-prompt-architecture.md",
+      "bytes": 14882,
+      "sha256": "7c9d360f2cc0671622c2cd179e863b6b129fb9564f8ceb14bdc3c9e80591d749"
+    },
+    {
+      "source": "packages/core/system-prompt/README.md",
+      "target": "system-prompt-package.md",
+      "bytes": 19674,
+      "sha256": "cda096f59e157eca04b80a823db959495110962488d8ec82751846bf37932944"
+    },
+    {
+      "source": "packages/context/agent-instructions/README.md",
+      "target": "agent-instructions.md",
+      "bytes": 21481,
+      "sha256": "2fb63cedafa2c49922cb918137318ff3a191a60f7fdc0fd0f3e9d2116b917d2e"
+    }
+  ]
+}

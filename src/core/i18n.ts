@@ -1,0 +1,257 @@
+/**
+ * UI dictionaries. `fa` is the source of truth: `en` is typed against it, so a
+ * missing English string is a compile error rather than a blank label.
+ */
+
+export type Dict = {
+  appName: string
+  tagline: string
+  narratedBy: string
+  newGame: string
+  restart: string
+  restartConfirm: string
+  cancel: string
+  confirm: string
+  language: string
+  inventory: string
+  status: string
+  missions: string
+  events: string
+  missionsEmpty: string
+  actions: string
+  actionsHint: string
+  composerPlaceholder: string
+  send: string
+  sending: string
+  thinking: string
+  you: string
+  narrator: string
+  close: string
+  day: string
+  threat: string
+  threatCalm: string
+  threatStirring: string
+  threatClose: string
+  threatImminent: string
+  vitals: string
+  health: string
+  mind: string
+  stamina: string
+  hunger: string
+  thirst: string
+  conditions: string
+  conditionsEmpty: string
+  relations: string
+  relationsEmpty: string
+  people: string
+  factions: string
+  stance: string
+  trust: string
+  inventoryEmpty: string
+  quantity: string
+  condition: string
+  steps: string
+  stake: string
+  openThread: string
+  jumpTo: string
+  statusOpen: string
+  active: string
+  done: string
+  failed: string
+  pending: string
+  offlineBadge: string
+  offlineHint: string
+  modelBadge: string
+  modelSettings: string
+  baseUrl: string
+  modelName: string
+  apiKey: string
+  apiKeyHint: string
+  save: string
+  saved: string
+  settings: string
+  kindSay: string
+  kindDo: string
+  kindMove: string
+  kindUse: string
+  kindObserve: string
+  errorTitle: string
+  retry: string
+  turn: string
+  holdHint: string
+}
+
+export const fa: Dict = {
+  appName: 'راوی',
+  tagline: 'روایتی تعاملی به زبان دومشخص',
+  narratedBy: 'روایتگر',
+  newGame: 'شروع تازه',
+  restart: 'شروع دوباره',
+  restartConfirm: 'بازی از ابتدا شروع شود؟ پیشرفت فعلی پاک میشود.',
+  cancel: 'بیخیال',
+  confirm: 'بله، از نو',
+  language: 'زبان',
+  inventory: 'اینونتوری',
+  status: 'وضعیت',
+  missions: 'ماموریت‌ها',
+  events: 'رخدادها',
+  missionsEmpty: 'هیچ نخی باز نیست؛ باید خودت یکی پیدا کنی.',
+  actions: 'کارهای در دسترس',
+  actionsHint: 'نگهداشتن انگشت یا بردن نشانگر روی هر کارت، توضیحش را باز میکند.',
+  composerPlaceholder: 'چه میکنی؟ چه میگویی؟',
+  send: 'بفرست',
+  sending: 'در حال فرستادن…',
+  thinking: 'راوی در حال شکلدادن صحنه است…',
+  you: 'تو',
+  narrator: 'راوی',
+  close: 'بستن',
+  day: 'روز',
+  threat: 'خطر',
+  threatCalm: 'آرام',
+  threatStirring: 'در جنبش',
+  threatClose: 'نزدیک',
+  threatImminent: 'قریبالوقوع',
+  vitals: 'شاخصها',
+  health: 'سلامت جسم',
+  mind: 'تاب روحی',
+  stamina: 'توان',
+  hunger: 'گرسنگی',
+  thirst: 'تشنگی',
+  conditions: 'حالتها',
+  conditionsEmpty: 'بدنت فعلاً چیزی جز خستگی ندارد.',
+  relations: 'رابطهها',
+  relationsEmpty: 'هنوز کسی به تو اعتماد نکرده.',
+  people: 'اشخاص',
+  factions: 'جناحها',
+  stance: 'موضع',
+  trust: 'اعتماد',
+  inventoryEmpty: 'آنقدر سبک که میتوانی بدوی.',
+  quantity: 'تعداد',
+  condition: 'وضعیت',
+  steps: 'گامها',
+  stake: 'اگر کوتاهی کنی',
+  openThread: 'باز کن',
+  jumpTo: 'رفتن سراغش',
+  statusOpen: 'باز',
+  active: 'در جریان',
+  done: 'انجامشده',
+  failed: 'شکستخورده',
+  pending: 'در انتظار',
+  offlineBadge: 'راوی آفلاین',
+  offlineHint: 'اتصال مدل برقرار نیست؛ روایت با موتور محلی ساخته میشود تا بازی متوقف نشود.',
+  modelBadge: 'مدل متصل',
+  modelSettings: 'تنظیمات مدل',
+  baseUrl: 'آدرس سرویس (Base URL)',
+  modelName: 'نام مدل',
+  apiKey: 'کلید',
+  apiKeyHint: 'کلید فقط در حافظهٔ همین مرورگر میماند و در فایل بازی ذخیره نمیشود.',
+  save: 'ذخیره',
+  saved: 'ذخیره شد',
+  settings: 'تنظیمات',
+  kindSay: 'گفتن',
+  kindDo: 'کردن',
+  kindMove: 'رفتن',
+  kindUse: 'استفاده',
+  kindObserve: 'نگاه کردن',
+  errorTitle: 'این نوبت نیمهکاره ماند',
+  retry: 'تلاش دوباره',
+  turn: 'نوبت',
+  holdHint: 'برای جزئیات نگه دار',
+}
+
+export const en: Dict = {
+  appName: 'Ravi',
+  tagline: 'A second-person interactive narrative',
+  narratedBy: 'Narrator',
+  newGame: 'New game',
+  restart: 'Restart',
+  restartConfirm: 'Start over? Current progress will be lost.',
+  cancel: 'Never mind',
+  confirm: 'Yes, restart',
+  language: 'Language',
+  inventory: 'Inventory',
+  status: 'Status',
+  missions: 'Missions',
+  events: 'Events',
+  missionsEmpty: 'No open thread yet. You will have to find one.',
+  actions: 'What you can do',
+  actionsHint: 'Hover or press and hold a card to read what it costs.',
+  composerPlaceholder: 'What do you do? What do you say?',
+  send: 'Send',
+  sending: 'Sending…',
+  thinking: 'The narrator is shaping the scene…',
+  you: 'You',
+  narrator: 'Narrator',
+  close: 'Close',
+  day: 'Day',
+  threat: 'Threat',
+  threatCalm: 'Calm',
+  threatStirring: 'Stirring',
+  threatClose: 'Close',
+  threatImminent: 'Imminent',
+  vitals: 'Vitals',
+  health: 'Health',
+  mind: 'Mind',
+  stamina: 'Stamina',
+  hunger: 'Hunger',
+  thirst: 'Thirst',
+  conditions: 'Conditions',
+  conditionsEmpty: 'Nothing but tiredness in the body.',
+  relations: 'Relations',
+  relationsEmpty: 'Nobody has decided about you yet.',
+  people: 'People',
+  factions: 'Factions',
+  stance: 'Stance',
+  trust: 'Trust',
+  inventoryEmpty: 'Light enough to run.',
+  quantity: 'Qty',
+  condition: 'Condition',
+  steps: 'Steps',
+  stake: 'If you do nothing',
+  openThread: 'Open',
+  jumpTo: 'Go there',
+  statusOpen: 'Open',
+  active: 'Active',
+  done: 'Done',
+  failed: 'Failed',
+  pending: 'Pending',
+  offlineBadge: 'Offline narrator',
+  offlineHint: 'No model connection; the local engine keeps the story moving.',
+  modelBadge: 'Model connected',
+  modelSettings: 'Model settings',
+  baseUrl: 'Base URL',
+  modelName: 'Model name',
+  apiKey: 'Key',
+  apiKeyHint: 'The key stays in this browser memory and never enters a save file.',
+  save: 'Save',
+  saved: 'Saved',
+  settings: 'Settings',
+  kindSay: 'Say',
+  kindDo: 'Do',
+  kindMove: 'Move',
+  kindUse: 'Use',
+  kindObserve: 'Observe',
+  errorTitle: 'This turn did not finish',
+  retry: 'Try again',
+  turn: 'Turn',
+  holdHint: 'Hold for details',
+}
+
+export const dicts: Record<'fa' | 'en', Dict> = { fa, en }
+
+export function t(lang: 'fa' | 'en', key: keyof Dict): string {
+  return dicts[lang][key]
+}
+
+export function dir(lang: 'fa' | 'en'): 'rtl' | 'ltr' {
+  return lang === 'fa' ? 'rtl' : 'ltr'
+}
+
+/** Formats digits with the active language's numerals. */
+export function num(lang: 'fa' | 'en', value: number): string {
+  const rounded = Math.round(value)
+  if (lang === 'fa') {
+    return String(rounded).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)] ?? d)
+  }
+  return String(rounded)
+}

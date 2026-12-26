@@ -1,0 +1,235 @@
+/**
+ * The reducer. Everything that can change the world passes through here, which
+ * keeps three promises: the previous state is never mutated, numbers stay in
+ * range, and a malformed model reply can at worst be a no-op — never a crash.
+ */
+
+import type {
+  ActionCard,
+  Condition,
+  GameDelta,
+  GameState,
+  Item,
+  Loc,
+  Mission,
+  MissionPatch,
+  NarrativeEntry,
+  RelationDelta,
+  Vitals,
+} from './types.ts'
+
+const clamp = (value: number, min: number, max: number): number =>
+  Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : min
+
+export function resolveLoc(loc: Loc | undefined, lang: 'fa' | 'en'): string {
+  if (!loc) return ''
+  return loc[lang] || loc.en || loc.fa
+}
+
+export function newId(prefix: string, seed: number): string {
+  return `${prefix}-${seed.toString(36)}-${Math.random().toString(36).slice(2, 7)}`
+}
+
+/* ------------------------------------------------------------------ *
+ * Delta application
+ * ------------------------------------------------------------------ */
+
+function applyVitals(vitals: Vitals, delta: GameDelta['vitals']): Vitals {
+  if (!delta) return vitals
+  const next: Vitals = { ...vitals }
+  for (const key of Object.keys(delta) as Array<keyof Vitals>) {
+    const change = delta[key]
+    if (typeof change !== 'number') continue
+    next[key] = clamp(next[key] + change, 0, 100)
+  }
+  return next
+}
+
+function addItem(inventory: Item[], incoming: Item): Item[] {
+  const existing = inventory.find((entry) => entry.id === incoming.id)
+  if (!existing) return [...inventory, { ...incoming, qty: Math.max(1, incoming.qty) }]
+  return inventory.map((entry) =>
+    entry.id === incoming.id
+      ? {
+          ...entry,
+          qty: Math.max(0, entry.qty + Math.max(0, incoming.qty)),
+          ...(incoming.condition !== undefined ? { condition: incoming.condition } : {}),
+        }
+      : entry,
+  )
+}
+
+function removeItem(inventory: Item[], id: string, qty = 1): Item[] {
+  return inventory
+    .map((entry) => (entry.id === id ? { ...entry, qty: entry.qty - Math.abs(qty) } : entry))
+    .filter((entry) => entry.qty > 0)
+}
+
+function upsertMission(missions: Mission[], patch: MissionPatch): Mission[] {
+  return missions.map((mission) => {
+    if (mission.id !== patch.id) return mission
+    return {
+      ...mission,
+      ...(patch.status ? { status: patch.status } : {}),
+      ...(patch.urgency !== undefined ? { urgency: patch.urgency } : {}),
+      ...(patch.summary ? { summary: patch.summary } : {}),
+      ...(patch.stepDone?.length
+        ? {
+            steps: mission.steps?.map((step) =>
+              patch.stepDone?.includes(step.id) ? { ...step, done: true } : step,
+            ),
+          }
+        : {}),
+    }
+  })
+}
+
+function applyRelation(relations: GameState['relations'], delta: RelationDelta) {
+  const known = relations.some((relation) => relation.id === delta.id)
+  if (!known) return relations
+  return relations.map((relation) =>
+    relation.id === delta.id
+      ? {
+          ...relation,
+          stance: clamp(relation.stance + (delta.stance ?? 0), -100, 100),
+          trust: clamp(relation.trust + (delta.trust ?? 0), -100, 100),
+          ...(delta.note ? { note: delta.note } : {}),
+        }
+      : relation,
+  )
+}
+
+export function applyDelta(state: GameState, delta: GameDelta | undefined): GameState {
+  if (!delta) return state
+
+  let next: GameState = {
+    ...state,
+    player: { ...state.player, vitals: applyVitals(state.player.vitals, delta.vitals) },
+    scene: { ...state.scene, ...(delta.scene ?? {}) },
+    inventory: state.inventory,
+    relations: state.relations,
+    missions: state.missions,
+    cards: state.cards,
+  }
+
+  for (const item of delta.addItems ?? []) {
+    next = { ...next, inventory: addItem(next.inventory, item) }
+  }
+  for (const ref of delta.removeItems ?? []) {
+    next = { ...next, inventory: removeItem(next.inventory, ref.id, ref.qty ?? 1) }
+  }
+  for (const relation of delta.relations ?? []) {
+    next = { ...next, relations: applyRelation(next.relations, relation) }
+  }
+  for (const patch of delta.missions ?? []) {
+    next = { ...next, missions: upsertMission(next.missions, patch) }
+  }
+  for (const mission of delta.addMissions ?? []) {
+    if (next.missions.some((entry) => entry.id === mission.id)) continue
+    next = { ...next, missions: [...next.missions, mission] }
+  }
+
+  if (delta.removeConditions?.length) {
+    next = {
+      ...next,
+      player: {
+        ...next.player,
+        conditions: next.player.conditions.filter(
+          (condition) => !delta.removeConditions?.includes(condition.id),
+        ),
+      },
+    }
+  }
+  for (const condition of delta.addConditions ?? []) {
+    const exists = next.player.conditions.some((entry) => entry.id === condition.id)
+    next = {
+      ...next,
+      player: {
+        ...next.player,
+        conditions: exists
+          ? next.player.conditions.map((entry) =>
+              entry.id === condition.id ? { ...entry, ...condition } : entry,
+            )
+          : [...next.player.conditions, condition],
+      },
+    }
+  }
+
+  if (delta.cards?.length) {
+    next = { ...next, cards: sanitiseCards(delta.cards) }
+  }
+
+  next = { ...next, scene: { ...next.scene, threat: clamp(next.scene.threat, 0, 3) as 0 | 1 | 2 | 3 } }
+  return next
+}
+
+export function sanitiseCards(cards: ActionCard[]): ActionCard[] {
+  const seen = new Set<string>()
+  const out: ActionCard[] = []
+  for (const card of cards) {
+    if (!card || typeof card !== 'object') continue
+    if (!card.title?.fa && !card.title?.en) continue
+    const id = card.id || `card-${out.length + 1}`
+    if (seen.has(id)) continue
+    seen.add(id)
+    out.push({
+      id,
+      kind: card.kind ?? 'do',
+      title: card.title,
+      description: card.description ?? card.title,
+      prompt: card.prompt ?? card.title,
+      ...(card.cost ? { cost: card.cost } : {}),
+    })
+  }
+  return out.slice(0, 6)
+}
+
+/* ------------------------------------------------------------------ *
+ * Thread + turn bookkeeping
+ * ------------------------------------------------------------------ */
+
+export function appendEntry(
+  state: GameState,
+  entry: Omit<NarrativeEntry, 'day' | 'time' | 'place'> & Partial<Pick<NarrativeEntry, 'day' | 'time' | 'place'>>,
+  seed: number,
+): GameState {
+  const full: NarrativeEntry = {
+    id: entry.id || newId('e', seed),
+    role: entry.role,
+    text: entry.text,
+    day: entry.day ?? state.scene.day,
+    time: entry.time ?? state.scene.time,
+    place: entry.place ?? state.scene.place,
+    ...(entry.tags ? { tags: entry.tags } : {}),
+  }
+  return { ...state, log: [...state.log, full] }
+}
+
+/** Tick temporary conditions down; drop the ones that expire. */
+export function tickConditions(state: GameState): GameState {
+  const conditions: Condition[] = state.player.conditions
+    .map((condition) =>
+      condition.turns === undefined ? condition : { ...condition, turns: condition.turns - 1 },
+    )
+    .filter((condition) => condition.turns === undefined || condition.turns > 0)
+  if (conditions.length === state.player.conditions.length) return state
+  return { ...state, player: { ...state.player, conditions } }
+}
+
+/** Drift that happens whether or not the model remembers to apply it. */
+export function drift(state: GameState): GameState {
+  const vitals = state.player.vitals
+  const hunger = clamp(vitals.hunger + 2, 0, 100)
+  const thirst = clamp(vitals.thirst + 3, 0, 100)
+  const stamina = clamp(vitals.stamina - (state.scene.threat > 1 ? 3 : 1), 0, 100)
+  const mind =
+    thirst > 90 || hunger > 90 ? clamp(vitals.mind - 1, 0, 100) : vitals.mind
+  return {
+    ...state,
+    player: { ...state.player, vitals: { ...vitals, hunger, thirst, stamina, mind } },
+  }
+}
+
+export function setLang(state: GameState, lang: 'fa' | 'en'): GameState {
+  return { ...state, lang }
+}
