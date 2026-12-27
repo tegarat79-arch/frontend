@@ -17,7 +17,7 @@ import { GEAR, wearBand } from './kit.ts'
 import type { Inspection } from './kit.ts'
 import { consequences, sourceOf } from './ripple.ts'
 import type { Attempt } from './resolve.ts'
-import type { ActionCard, Channel, DecisionKind, GameState, Item, Loc, NarratorReply } from './types.ts'
+import type { ActionCard, Channel, DecisionKind, GameState, Loc, NarratorReply } from './types.ts'
 
 const PLACES = {
   terminal: { fa: 'ترمینال متروک', en: 'Dead terminal' },
@@ -329,32 +329,63 @@ const UNKNOWN_BUILDS: ReadonlyArray<{ fa: string; en: string }> = [
   },
 ]
 
-const INVENTIONS: ReadonlyArray<{ text: Loc }> = [
-  {
-    text: {
-      fa: 'روی دیوار، با میخ، تکه‌ای پارچه آویزان است: همان پارچهٔ مچ تو، ولی دو گره خورده — و تو فقط یک گره بلدی.',
-      en: 'Nailed to the wall is a strip of cloth: the wrap from your wrist, but double-knotted — and you only know the single knot.',
-    },
-  },
-  {
-    text: {
-      fa: 'پشت بشکه، یک قوطی حلبی خالی است که ته‌اش سوراخ شده؛ کسی از آن به‌عنوان صافی استفاده کرده، تازه.',
-      en: 'Behind the barrel is an empty tin, punctured at the base; someone used it as a filter, recently.',
-    },
-  },
-  {
-    text: {
-      fa: 'کنار در، با گچ شماره‌ای نوشته شده که با شمارهٔ تو یکی است، ولی یک رقم اضافه دارد.',
-      en: 'Beside the door, in chalk, a number that matches yours — with one digit too many.',
-    },
-  },
-  {
-    text: {
-      fa: 'یک جفت جای پا در خاکستر، به سمت دیوار، و بعد هیچ. کسی آنجا ایستاده و برنگشته.',
-      en: 'A pair of footprints in the ash, heading into the wall, then nothing. Someone stood there and did not come back.',
-    },
-  },
-]
+/**
+ * A clue the fallback can honestly invent: it must be *about something that is in
+ * the room right now*, or it is a carousel of four sentences dressed as a world.
+ *
+ * The old version indexed a four-line bank by turn number, so a 120-turn session
+ * produced the same chalk number, the same footprints and the same punctured tin
+ * over and over, attached to whatever the player happened to be doing. Here the
+ * material comes out of the state — the person in front of you, the place you are
+ * standing in, the thread that is still open — and the hash only decides which
+ * true observation to report when several are available.
+ */
+/** A stable, readable key for where the player is standing. */
+function placeKey(state: GameState): string {
+  return String(fnv1a(state.scene.place.fa) % 997)
+}
+
+function inventFromWorld(state: GameState, seed: number): Loc {
+  const present = state.characters.find((character) => character.presence === 'present' && character.alive !== false)
+  const near = state.characters.find((character) => character.proximity === 'near' && character.alive !== false)
+  const thread = state.missions.find((mission) => mission.status === 'active') ?? state.missions.find((mission) => mission.status === 'open')
+  const place = state.scene.place
+  const pool: Loc[] = []
+
+  if (present) {
+    pool.push({
+      fa: `لبهٔ پنجره دو خط تازه دارد: ${present.name.fa} دو بار به سمت ${place.fa} سر برگردانده و هر دو بار دستش را عقب کشیده.`,
+      en: `Two fresh lines on the window ledge: ${present.name.en} turned toward ${place.en} twice, and pulled their hand back both times.`,
+    })
+    pool.push({
+      fa: `روی میز، بشقابِ نیمه‌خورده‌ای است که ${present.name.fa} کنار گذاشته — دو قاشق، نه یک قاشق. کسی منتظر کسی بوده.`,
+      en: `On the table, a half-eaten plate ${present.name.en} set aside — two spoons, not one. Someone was waiting for someone.`,
+    })
+  }
+
+  if (thread) {
+    pool.push({
+      fa: `گوشهٔ ${place.fa}، با گچ، خطی کشیده شده و بعد پاک شده: کسی جای ${thread.title.fa} را روی زمین علامت زده، و بعد نظرش عوض شده.`,
+      en: `In the corner of ${place.en}, a chalk line drawn and wiped: someone marked out where ${thread.title.en} would happen, then changed their mind.`,
+    })
+  }
+
+  if (near) {
+    pool.push({
+      fa: `جای پایی در خاکستر، به سمت دیوار، و بعد هیچ — از ${near.name.fa} است، یا کفشی به اندازهٔ او. کسی آنجا ایستاده و برنگشته.`,
+      en: `A footprint in the ash, heading into the wall, then nothing — ${near.name.en}’s, or a boot the same size. Someone stood there and did not come back.`,
+    })
+  }
+
+  if (!pool.length) {
+    pool.push({
+      fa: `در ${place.fa} چیزی تازه است و تو نمی‌دانی چه: خاکسترِ روی زمین به یک سمت رفته، مثل چیزی که کشیده شده باشد.`,
+      en: `Something in ${place.en} is new and you cannot name it: the ash on the floor has moved one way, as if something was dragged.`,
+    })
+  }
+
+  return pool[fnv1a(`${seed}:${present?.id ?? '-'}:${thread?.id ?? '-'}:${place.fa}`) % pool.length]!
+}
 
 /** Acts the player states outright, so the offline ledger is never fiction. */
 const INTENTS: ReadonlyArray<{ kind: DecisionKind; re: RegExp; text: Loc }> = [
@@ -790,42 +821,58 @@ export function offlineTurn({
     ...(intent ?? {}),
   }
 
-  if (seed % 3 === 0) {
-    const found: Item = {
-      id: `scrap-${seed % 97}`,
-      name: { fa: 'تسمهٔ لاستیکی', en: 'Rubber strap' },
-      qty: 1,
-      category: 'misc',
-      wear: 40,
-      note: {
-        fa: 'از میان آوار بیرون کشیدی؛ به کار می‌آید، نمی‌دانی کجا.',
-        en: 'Pulled it out of the rubble. It will be useful somewhere.',
+  // Loot is a consequence of searching, not of the turn counter. The old rule
+  // handed out a rubber strap on every third hash — after a conversation, in a
+  // bare room — which reads like a shop, not a city. A place now yields its strap
+  // once, and only to a hand that went looking.
+  const searching = /می‌گردم|جست‌وجو|لای|زیر|می‌کاوم|باز می‌کنم|می‌گردانم|search|look under|rummage|pry|dig|check under/i.test(input)
+  const straps = state.inventory.filter((item) => item.id.startsWith(`scrap-${placeKey(state)}`)).length
+  if (kind === 'do' && searching && straps < 1 && state.inventory.length < 12) {
+    delta.addItems = [
+      {
+        id: `scrap-${placeKey(state)}`,
+        name: { fa: 'تسمهٔ لاستیکی', en: 'Rubber strap' },
+        qty: 1,
+        category: 'misc',
+        wear: 40,
+        note: {
+          fa: 'از میان آوار همین‌جا بیرون کشیدی؛ به کار می‌آید، نمی‌دانی کجا.',
+          en: 'Pulled it out of the rubble right here. It will be useful somewhere.',
+        },
       },
-    }
-    delta.addItems = [found]
+    ]
   }
 
-  if (seed % 5 === 2) {
+  // The water thread re-arms when the body asks for it — thirst over 65 and
+  // nothing to drink in the bag — not because a modulo said so.
+  const water = state.inventory.some((item) => /water|آب/i.test(`${item.id} ${item.name.fa}`))
+  const waterOpen = state.missions.some(
+    (mission) => mission.id === 'water-first' && (mission.status === 'active' || mission.status === 'open'),
+  )
+  if (!waterOpen && !water && state.player.vitals.thirst >= 65) {
     delta.missions = [{ id: 'water-first', urgency: 3, status: 'active' }]
   }
 
-  if (seed % 7 === 3) {
-    // A clue the player earned, wired into the graph so it cannot be lost.
-    const anchor =
-      state.characters.find((character) => character.presence === 'present')?.id ??
-      state.missions[0]?.id
+  // The drag marks belong to the street, so they only appear when the player is
+  // actually out in it — and they are recorded once per place, not once per hash.
+  const dragId = `drag-${placeKey(state)}`
+  if (
+    kind === 'move' &&
+    !state.facts.some((fact) => fact.id === dragId && fact.status === 'open') &&
+    state.facts.length < 80
+  ) {
     delta.facts = [
       makeFact({
-        id: `clue-${seed % 991}`,
+        id: dragId,
         text: {
           fa: 'روی آسفالت، جای کشیدن چیزی سنگین است؛ به سمت مخزن شرقی می‌رود، نه از آن.',
           en: 'Drag marks in the asphalt: something heavy went toward the east reservoir, not away from it.',
         },
         kind: 'clue',
         salience: 68,
-        ...(anchor ? { links: [anchor] } : []),
-          turn: state.turn,
-        }),
+        ...(state.missions[0]?.id ? { links: [state.missions[0].id] } : []),
+        turn: state.turn,
+      }),
     ]
   }
 
@@ -965,11 +1012,11 @@ export function offlineTurn({
     const anchor =
       state.characters.find((character) => character.presence === 'present')?.id ??
       state.missions.find((mission) => mission.status === 'open' || mission.status === 'active')?.id
-    const invented = INVENTIONS[state.turn % INVENTIONS.length]!
+    const invented = inventFromWorld(state, seed)
     delta.facts = [
       makeFact({
         id: `invent-${state.seed}-${state.turn}`,
-        text: invented.text,
+        text: invented,
         kind: rhythm.beat === 'turn' ? 'fact' : 'clue',
         salience: rhythm.beat === 'turn' ? 78 : 62,
         ...(anchor ? { links: [anchor] } : {}),
@@ -977,7 +1024,7 @@ export function offlineTurn({
         }),
     ]
     return {
-      narration: `${line[state.lang]}${partial}\n\n${grounding[state.lang]}\n\n${beatLine[state.lang]}\n\n${invented.text[state.lang]}`,
+      narration: `${line[state.lang]}${partial}\n\n${grounding[state.lang]}\n\n${beatLine[state.lang]}\n\n${invented[state.lang]}`,
       delta,
     }
   }

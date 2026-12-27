@@ -2,7 +2,7 @@
   "name": "ravi",
   "private": true,
   "version": "0.1.0",
-  "description": "\u0631\u0627\u0648\u06cc \u2014 an interactive second-person narrative RPG, built as a DeepSeek Harness plugin",
+  "description": "Ravi (راوی) — a second-person narrative survival RPG: one self-contained HTML file, an engine that keeps the world honest, and a narrator prompt that stays flat over long sessions.",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -15,7 +15,9 @@
     "prompts:extract": "node scripts/extract-dsh-prompts.mjs",
     "build:single": "npm run build && node scripts/build-singlefile.mjs",
     "shots": "node scripts/shots.mjs",
-    "play": "vite-node scripts/play.mts"
+    "play": "vite-node scripts/play.mts",
+    "verify": "npm run typecheck && npm test && npm run build:single",
+    "explore": "vite-node scripts/explore.mts"
   },
   "keywords": [
     "dsh-plugin",
@@ -37,5 +39,13 @@
     "typescript": "^5.9.0",
     "vite": "^7.1.0",
     "vitest": "^3.2.0"
+  },
+  "homepage": "https://tegarat79-arch.github.io/frontend/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tegarat79-arch/frontend.git"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }

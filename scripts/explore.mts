@@ -22,6 +22,7 @@
  * used as a gate — the point is to be *told* where the project is weak.
  */
 
+import { PROMPT_TOTAL_CAP, promptReport } from '../src/core/prompt.ts'
 import { seedState } from '../src/core/content.ts'
 import { applyOrigin, makeOrigin } from '../src/core/origin.ts'
 import { directoryPeople, directoryPlaces } from '../src/core/directory.ts'
@@ -365,7 +366,12 @@ if (last) {
   console.log(
     `\nlast session: ${directoryPeople(last, 'fa').length} people, ${directoryPlaces(last).length} places, ` +
       `${last.world.beats.length} offscreen beats, ${last.world.ripples.length} live consequences\n` +
-      `competences: ${last.player.skills
+      `prompt: ${(() => {
+      const report = promptReport(last, 'scene')
+      const over = report.sections.filter((section) => section.over).map((section) => section.id)
+      return `${report.total} chars (cap ${PROMPT_TOTAL_CAP})${over.length ? `, OVER: ${over.join(', ')}` : ', all sections inside budget'}`
+    })()}\
+      competences: ${last.player.skills
         .filter((skill) => skill.level > 0 || skill.practice > 0)
         .map((skill) => `${skill.id} ${skill.level}`)
         .join(', ')}`,

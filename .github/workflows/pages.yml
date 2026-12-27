@@ -1,0 +1,57 @@
+name: Pages
+
+# The game is one self-contained HTML file, so "publish" is "build the single
+# file and put it at the root of the site". No server, no runtime, no secrets.
+on:
+  push:
+    branches: [main, 'arena/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Unit tests
+        run: npm test
+      - name: Build the playable single file
+        run: npm run build:single
+      - name: Lay out the site
+        run: |
+          mkdir -p site
+          cp dist/ravi-standalone.html site/index.html
+          cp dist/ravi-standalone.html site/play.html
+          cp docs/shots/02-scene-fa.png site/screenshot.png || true
+          cat > site/README.txt <<'TXT'
+          Ravi (راوی) — this folder is the whole game: index.html is a single
+          self-contained file. Open it, or serve it with any static server.
+          TXT
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

@@ -16,7 +16,7 @@
 import { describe, expect, it } from 'vitest'
 import { seedState } from '../content.ts'
 import { CHRONICLE_KEEP, OPENING_LINES, chronicleDigest, rememberTurn } from '../chronicle.ts'
-import { buildSystemPrompt } from '../prompt.ts'
+import { PROMPT_TOTAL_CAP, buildSystemPrompt, promptReport } from '../prompt.ts'
 import { runTurn } from '../turn.ts'
 import type { NarratorTransport } from '../transport.ts'
 import type { GameState } from '../types.ts'
@@ -111,6 +111,35 @@ describe('two hundred turns later', () => {
     expect(lateSize).toBeLessThan(50_000)
     // And all of it is still an affordable prompt: well under 15k tokens.
     expect(lateSize / 3.6).toBeLessThan(15_000)
+  })
+
+  it('stays inside its own section budget, and never says the same thing twice', async () => {
+    let draft = seedState('fa', 9091)
+    for (let index = 0; index < 60; index += 1) {
+      draft = (await runTurn(draft, index % 3 === 0 ? 'بشکه‌ها را حمل می‌کنم.' : 'با میرا حرف می‌زنم.')).state
+    }
+    const report = promptReport(draft, 'scene')
+    const over = report.sections.filter((section) => section.over).map((section) => `${section.id}:${section.chars}`)
+    expect(over).toEqual([])
+    expect(report.total).toBeLessThan(PROMPT_TOTAL_CAP)
+    // No section may be a copy of another: the bag used to be listed in both
+    // STATE and GEAR, which is a thousand characters of the same sentence.
+    const sections = report.sections.filter((section) => section.chars > 400)
+    for (const a of sections) {
+      for (const b of sections) {
+        if (a.id === b.id) continue
+        expect(b.text.includes(a.text.slice(0, 400)), `${a.id} inside ${b.id}`).toBe(false)
+      }
+    }
+    // The mind channel is a smaller universe: no gear, no world digest, no ledger
+    // of favours, and no offscreen fact it never learned.
+    const mind = promptReport(draft, 'mind')
+    expect(mind.total).toBeLessThan(PROMPT_TOTAL_CAP)
+    expect(mind.sections.map((section) => section.id)).not.toContain('gear')
+    expect(mind.sections.map((section) => section.id)).not.toContain('world')
+    expect(mind.sections.map((section) => section.id)).not.toContain('ledger')
+    const offscreen = draft.facts.find((fact) => fact.offscreen)
+    if (offscreen) expect(mind.sections.map((section) => section.text).join('\n')).not.toContain(offscreen.text.en)
   })
 
   it('keeps the facts that mattered, and says how many turns the middle covers', async () => {

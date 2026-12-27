@@ -11,6 +11,24 @@ returns on every turn.
 > وضعیت: نسخهٔ اول کارا (v0.1). هستهٔ بازی، رابط دوزبانه و مسیر مدل کامل است.
 > بسته‌بندی به‌عنوان پلاگین DeepSeek Harness در حال تکمیل است — `docs/dsh-plugin.md`.
 
+**▶ بازی، بدون نصب:** <https://tegarat79-arch.github.io/frontend/> — همین صفحه
+همان فایل تک‌فایلی بازی است؛ همه‌چیز (فونت، داده، موتور) داخلش است و آفلاین هم
+اجرا می‌شود.
+
+## Play it without installing anything
+
+The whole game is **one self-contained HTML file**. The Pages workflow builds it
+on every push and publishes it:
+
+| | |
+|---|---|
+| Play (Persian) | <https://tegarat79-arch.github.io/frontend/> |
+| Play (English) | same link — the language switch is in the header |
+| Offline copy | `npm run build:single` → `dist/ravi-standalone.html`, one file, no network needed |
+
+It runs from `file://` as well as from a server, because nothing in it is
+fetched at runtime: fonts, art, the engine and the narrator prompt are inlined.
+
 ## What is in the box
 
 | Surface | What it does |
@@ -35,11 +53,21 @@ cp .env.example .env     # optional: point at your gateway
 npm run dev              # http://localhost:5173
 ```
 
+| Command | What it does |
+|---|---|
+| `npm run dev` | Vite dev server on `0.0.0.0:5173` |
+| `npm test` | 217 unit tests (engine, prompt, cast, competences, chronicle, UI smoke) |
+| `npm run typecheck` | `tsc --noEmit` |
+| `npm run explore` | Plays six scripted sessions (one of them 120 turns) and audits the result for broken clocks, thin competences, repeated prose, forgotten openings and prompt growth |
+| `npm run build:single` | The distributable: `dist/ravi-standalone.html` |
+| `npm run verify` | typecheck + tests + the single-file build, in the order CI runs them |
+| `npm run shots` | Regenerates `docs/shots/*` against a running preview |
+
 Without a reachable model the game still runs: the deterministic **offline
 narrator** keeps the scene moving and the UI honestly labels itself `راوی آفلاین`.
 
 ```bash
-npm test          # 213 unit tests over the reducer, parser, prompt, turn pipeline and desk
+npm test          # 217 unit tests over the reducer, parser, prompt, turn pipeline and desk
 npm run typecheck
 npm run build
 ```
@@ -109,6 +137,12 @@ prompts/         the narrator system prompt as reviewable markdown
 docs/            architecture, prompt provenance, narrator-controls audit, dsh packaging plan
 docs/dsh-prompts/  pinned DeepSeek Harness prompt sources (generated, see MANIFEST.json)
 scripts/         extract-dsh-prompts.mjs — refresh the pinned prompt sources
+                 explore.mts — six scripted sessions + the audits
+                 play.mts — one full session through the whole pipeline
+                 shots.mjs — screenshots, headless
+mcp/             the research desk as a standalone MCP server (stdio)
+preview/         local copy of the built single file (git-ignored, for review)
+.github/         CI (typecheck, tests, build) and the Pages deploy of the single file
 ```
 
 ## Three systems behind the feel
@@ -223,8 +257,36 @@ system prompt and tool schemas, and the cordis config) — lives in
 `npx vite-node scripts/play.mts` plays a real session through the whole pipeline
 (origin form → adjudication → prompt → narration → reducer → compiled cards) and
 writes [`docs/session-log.md`](docs/session-log.md), with timings for every
-subsystem. Current numbers: ~0.4 ms per turn without a model, a 28 kB assembled
-prompt (~7 k tokens), a 15 kB save.
+subsystem.
+
+`npm run explore` is the harsher one: six sessions — an engineer, a farmer, a
+medic, a liar, a talker and a 120-turn labourer — each audited for world
+consistency, cast contracts, competence growth, worn gear, duplicate names, empty
+rooms, prompt budget and memory of the opening. It exits non-zero on anything it
+calls **high** or **medium**; the low findings are the offline fallback running
+out of sentence shapes, which is a known ceiling rather than a broken rule.
+
+## Packaging: what a stranger needs
+
+Everything a person needs to run this without asking a question is in the repo:
+
+| Need | Where |
+|---|---|
+| Play immediately, no install | GitHub Pages build of the single file (`index.html`) |
+| Build from source | `npm install && npm run verify` |
+| Run with a real model | `.env.example` + `npm run dev`; the offline narrator covers the rest |
+| Host the research desk on its own | `node mcp/ravi-research/server.mjs` (stdio, no build) |
+| Understand the rules the model plays by | `prompts/*.md` + `docs/narrator-controls.md` |
+| Know what is tested | `npm test`, `npm run explore`, `docs/status-report.md` |
+| Licence to reuse it | `LICENSE` (MIT) |
+
+Still open before I would call it *finished*, honestly:
+
+- a real-model playthrough on a machine with network access (this sandbox has
+  none, so every model interaction here is the deterministic offline narrator);
+- a larger name/place pool for a city this size;
+- skill decay (a competence can rise but not yet fall);
+- the offline prose bank is thin past ~100 turns; the explorer says so out loud.
 
 ## Screenshots
 

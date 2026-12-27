@@ -304,7 +304,13 @@ const HEAVY =
 
 export function exertionOf(state: GameState, input: string): Exertion | undefined {
   if (!HEAVY.test(input)) return undefined
-  const sore = state.turn > 0 && (state.turn + state.seed) % 3 === 0
+  // Soreness follows the body, not the calendar. The old rule fired on
+  // `(turn + seed) % 3`, which meant a fresh, rested character could ache for no
+  // reason and an exhausted one could haul all night without a complaint. Now the
+  // work hurts when there was nothing left to spend: below 45 wind it leaves a
+  // complaint, below 25 it is the kind that changes what you can do next.
+  const wind = state.player.vitals.stamina
+  const sore = wind < 45
   return {
     vitals: { stamina: -4, thirst: 1, hunger: 1 },
     ...(sore
