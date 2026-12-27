@@ -1,5 +1,11 @@
-import { useState } from 'react'
-import { FREE_MODELS } from '../core/freeModels.ts'
+import { useCallback, useEffect, useState } from 'react'
+import {
+  ANONYMOUS_TOKEN,
+  type CatalogueEntry,
+  FREE_MODELS,
+  freeCatalogueFrom,
+  modelsEndpoint,
+} from '../core/freeModels.ts'
 import { probeDirect } from '../core/transport.ts'
 import { t } from '../core/i18n.ts'
 import type { ProviderSettings } from '../core/persistence.ts'
@@ -31,21 +37,48 @@ export function SettingsSheet({
     status: 'idle',
   })
 
-  const fetchCatalog = async () => {
+  /**
+   * The catalogue comes from the gateway, not from a hand-written list.
+   *
+   * It used to ask `/api/models` — our own proxy — which on a static host is a
+   * 404, so the sheet silently showed six ids that had since been retired and
+   * every one of them answered `404 model_not_found`. Asking the gateway works
+   * from anywhere, including the published build.
+   */
+  const fetchCatalog = useCallback(async () => {
     setCatalog({ status: 'loading', free: [] })
+    const base = (settings.baseUrl ?? '').trim()
+    if (!base) {
+      setCatalog({ status: 'degraded', free: FREE_MODELS.map((model) => model.id) })
+      return
+    }
     try {
-      const response = await fetch('/api/models')
-      const payload = (await response.json()) as { free?: string[]; degraded?: boolean }
-      setCatalog({
-        status: payload.degraded ? 'degraded' : 'ok',
-        free: payload.free ?? [],
+      const response = await fetch(modelsEndpoint(base), {
+        headers: { authorization: `Bearer ${settings.apiKey?.trim() || ANONYMOUS_TOKEN}` },
       })
+      if (!response.ok) throw new Error(String(response.status))
+      const payload = (await response.json()) as { data?: CatalogueEntry[] }
+      const free = freeCatalogueFrom(payload.data)
+      setCatalog({ status: free.length ? 'ok' : 'degraded', free })
     } catch {
       setCatalog({ status: 'degraded', free: FREE_MODELS.map((model) => model.id) })
     }
-  }
+  }, [settings.baseUrl, settings.apiKey])
 
-  const catalogue = catalog.free.length ? catalog.free : FREE_MODELS.map((model) => model.id)
+  // Ask once when the sheet opens: a list the player has to request is a list
+  // that stays stale.
+  useEffect(() => {
+    void fetchCatalog()
+  }, [fetchCatalog])
+
+  /** Verified ids first, then whatever else the gateway calls free; capped so
+   *  a 486-model catalogue cannot fill the sheet. */
+  const catalogue = (() => {
+    const known = FREE_MODELS.map((model) => model.id)
+    const live = catalog.free.length ? catalog.free : []
+    const ordered = [...known.filter((id) => !live.length || live.includes(id)), ...live]
+    return [...new Set(ordered)].slice(0, 24)
+  })()
   const noteFor = (id: string) => FREE_MODELS.find((model) => model.id === id)?.note
 
   return (
@@ -172,8 +205,7 @@ export function SettingsSheet({
                   title={note ? note[lang] : id}
                   onClick={() => onUpdate({ ...settings, model: id })}
                 >
-                  {id.replace(':free', '')}
-                  <span>:free</span>
+                  <span dir="ltr">{id}</span>
                 </button>
               )
             })}

@@ -24,48 +24,44 @@ export interface FreeModel {
   note: { fa: string; en: string }
 }
 
+/**
+ * Ids that answered on 2026-12-26, in the order the picker should prefer them.
+ *
+ * This is a *fallback*, not the truth: the gateway's own `/models` response wins
+ * whenever it answers (`pickModel`), because the catalogue moves. Five ids that
+ * used to be listed here — `z-ai/glm-5:free`, `google/gemma-3-27b-it:free`,
+ * `deepseek/deepseek-r1-0528:free`, `mini-llama` and `mistral-small` — now answer
+ * `404 model_not_found`, which is exactly why the app asks first and remembers
+ * only what it was told.
+ */
 export const FREE_MODELS: FreeModel[] = [
+  {
+    id: 'upstage/solar-mini-4-5-free',
+    label: 'Solar Mini 4.5',
+    note: {
+      fa: 'پیش‌فرض. تنها مدلی از این‌ها که فارسی تمیزش را دیدم؛ یک صحنه را در حدود ۱٫۵ ثانیه می‌نویسد',
+      en: 'The default. The only one of these whose Persian came back clean; writes a scene in about 1.5 s',
+    },
+  },
   {
     id: 'nvidia/nemotron-3.5-super-vl:free',
     label: 'Nemotron 3.5 Super VL',
     note: {
-      fa: 'چندوجهی ۱۲۰B با ۱ میلیون بافت؛ پیش‌فرض. استدلالش پیش‌فرض روشن است، پس نوبت‌ها کمی کندتر شروع می‌شوند',
-      en: '120B multimodal with a 1M window; the default. Reasoning is on by default, so first turns are slower',
+      fa: 'بافت ۱ میلیونی، اما فارسی‌اش کلمهٔ بیگانه قاطی می‌کند؛ برای مقایسه خوب است، برای بازی نه',
+      en: 'A 1M context, but its Persian mixes in foreign words; good for comparing, not for playing',
     },
   },
   {
-    id: 'z-ai/glm-5:free',
-    label: 'GLM-5',
-    note: { fa: 'چندزبانهٔ قوی؛ پیشنهاد پیش‌فرض برای روایت فارسی', en: 'Strong multilingual; the default recommendation for Persian prose' },
-  },
-  {
-    id: 'deepseek/deepseek-r1-0528:free',
-    label: 'DeepSeek R1',
-    note: { fa: 'استدلالی؛ صحنه‌های پیچیده را بهتر می‌بندد، کندتر است', en: 'Reasoning model; holds complex scenes, slower per turn' },
-  },
-  {
-    id: 'meta-llama/llama-3.3-70b-instruct:free',
-    label: 'Llama 3.3 70B',
-    note: { fa: 'سریع و سبک؛ فارسی‌اش متوسط است', en: 'Fast and light; Persian is middling' },
-  },
-  {
-    id: 'minimax/minimax-m2.5:free',
-    label: 'MiniMax M2.5',
-    note: { fa: 'بافت بلند؛ برای نشست‌های طولانی', en: 'Long context; good for long sessions' },
-  },
-  {
-    id: 'google/gemma-3-27b-it:free',
-    label: 'Gemma 3 27B',
-    note: { fa: 'خروجی کوتاه؛ برای نوبت‌های سریع', en: 'Short outputs; quick turns' },
-  },
-  {
-    id: 'mistralai/mistral-small-3.1-24b-instruct:free',
-    label: 'Mistral Small 3.1',
-    note: { fa: 'سبک‌ترین گزینه', en: 'The lightest option' },
+    id: 'kilo-auto/free',
+    label: 'Auto Free',
+    note: {
+      fa: 'خودش بین مدل‌های رایگان می‌چرخد؛ ممکن است پشت سر هم مدلی بیفتد که اول فکر می‌کند و دیر جواب می‌دهد',
+      en: 'Rotates through the free catalogue; you may land on a model that thinks first and answers late',
+    },
   },
 ]
 
-export const DEFAULT_MODEL = 'nvidia/nemotron-3.5-super-vl:free'
+export const DEFAULT_MODEL = 'upstage/solar-mini-4-5-free'
 
 /** One row of `<base>/models`, narrowed to what the picker needs. */
 export interface CatalogueEntry {
@@ -116,4 +112,24 @@ export function chatEndpoint(baseUrl: string): string {
 export function modelsEndpoint(baseUrl: string): string {
   const trimmed = baseUrl.trim().replace(/\/+$/, '').replace(/\/(chat\/completions|models)$/i, '')
   return `${trimmed}/models`
+}
+
+/**
+ * The free half of a `/models` answer, in the order it was listed.
+ *
+ * The gateway marks them several ways (`isFree: true`, a `:free` suffix, a
+ * `-free` suffix), so all three are accepted; the settings sheet shows whatever
+ * this returns instead of a hand-written list that goes stale.
+ */
+export function freeCatalogueFrom(entries: CatalogueEntry[] | undefined): string[] {
+  const rows = Array.isArray(entries) ? entries : []
+  return rows
+    .filter((entry) => typeof entry?.id === 'string' && entry.id.length > 0)
+    .filter(
+      (entry) =>
+        entry.isFree === true ||
+        (entry.id as string).endsWith(':free') ||
+        (entry.id as string).endsWith('-free'),
+    )
+    .map((entry) => entry.id as string)
 }

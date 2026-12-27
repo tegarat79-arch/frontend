@@ -8,9 +8,9 @@
  */
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { probeDirect } from '../transport.ts'
+import { createDirectTransport, probeDirect } from '../transport.ts'
 import { defaultSettings, saveSettings } from '../persistence.ts'
-import { pickModel } from '../freeModels.ts'
+import { freeCatalogueFrom, modelsEndpoint, pickModel } from '../freeModels.ts'
 
 const realFetch = globalThis.fetch
 
@@ -121,5 +121,113 @@ describe('pickModel', () => {
     const result = await probeDirect({ baseUrl: 'https://api.kilo.ai/api/gateway' })
     expect(result.mode).toBe('model')
     expect(result.model).toBe('upstage/solar-mini-4-5-free')
+  })
+})
+
+describe('createDirectTransport', () => {
+  const request = {
+    lang: 'fa' as const,
+    system: 'تو راوی هستی.',
+    messages: [{ role: 'user' as const, content: 'بازیکن در را باز می‌کند.' }],
+  }
+  const config = { baseUrl: 'https://api.kilo.ai/api/gateway', model: 'nvidia/nemotron-3.5-super-vl:free' }
+
+  it('asks with reasoning off, so the budget goes to prose', async () => {
+    const spy = respond({ choices: [{ message: { content: 'در باز می‌شود.' } }] })
+    globalThis.fetch = spy as unknown as typeof fetch
+    const transport = createDirectTransport(config)
+    await transport(request)
+    const body = JSON.parse((spy.mock.calls[0] as unknown as [string, RequestInit])[1].body as string)
+    expect(body.reasoning).toEqual({ enabled: false, effort: 'none' })
+    expect(body.max_tokens).toBe(900)
+    expect(spy.mock.calls.length).toBe(1)
+  })
+
+  it('retries without the parameter when a provider refuses it', async () => {
+    const spy = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ error: 'unsupported parameter: reasoning' }), { status: 400 }),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ choices: [{ message: { content: 'سرد است.' } }] }), { status: 200 }),
+      )
+    globalThis.fetch = spy as unknown as typeof fetch
+    const transport = createDirectTransport(config)
+    const answer = await transport(request)
+    expect(answer.raw).toBe('سرد است.')
+    const second = JSON.parse((spy.mock.calls[1] as unknown as [string, RequestInit])[1].body as string)
+    expect(second.reasoning).toBeUndefined()
+  })
+
+  it('does not pretend an empty 200 is a narration', async () => {
+    // The measured failure: 200, finish_reason "length", content null.
+    const spy = vi.fn(async () =>
+      new Response(
+        JSON.stringify({
+          choices: [{ finish_reason: 'length', message: { content: null, reasoning: 'فکر کردن…' } }],
+        }),
+        { status: 200 },
+      ),
+    )
+    globalThis.fetch = spy as unknown as typeof fetch
+    const transport = createDirectTransport(config)
+    await expect(transport(request)).rejects.toThrow(/no prose/i)
+    // Two attempts: the second with double the budget.
+    expect(spy.mock.calls.length).toBe(2)
+    const second = JSON.parse((spy.mock.calls[1] as unknown as [string, RequestInit])[1].body as string)
+    expect(second.max_tokens).toBe(1800)
+  })
+
+  it('keeps the prose from a retry that did fit', async () => {
+    const spy = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ choices: [{ finish_reason: 'length', message: { content: '' } }] }), {
+          status: 200,
+        }),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ model: 'upstage/x', choices: [{ message: { content: 'بوی آمونیاک.' } }] }), {
+          status: 200,
+        }),
+      )
+    globalThis.fetch = spy as unknown as typeof fetch
+    const answer = await createDirectTransport(config)(request)
+    expect(answer).toEqual({ raw: 'بوی آمونیاک.', source: 'model', model: 'upstage/x' })
+  })
+})
+
+describe('the live catalogue', () => {
+  it('recognises the three ways the gateway marks a free model', () => {
+    expect(
+      freeCatalogueFrom([
+        { id: 'upstage/solar-mini-4-5-free', isFree: true },
+        { id: 'some/model:free' },
+        { id: 'paid/model-4-5', isFree: false },
+        { id: 'another/model-free' },
+        {},
+      ]),
+    ).toEqual(['upstage/solar-mini-4-5-free', 'some/model:free', 'another/model-free'])
+  })
+
+  it('builds /models from a base URL that already carries a suffix', () => {
+    expect(modelsEndpoint('https://api.kilo.ai/api/gateway/')).toBe('https://api.kilo.ai/api/gateway/models')
+    expect(modelsEndpoint('https://api.kilo.ai/api/gateway/chat/completions')).toBe(
+      'https://api.kilo.ai/api/gateway/models',
+    )
+  })
+
+  it('would pick the model that was measured to write clean Persian', () => {
+    // The catalogue as the gateway listed it on 2026-12-26, abridged.
+    const live = [
+      { id: 'kilo-auto/free', isFree: true },
+      { id: 'upstage/solar-mini-4-5-free', isFree: true },
+      { id: 'nvidia/nemotron-3.5-super-vl:free', isFree: true },
+      { id: 'anthropic/claude-opus-5.6', isFree: false },
+    ]
+    expect(pickModel(live)).toBe('upstage/solar-mini-4-5-free')
+    // A remembered id that has since been retired must not survive the probe.
+    expect(pickModel(live, 'google/gemma-3-27b-it:free')).toBe('upstage/solar-mini-4-5-free')
   })
 })
