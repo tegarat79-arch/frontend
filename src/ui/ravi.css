@@ -2526,53 +2526,111 @@ button:disabled {
 }
 
 /* ================================================================== *
- * The last layer: type scale and density
+ * The last layer: craft
  *
- * Everything above is structure. This is the part that decides whether the
- * screen reads as a writing tool or as a game panel, and it is deliberately the
- * only layer allowed to override sizes: one scale, one rhythm, quiet controls.
+ * Everything above is structure; this is the surface. It is the only layer
+ * allowed to set sizes and shadows, and it follows a system rather than a mood:
  *
- *   meta / hints .. 0.60–0.64rem   (10–11px)
- *   chrome ........ 0.68–0.78rem   (11–12.5px)
- *   prose ......... 0.95rem        (15px, 1.95 leading)
+ *   meta / hints ..... 10–11px      (0.62–0.68rem)
+ *   chrome ........... 11.5–13px    (0.72–0.80rem)
+ *   prose ............ 15px / 1.9   (0.94rem)
  *
- * Rules of the layer:
- *  - one hairline between regions, and around the composer; nothing else has a
- *    border unless it is a control the player must find;
- *  - no gradients in chrome, no accent fills on rows — colour is for state;
- *  - the accent appears on the first letter of a scene, the focus ring, an active
- *    rail marker and the send button. Nowhere else.
+ * Five decisions, borrowed from the dark chat clients that get this right
+ * (shadcn/ui's dark theme as shipped in vercel/ai-chatbot, Linear, Claude):
+ *
+ *  1. The page is flat. Columns are separated by one hairline and a small
+ *     difference in elevation, never by borders plus gradients plus glows.
+ *  2. There is one raised object — the composer — and it earns that with an
+ *     inset top highlight and a soft drop shadow, not with an accent colour.
+ *  3. The primary action is monochrome: near-white fill, dark glyph. Accent
+ *     blue is reserved for state (active rail marker, focus ring, the caret).
+ *  4. Controls are 28px tall, radius 8, and use 1.5px stroke icons at 14–15px.
+ *     Text glyphs and emoji are gone from the chrome.
+ *  5. Small type is spaced, not tiny-and-cramped: labels get 0.06–0.08em of
+ *     tracking and a quaternary grey, which is what makes a list look drawn.
  * ================================================================== */
 
 .app {
-  /* Narrower than a web page: a chat client's reading column, not a document. */
+  /* A chat client's reading column, not a document. */
   --content: 68ch;
+  --shadow-raised:
+    inset 0 1px 0 color-mix(in srgb, var(--dsh-label-primary) 4%, transparent),
+    0 1px 2px color-mix(in srgb, oklch(0 0 0) 30%, transparent);
+  --shadow-pop:
+    0 0 0 1px color-mix(in srgb, var(--dsh-label-primary) 6%, transparent),
+    0 12px 32px -8px color-mix(in srgb, oklch(0 0 0) 55%, transparent);
+  --surface-sidebar: color-mix(in oklab, var(--bg), oklch(0 0 0) 32%);
+  --surface-rail: color-mix(in oklab, var(--bg), oklch(0 0 0) 14%);
+}
+
+/* ---------------------------------------------------------------- base */
+
+::selection {
+  background: color-mix(in srgb, var(--accent) 34%, transparent);
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--dsh-label-primary) 12%, transparent) transparent;
+}
+
+::-webkit-scrollbar {
+  inline-size: 10px;
+  block-size: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background-clip: content-box;
+  background-color: color-mix(in srgb, var(--dsh-label-primary) 12%, transparent);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: color-mix(in srgb, var(--dsh-label-primary) 22%, transparent);
+}
+
+:focus-visible {
+  outline: 1.5px solid var(--accent);
+  outline-offset: 1px;
+}
+
+body {
+  /* The glows were decoration pretending to be depth. */
+  background-image: none;
+  font-feature-settings: 'kern' 1;
+  text-rendering: optimizeLegibility;
 }
 
 /* ---------------------------------------------------------------- header */
 
 .topbar {
   gap: 12px;
-  padding: 8px 16px;
-  /* Opaque, so the thread does not read through it while it scrolls. */
+  padding: 0 14px;
+  block-size: 42px;
   background: var(--bg);
   backdrop-filter: none;
+  border-block-end: 1px solid var(--line-soft);
 }
 
 .topbar__mark {
   inline-size: 22px;
   block-size: 22px;
   border-radius: 6px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--line-soft);
   background: var(--bg-elev);
   color: var(--text-dim);
   font-size: 0.68rem;
 }
 
 .topbar__titles strong {
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   font-weight: 600;
-  letter-spacing: 0;
+  letter-spacing: -0.01em;
 }
 
 .topbar__titles small {
@@ -2581,103 +2639,158 @@ button:disabled {
   color: var(--dsh-label-quaternary);
 }
 
-/* Status reads as text with a separator, not as a row of outlined pills. */
+/* One line of facts with hairlines between them. */
 .topbar__scene {
   gap: 0;
   justify-content: flex-start;
   flex-wrap: nowrap;
   overflow: hidden;
+  font-size: 0.72rem;
 }
 
 .chiplet {
   border: 0;
   background: none;
   padding: 0;
-  font-size: 0.68rem;
-  color: var(--dsh-label-quaternary);
+  font-size: 0.72rem;
+  color: var(--dsh-label-tertiary);
+  font-variant-numeric: tabular-nums;
 }
 
 .chiplet + .chiplet::before {
   content: '·';
-  margin-inline: 7px;
+  margin-inline: 8px;
   color: var(--dsh-neutral-750);
+}
+
+.chiplet--muted {
+  color: var(--dsh-label-quaternary);
 }
 
 .chiplet--threat[data-level] {
   border: 0;
   background: none;
+  font-weight: 500;
 }
 
 /* ---------------------------------------------------------------- sidebar */
 
 .sidebar {
   padding: 10px 8px 8px;
-  gap: 6px;
-  background: var(--bg);
+  gap: 4px;
+  background: var(--surface-sidebar);
+  border-inline-end: 1px solid var(--line-soft);
 }
 
 .sidebar__brand {
-  padding: 2px 6px 6px;
+  padding: 2px 6px 8px;
   gap: 8px;
 }
 
+.sidebar__brand .topbar__mark {
+  inline-size: 20px;
+  block-size: 20px;
+  border-radius: 5px;
+  font-size: 0.62rem;
+}
+
+/* A row, not a button-shaped box. */
 .sidebar__new {
   justify-content: flex-start;
+  gap: 8px;
   padding: 6px 8px;
   border: 0;
-  border-radius: 7px;
+  border-radius: 6px;
   background: transparent;
-  font-size: 0.76rem;
+  font-size: 0.77rem;
   color: var(--dsh-label-tertiary);
 }
 
+.sidebar__new svg {
+  color: var(--dsh-label-quaternary);
+}
+
 .sidebar__new:hover {
-  background: var(--bg-elev-2);
-  border-color: transparent;
+  background: color-mix(in srgb, var(--dsh-label-primary) 6%, transparent);
   color: var(--text);
 }
 
 .sidebar__label {
-  padding: 10px 8px 4px;
+  padding: 12px 8px 5px;
   font-family: inherit;
   font-size: 0.62rem;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.08em;
   color: var(--dsh-label-quaternary);
 }
 
 .session {
   padding: 6px 8px;
   border: 0;
-  border-radius: 7px;
-  gap: 1px;
+  border-radius: 6px;
+  gap: 2px;
+}
+
+.session:hover {
+  background: color-mix(in srgb, var(--dsh-label-primary) 5%, transparent);
 }
 
 .session__title {
   font-size: 0.78rem;
+  line-height: 1.4;
   color: var(--dsh-label-secondary);
 }
 
+.session__meta {
+  font-size: 0.61rem;
+  letter-spacing: 0.02em;
+  color: var(--dsh-label-quaternary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Active: a hairline bar at the inline start, plus the lightest possible fill. */
 .session[data-active='true'] {
-  background: var(--bg-elev-2);
-  border-color: transparent;
-  box-shadow: none;
+  background: color-mix(in srgb, var(--dsh-label-primary) 7%, transparent);
+  border: 0;
+  box-shadow: inset 2px 0 0 var(--accent);
+  border-radius: 6px;
+}
+
+[dir='rtl'] .session[data-active='true'] {
+  box-shadow: inset -2px 0 0 var(--accent);
 }
 
 .session[data-active='true'] .session__title {
   color: var(--dsh-label-primary);
 }
 
-.session__meta {
-  font-size: 0.6rem;
+.session__delete {
+  inset-block-start: 5px;
+  inline-size: 20px;
+  block-size: 20px;
   color: var(--dsh-label-quaternary);
+  opacity: 0;
+  border-radius: 5px;
 }
 
-/* The provider is state, so it gets a dot, not a green sentence. */
+.sidebar__list li:hover .session__delete,
+.session__delete:focus-visible {
+  opacity: 1;
+}
+
+.sidebar__foot {
+  gap: 6px;
+  padding-block-start: 8px;
+  border-block-start: 1px solid var(--line-soft);
+}
+
+/* Provider state: a dot and a word. */
 .sidebar__model {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  font-size: 0.6rem;
+  gap: 6px;
+  font-family: inherit;
+  font-size: 0.63rem;
+  letter-spacing: 0.01em;
   color: var(--dsh-label-quaternary);
 }
 
@@ -2695,21 +2808,45 @@ button:disabled {
 
 .sidebar__model[data-mode='model']::before {
   background: var(--good);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--good) 18%, transparent);
 }
 
 .sidebar__model[data-mode='offline']::before {
   background: var(--bad);
 }
 
+.langtoggle button {
+  padding: 3px 7px;
+  border-radius: 5px;
+  font-size: 0.68rem;
+  letter-spacing: 0.02em;
+}
+
 /* ---------------------------------------------------------------- rail */
 
-.col--rail {
-  background: var(--bg);
+.col--rail,
+[dir='rtl'] .col--rail {
+  background: var(--surface-rail);
+  border-inline-start: 1px solid var(--line-soft);
+}
+
+[dir='rtl'] .col--rail {
+  border-inline-start: none;
+  border-inline-end: 1px solid var(--line-soft);
+}
+
+.col__head {
+  padding: 6px 8px 0;
+  justify-content: flex-end;
+}
+
+[dir='rtl'] .col__head {
+  justify-content: flex-start;
 }
 
 .rail__body {
-  padding: 8px 8px 16px;
-  gap: 12px;
+  padding: 6px 6px 16px;
+  gap: 10px;
 }
 
 .rail__heading {
@@ -2717,54 +2854,140 @@ button:disabled {
   padding-inline: 8px;
   font-size: 0.6rem;
   font-weight: 500;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.08em;
+  color: var(--dsh-label-quaternary);
+  text-transform: none;
 }
 
 .thread-item__button {
   padding: 6px 8px;
-  border-radius: 7px;
+  border-radius: 6px;
   gap: 2px;
+  border: 0;
+  box-shadow: inset 2px 0 0 transparent;
 }
 
-/* An active thread is marked by one line, not by a tinted card. */
+[dir='rtl'] .thread-item__button {
+  box-shadow: inset -2px 0 0 transparent;
+}
+
+.thread-item__button:hover {
+  background: color-mix(in srgb, var(--dsh-label-primary) 5%, transparent);
+  border-color: transparent;
+}
+
 .thread-item[data-status='active'] .thread-item__button {
-  border-inline-start-color: var(--accent);
-  background: transparent;
+  background: color-mix(in srgb, var(--dsh-label-primary) 4%, transparent);
+  border-inline-start-color: transparent;
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+[dir='rtl'] .thread-item[data-status='active'] .thread-item__button {
+  box-shadow: inset -2px 0 0 var(--accent);
 }
 
 .thread-item__title {
-  font-size: 0.76rem;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: var(--dsh-label-secondary);
+}
+
+.thread-item[data-status='active'] .thread-item__title {
+  color: var(--dsh-label-primary);
 }
 
 .thread-item__preview {
-  font-size: 0.67rem;
+  font-size: 0.68rem;
+  line-height: 1.6;
+  color: var(--dsh-label-quaternary);
+}
+
+.thread-item__place {
+  font-size: 0.62rem;
+  color: var(--dsh-label-quaternary);
+}
+
+.rail__legend {
+  font-size: 0.6rem;
+  color: var(--dsh-label-quaternary);
 }
 
 /* ---------------------------------------------------------------- thread */
 
-/* The player's own words: a plain filled bubble, no outline, the way a chat
-   client draws the person on the other side of the table. */
-.turn--player .turn__bubble {
+.thread {
+  padding: 18px 20px 6px;
+}
+
+.turn__meta {
+  gap: 6px;
+  font-size: 0.62rem;
+  letter-spacing: 0.04em;
+  color: var(--dsh-label-quaternary);
+  margin-block-end: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.turn--narrator {
+  padding-block: 0 20px;
+}
+
+.turn--narrator p {
+  margin: 0 0 0.8em;
+  font-size: 0.94rem;
+  line-height: 1.9;
+  letter-spacing: 0;
+  text-wrap: pretty;
+  color: var(--dsh-label-primary);
+}
+
+.turn--narrator p:last-child {
+  margin-block-end: 0;
+}
+
+.turn--player {
+  padding-block-end: 16px;
+}
+
+.turn__bubble {
+  max-inline-size: 74%;
+  padding: 6px 11px;
   border: 0;
+  border-radius: 12px 12px 4px 12px;
   background: var(--bg-elev-2);
   color: var(--dsh-label-primary);
-  border-radius: 12px;
-  padding: 7px 12px;
+  font-size: 0.85rem;
+  line-height: 1.7;
+}
+
+[dir='ltr'] .turn__bubble {
+  border-radius: 12px 12px 12px 4px;
+}
+
+.turn--system {
+  padding-block: 2px 18px;
+  font-size: 0.7rem;
+  line-height: 1.7;
+  color: var(--dsh-label-quaternary);
+}
+
+.turn--pending {
+  font-size: 0.76rem;
+  color: var(--dsh-label-quaternary);
+  padding-block-end: 18px;
 }
 
 .thread__empty {
   margin: 16vh auto 0;
   font-size: 0.8rem;
+  color: var(--dsh-label-quaternary);
 }
 
 .thread__empty[data-state='empty'] {
-  color: var(--dsh-red-400);
+  color: var(--bad);
 }
 
-/* Between asking and knowing: quiet, not a verdict. */
 .thread__empty[data-state='probing'],
 .thread__empty[data-state='writing'] {
-  color: var(--dsh-label-quaternary);
   animation: thread-breathe 1.6s ease-in-out infinite;
 }
 
@@ -2780,72 +3003,387 @@ button:disabled {
   }
 }
 
+/* ---------------------------------------------------------------- cards */
+
+.actions {
+  margin: 0 auto 8px;
+}
+
+.actions__hint {
+  margin-block-end: 5px;
+  font-size: 0.62rem;
+  color: var(--dsh-label-quaternary);
+  opacity: 1;
+}
+
+.actions__row {
+  gap: 6px;
+}
+
+.action__button {
+  gap: 6px;
+  padding: 5px 9px;
+  border: 1px solid var(--line-soft);
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--bg-elev) 45%, transparent);
+  transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.action__button:hover,
+.action__button:focus-visible {
+  border-color: var(--line);
+  background: var(--bg-elev);
+}
+
+.action__kind {
+  display: inline-flex;
+  color: var(--dsh-label-quaternary);
+  opacity: 1;
+}
+
+.action[data-kind='say'] .action__kind,
+.action[data-kind='do'] .action__kind,
+.action[data-kind='move'] .action__kind,
+.action[data-kind='use'] .action__kind,
+.action[data-kind='observe'] .action__kind {
+  color: var(--dsh-label-quaternary);
+}
+
+.action__title {
+  font-size: 0.75rem;
+  letter-spacing: 0;
+  color: var(--dsh-label-secondary);
+}
+
+.action__button:hover .action__title {
+  color: var(--dsh-label-primary);
+}
+
 /* ---------------------------------------------------------------- composer */
 
-/* The composer is the only raised surface on the page. */
+.composer {
+  padding-block-end: 6px;
+}
+
+.composer__free,
+.composer__channel {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0 0 6px;
+  font-size: 0.62rem;
+  color: var(--dsh-label-quaternary);
+}
+
+/* The one raised object on the page. */
 .composer__field {
-  border-radius: 12px;
+  display: grid;
+  gap: 2px;
+  padding: 6px 6px 5px 10px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--bg-elev);
+  box-shadow: var(--shadow-raised);
+  transition: border-color 120ms ease, box-shadow 120ms ease;
+}
+
+.composer__field:focus-within {
+  border-color: var(--dsh-neutral-750);
+  box-shadow:
+    var(--shadow-raised),
+    0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent);
 }
 
 .composer__field textarea {
-  border-radius: 0;
+  padding: 4px 2px 2px;
+  min-block-size: 26px;
+  max-block-size: 180px;
+  font-size: 0.84rem;
+  line-height: 1.7;
+  background: transparent;
+  color: var(--dsh-label-primary);
+}
+
+.composer__field textarea::placeholder {
+  color: var(--dsh-label-quaternary);
+}
+
+.composer__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0;
+}
+
+.composer__bar-group {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-inline-size: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.composer__bar-group::-webkit-scrollbar {
+  display: none;
+}
+
+.pill {
+  gap: 5px;
+  padding: 4px 7px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--dsh-label-quaternary);
+  font-size: 0.71rem;
+  white-space: nowrap;
+}
+
+.pill svg {
+  opacity: 0.9;
+}
+
+.pill:hover {
+  background: color-mix(in srgb, var(--dsh-label-primary) 6%, transparent);
+  color: var(--dsh-label-secondary);
+}
+
+.pill[data-active='true'] {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--dsh-label-primary);
+}
+
+/* The primary action is monochrome, the way the dark themes that read as
+   "finished" do it: a near-white plate with a dark glyph. */
+.composer__send {
+  flex: none;
+  inline-size: 28px;
+  block-size: 28px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 8px;
+  padding: 0;
+  background: var(--dsh-label-primary);
+  color: var(--dsh-neutral-900);
+  transition: opacity 120ms ease, transform 120ms ease;
+}
+
+.composer__send:not(:disabled):hover {
+  background: var(--dsh-label-primary);
+  opacity: 0.9;
+}
+
+.composer__send:not(:disabled):active {
+  transform: scale(0.96);
+}
+
+.composer__send:disabled {
+  background: color-mix(in srgb, var(--dsh-label-primary) 14%, transparent);
+  color: var(--dsh-label-quaternary);
+  opacity: 1;
+}
+
+.composer__send[data-busy] {
+  background: color-mix(in srgb, var(--dsh-label-primary) 14%, transparent);
+  color: var(--dsh-label-secondary);
+}
+
+/* ---------------------------------------------------------------- sheets */
+
+.sheet-layer {
+  background: color-mix(in oklab, var(--bg), oklch(0 0 0) 30%);
+  backdrop-filter: blur(3px);
+}
+
+.sheet {
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--bg-elev);
+  box-shadow: var(--shadow-pop);
+}
+
+.sheet__head {
+  padding: 10px 14px;
+  border-block-end: 1px solid var(--line-soft);
+}
+
+.sheet__head h2 {
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--dsh-label-primary);
+}
+
+.sheet__close {
+  inline-size: 24px;
+  block-size: 24px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--dsh-label-quaternary);
+}
+
+.sheet__close:hover {
+  background: color-mix(in srgb, var(--dsh-label-primary) 8%, transparent);
+  color: var(--text);
+}
+
+.sheet__body {
+  padding: 14px;
+}
+
+.settings__section {
+  margin-block-end: 16px;
+}
+
+.settings__section h3 {
+  margin: 0 0 8px;
+  font-size: 0.64rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  color: var(--dsh-label-quaternary);
+}
+
+.settings__hint {
+  margin: 0 0 10px;
+  font-size: 0.73rem;
+  line-height: 1.75;
+  color: var(--dsh-label-tertiary);
+}
+
+.settings__mono {
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  color: var(--dsh-label-quaternary);
+}
+
+.field {
+  gap: 4px;
+  margin-block-end: 10px;
+  font-size: 0.72rem;
+  color: var(--dsh-label-tertiary);
+}
+
+.field input {
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--bg);
+  padding: 6px 9px;
+  font-size: 0.78rem;
+  color: var(--dsh-label-primary);
+  transition: border-color 120ms ease, box-shadow 120ms ease;
+}
+
+.field input:focus {
+  border-color: var(--dsh-neutral-750);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+.field small {
+  font-size: 0.63rem;
+  color: var(--dsh-label-quaternary);
+}
+
+.button {
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--bg-elev-2);
+  color: var(--dsh-label-secondary);
+  padding: 6px 11px;
+  font-size: 0.75rem;
+  transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.button:hover {
+  border-color: var(--dsh-neutral-750);
+  background: var(--bg-elev-3);
+  color: var(--text);
+}
+
+.button--small {
+  padding: 4px 9px;
+  font-size: 0.7rem;
+}
+
+.button--quiet {
+  background: transparent;
+  border-color: var(--line-soft);
+  color: var(--dsh-label-quaternary);
+}
+
+.segmented {
+  border-radius: 8px;
+  background: var(--bg);
+  border: 1px solid var(--line-soft);
+  padding: 2px;
+  gap: 2px;
+}
+
+.segmented button {
+  border: 0;
+  border-radius: 6px;
+  padding: 4px 9px;
+  font-size: 0.72rem;
+  color: var(--dsh-label-quaternary);
+  background: transparent;
+}
+
+.segmented button[aria-pressed='true'] {
+  background: var(--bg-elev-2);
+  color: var(--dsh-label-primary);
 }
 
 /* ---------------------------------------------------------------- notices */
 
-/* The narrator is gone: say what happened, offer the two useful buttons. */
 .notice--offline {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-  margin: 0 auto 10px;
-  padding: 10px 12px;
-  border: 1px solid color-mix(in srgb, var(--dsh-red-400) 30%, transparent);
+  gap: 14px;
+  margin: 0 auto 8px;
+  padding: 9px 11px;
+  border: 1px solid color-mix(in srgb, var(--bad) 26%, transparent);
   border-radius: 8px;
-  background: color-mix(in srgb, var(--dsh-red-400) 6%, var(--bg-elev));
-}
-
-.notice__body {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  min-inline-size: 0;
+  background: color-mix(in srgb, var(--bad) 6%, var(--bg-elev));
 }
 
 .notice__body strong {
-  font-size: 0.8rem;
+  font-size: 0.79rem;
 }
 
 .notice__body p {
   margin: 0;
-  font-size: 0.74rem;
+  font-size: 0.72rem;
   line-height: 1.7;
   color: var(--dsh-label-tertiary);
 }
 
 .notice__detail {
   font-family: var(--font-mono);
-  font-size: 0.66rem !important;
+  font-size: 0.65rem !important;
   color: var(--dsh-label-quaternary) !important;
-  overflow-wrap: anywhere;
-}
-
-.notice__actions {
-  display: flex;
-  gap: 6px;
-  flex: none;
-}
-
-.button--quiet {
-  background: transparent;
-  border-color: var(--line);
-  color: var(--text-dim);
 }
 
 /* ---------------------------------------------------------------- controls */
 
-/* The collapse controls: quiet icons in the corner, not floating pills. */
+.iconbutton {
+  inline-size: 28px;
+  block-size: 28px;
+  display: grid;
+  place-items: center;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--dsh-label-quaternary);
+}
+
+.iconbutton:hover {
+  background: color-mix(in srgb, var(--dsh-label-primary) 7%, transparent);
+  border-color: transparent;
+  color: var(--text);
+}
+
 .iconbutton--small,
 .sidebar__collapse {
   inline-size: 22px;
@@ -2855,19 +3393,18 @@ button:disabled {
   border-radius: 6px;
   background: transparent;
   color: var(--dsh-label-quaternary);
-  font-size: 0.9rem;
   display: grid;
   place-items: center;
 }
 
 .iconbutton--small:hover,
 .sidebar__collapse:hover {
-  background: var(--bg-elev-2);
+  background: color-mix(in srgb, var(--dsh-label-primary) 8%, transparent);
   color: var(--dsh-label-secondary);
 }
 
-/* A collapsed column leaves one control on the edge it used to hold. It has to
-   be findable, so it keeps a border the other icons do not. */
+/* A collapsed column leaves one control on the edge it used to hold; it is the
+   only small control that keeps a border, because it has to be found. */
 .iconbutton--small.sidebar-reopen,
 .iconbutton--small.rail-reopen {
   inline-size: 24px;
@@ -2875,6 +3412,7 @@ button:disabled {
   border: 1px solid var(--line);
   background: var(--bg-elev);
   color: var(--text-dim);
+  box-shadow: var(--shadow-raised);
 }
 
 .iconbutton--small.sidebar-reopen:hover,
@@ -2885,35 +3423,29 @@ button:disabled {
 
 .sidebar-reopen {
   position: absolute;
-  inset-block-start: 8px;
-  inset-inline-start: 8px;
+  inset-block-start: 9px;
+  inset-inline-start: 9px;
   z-index: 6;
 }
 
 .rail-reopen {
   position: absolute;
-  inset-block-start: 8px;
-  inset-inline-end: 8px;
+  inset-block-start: 9px;
+  inset-inline-end: 9px;
   z-index: 6;
 }
 
-.col__head {
-  padding: 8px 12px 0;
-  justify-content: flex-end;
+.splitter::before {
+  background: var(--line-soft);
 }
 
-/* The rail sits on the right in both directions, so its collapse control goes to
-   the outer edge (the right) — the mirror of the sidebar's in RTL. */
-[dir='rtl'] .col__head {
-  justify-content: flex-start;
+.splitter:hover::before,
+.splitter:focus-visible::before {
+  inline-size: 2px;
+  background: var(--accent);
 }
 
-/* ---------------------------------------------------------------- phone
- *
- * One column. The shelf becomes a strip along the top, the rail moves behind a
- * pill, and the splitter disappears — the layout vars would otherwise keep the
- * sidebar at its desktop width and push the thread off the screen.
- * ---------------------------------------------------------------------- */
+/* ---------------------------------------------------------------- phone */
 
 @media (max-width: 980px) {
   .shell,
@@ -2933,15 +3465,13 @@ button:disabled {
     flex: 0 0 auto;
     flex-direction: row;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
     padding: 6px 10px;
     border-inline-end: none;
-    border-block-end: 1px solid var(--line);
+    border-block-end: 1px solid var(--line-soft);
     overflow-x: auto;
   }
 
-  /* The strip keeps the conversation list and the "new" row; the brand, the
-     label and the footer belong to the desktop column. */
   .sidebar__brand,
   .sidebar__label,
   .sidebar__foot {
@@ -2951,24 +3481,35 @@ button:disabled {
   .sidebar__new {
     white-space: nowrap;
     flex: 0 0 auto;
+    padding: 5px 7px;
   }
 
+  /* The strip has exactly two kinds of item; neither may grow into the other. */
   .sidebar__list {
     display: flex;
-    gap: 6px;
+    flex: 1 1 0;
+    min-inline-size: 0;
+    gap: 4px;
     overflow-x: auto;
     overflow-y: hidden;
   }
 
   .sidebar__list li {
     flex: 0 0 auto;
+    min-inline-size: 0;
   }
 
   .session {
-    max-inline-size: 200px;
+    max-inline-size: 176px;
+    min-inline-size: 0;
   }
 
-  /* The rail is a drawer on a phone: chat gets the whole screen. */
+  .session__title {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
   .col--rail {
     display: none;
   }
@@ -2977,14 +3518,11 @@ button:disabled {
     display: inline-flex;
   }
 
-  .thread {
-    padding: 14px 14px 6px;
-  }
-
   .topbar {
+    block-size: auto;
     flex-wrap: wrap;
-    gap: 8px;
-    padding: 8px 14px;
+    gap: 6px;
+    padding: 8px 12px;
   }
 
   .topbar__scene {
@@ -2992,6 +3530,15 @@ button:disabled {
     justify-content: flex-start;
     flex-wrap: wrap;
     overflow: visible;
+    font-size: 0.68rem;
+  }
+
+  .chiplet {
+    font-size: 0.68rem;
+  }
+
+  .thread {
+    padding: 14px 14px 6px;
   }
 
   .composer-zone {
@@ -2999,26 +3546,23 @@ button:disabled {
     flex: 0 0 auto;
   }
 
-  /* On a phone the row scrolls sideways instead of wrapping into a wall. */
   .actions__row {
     flex-wrap: nowrap;
     overflow-x: auto;
-    scrollbar-width: thin;
+    scrollbar-width: none;
     -webkit-overflow-scrolling: touch;
   }
 
-  .action {
-    min-inline-size: 110px;
+  .actions__row::-webkit-scrollbar {
+    display: none;
   }
 
-  /* Four pills plus the badge do not fit a phone; let the badge drop a line. */
-  .composer__bar {
-    flex-wrap: wrap;
-    row-gap: 4px;
+  .action {
+    min-inline-size: 112px;
   }
 
   .pill {
-    padding: 4px 7px;
-    font-size: 0.7rem;
+    padding: 4px 6px;
+    font-size: 0.68rem;
   }
 }

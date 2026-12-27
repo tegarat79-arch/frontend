@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import type { ReactNode } from 'react'
 import { t } from '../core/i18n.ts'
 import type { Lang } from '../core/types.ts'
+import { IconClose } from './icons.tsx'
 
 export function Sheet({
   open,
@@ -39,7 +40,7 @@ export function Sheet({
         <header className="sheet__head">
           <h2>{title}</h2>
           <button type="button" className="sheet__close" onClick={onClose} aria-label={t(lang, 'close')}>
-            ✕
+            <IconClose size={14} />
           </button>
         </header>
         <div className="sheet__body">{children}</div>
