@@ -6,13 +6,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { resolveLoc } from '../core/engine.ts'
 import {
-  clearSave,
+  adoptLegacySave,
+  deleteSession,
   freshGame,
-  loadSave,
+  lastSessionId,
+  loadIndex,
   loadSettings,
+  newSessionId,
+  readSession,
   saveSettings,
-  writeSave,
+  writeSession,
   type ProviderSettings,
+  type SessionMeta,
 } from '../core/persistence.ts'
 import {
   createDirectTransport,
@@ -57,17 +62,34 @@ export interface GameApi {
   setLang: (lang: Lang) => void
   updateSettings: (settings: ProviderSettings) => void
   missionPrompt: (mission: Mission) => string
+  /** The shelf: every run this browser knows about. */
+  sessions: SessionMeta[]
+  sessionId: string
+  openSession: (id: string) => void
+  newSession: () => void
+  removeSession: (id: string) => void
 }
 
-export function useGame(): GameApi {
+/**
+ * `seed` exists so a run can be reproduced (a shared link, a test): the opening a
+ * player gets is drawn from it, and drawing the same number twice must give the
+ * same first scene.
+ */
+export function useGame(seed?: number): GameApi {
   const [lang, setLangState] = useState<Lang>(detectLang)
-  // One read of the save slot: whether the origin form is needed depends on it,
-  // and asking twice would be sloppy.
+  // Boot: open the newest session, or rescue a pre-shelf save, or start one.
   const boot = useMemo(() => {
-    const saved = loadSave(detectLang())
-    return { saved, state: saved ?? freshGame(detectLang()) }
+    const lang = detectLang()
+    const rescued = adoptLegacySave(lang)
+    if (rescued) return { id: rescued.id, saved: rescued.state, sessions: loadIndex() }
+    const last = lastSessionId()
+    const saved = last ? readSession(last, lang) : undefined
+    if (last && saved) return { id: last, saved, sessions: loadIndex() }
+    return { id: newSessionId(), saved: undefined, sessions: loadIndex() }
   }, [])
-  const [state, setState] = useState<GameState>(boot.state)
+  const [sessionId, setSessionId] = useState(boot.id)
+  const [sessions, setSessions] = useState<SessionMeta[]>(boot.sessions)
+  const [state, setState] = useState<GameState>(boot.saved ?? freshGame(detectLang(), seed))
   const [originOpen, setOriginOpen] = useState(() => !boot.saved)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | undefined>()
@@ -106,9 +128,12 @@ export function useGame(): GameApi {
     }
   }, [settings.mode, settings.baseUrl, settings.model])
 
+  // Every turn writes the session it belongs to, and refreshes the shelf entry so
+  // the sidebar can say where that run currently is.
   useEffect(() => {
-    writeSave({ ...state, lang })
-  }, [state, lang])
+    writeSession(sessionId, { ...state, lang })
+    setSessions(loadIndex())
+  }, [state, lang, sessionId])
 
   const transport = useMemo(() => {
     if (settings.mode === 'direct') return createDirectTransport(settings)
@@ -154,25 +179,73 @@ export function useGame(): GameApi {
     await send(attempt.input, attempt.card)
   }, [send])
 
-  const startOrigin = useCallback((origin: Origin) => {
-    setState((previous) => {
-      const next = applyOrigin(previous, origin)
-      writeSave(next)
-      return next
-    })
-    setOriginOpen(false)
-  }, [])
+  const startOrigin = useCallback(
+    (origin: Origin) => {
+      setState((previous) => {
+        const next = applyOrigin(previous, origin)
+        writeSession(sessionId, next)
+        return next
+      })
+      setOriginOpen(false)
+    },
+    [sessionId],
+  )
 
   const skipOrigin = useCallback(() => setOriginOpen(false), [])
 
-  const restart = useCallback(() => {
-    clearSave()
-    setState(freshGame(lang))
-    setOriginOpen(true)
-    setLastSource(undefined)
-    setLastFallback(undefined)
-    setError(undefined)
-  }, [lang])
+  // "New" is a new session, not an erasure: the old run stays on the shelf with
+  // its own saves, which is the whole difference between a chat client and a toy.
+  const freshRun = useCallback(
+    (id: string) => {
+      setSessionId(id)
+      setState(freshGame(lang, seed))
+      setOriginOpen(true)
+      setLastSource(undefined)
+      setLastFallback(undefined)
+      setError(undefined)
+    },
+    [lang, seed],
+  )
+
+  const restart = useCallback(() => freshRun(newSessionId()), [freshRun])
+
+  const newSession = useCallback(() => freshRun(newSessionId()), [freshRun])
+
+  const openSession = useCallback(
+    (id: string) => {
+      if (id === sessionId) return
+      const saved = readSession(id, lang)
+      if (!saved) return
+      setSessionId(id)
+      setState(saved)
+      setOriginOpen(false)
+      setLastSource(undefined)
+      setLastFallback(undefined)
+      setError(undefined)
+    },
+    [lang, sessionId],
+  )
+
+  const removeSession = useCallback(
+    (id: string) => {
+      deleteSession(id)
+      const rest = loadIndex()
+      setSessions(rest)
+      // Deleting the run you are in has to land somewhere: the newest remaining
+      // session, or a fresh one.
+      if (id !== sessionId) return
+      const nextId = rest[0]?.id
+      const next = nextId ? readSession(nextId, lang) : undefined
+      if (nextId && next) {
+        setSessionId(nextId)
+        setState(next)
+        setOriginOpen(false)
+      } else {
+        freshRun(newSessionId())
+      }
+    },
+    [freshRun, lang, sessionId],
+  )
 
   const setLang = useCallback((next: Lang) => {
     setLangState(next)
@@ -221,5 +294,10 @@ export function useGame(): GameApi {
     setLang,
     updateSettings,
     missionPrompt,
+    sessions,
+    sessionId,
+    openSession,
+    newSession,
+    removeSession,
   }
 }

@@ -169,10 +169,188 @@ button:disabled {
   overflow: hidden;
 }
 
+/* The header belongs to the conversation column, not to the window: a chat client
+   keeps its sidebar running the full height beside it. */
+.col--thread .topbar {
+  border-block-end: 1px solid var(--line);
+}
+
 .shell {
   display: flex;
   flex: 1;
   min-block-size: 0;
+}
+
+/* The conversation list stays on the left in both directions: the app reads RTL
+   in Persian, but a sidebar that swaps sides is a different product. */
+[dir='rtl'] .shell {
+  flex-direction: row-reverse;
+}
+
+/* --------------------------------------------------------------- sidebar */
+
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  inline-size: 268px;
+  flex: 0 0 268px;
+  min-block-size: 0;
+  padding: 14px 10px 10px;
+  gap: 10px;
+  background: var(--bg-elev);
+  border-inline-end: 1px solid var(--line);
+}
+
+.sidebar__brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 6px 6px;
+}
+
+.sidebar__new {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--bg-elev-2);
+  color: var(--text);
+  font-size: 0.82rem;
+  text-align: start;
+}
+
+.sidebar__new:hover {
+  border-color: var(--dsh-brand-600);
+  background: color-mix(in srgb, var(--accent) 8%, var(--bg-elev-2));
+}
+
+.sidebar__label {
+  padding: 4px 8px 0;
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+
+.sidebar__list {
+  list-style: none;
+  margin: 0;
+  padding: 0 2px;
+  overflow-y: auto;
+  flex: 1;
+  min-block-size: 0;
+}
+
+.sidebar__list li {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+}
+
+.session {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-inline-size: 0;
+  padding: 8px 10px;
+  margin-block-end: 2px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-dim);
+  text-align: start;
+}
+
+.session:hover {
+  background: var(--bg-elev-2);
+  color: var(--text);
+}
+
+.session[data-active='true'] {
+  background: color-mix(in srgb, var(--accent) 11%, var(--bg-elev-2));
+  border-color: color-mix(in srgb, var(--accent) 32%, transparent);
+  color: var(--text);
+}
+
+.session__title {
+  font-size: 0.8rem;
+  line-height: 1.5;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.session__meta {
+  font-family: var(--font-mono);
+  font-size: 0.63rem;
+  color: var(--muted);
+}
+
+.session__delete {
+  position: absolute;
+  inset-inline-end: 4px;
+  inset-block-start: 4px;
+  inline-size: 18px;
+  block-size: 18px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--muted);
+  opacity: 0;
+  font-size: 0.8rem;
+  line-height: 1;
+}
+
+.sidebar__list li:hover .session__delete,
+.session__delete:focus-visible {
+  opacity: 1;
+}
+
+.session__delete:hover {
+  background: color-mix(in srgb, var(--dsh-red-400) 20%, transparent);
+  color: var(--dsh-red-100, var(--dsh-red-400));
+}
+
+.sidebar__empty {
+  padding: 10px;
+  font-size: 0.74rem;
+  line-height: 1.9;
+  color: var(--muted);
+}
+
+.sidebar__foot {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-block-start: 8px;
+  border-block-start: 1px solid var(--line-soft);
+}
+
+.sidebar__model {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  color: var(--muted);
+  padding-inline: 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sidebar__model[data-mode='model'] {
+  color: var(--good);
+}
+
+.sidebar__actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 .col {
@@ -198,7 +376,7 @@ button:disabled {
 
 /* The mission rail sits on the right in both reading directions. */
 [dir='rtl'] .col--rail {
-  order: -1;
+  order: 2;
   border-inline-start: none;
   border-inline-end: 1px solid var(--line);
 }
@@ -1498,8 +1676,49 @@ button:disabled {
 /* ---------------------------------------------------------------- narrow */
 
 @media (max-width: 980px) {
-  .shell {
+  .shell,
+  [dir='rtl'] .shell {
     flex-direction: column;
+  }
+
+  /* On a phone the shelf becomes a strip along the top, so the thread still
+     gets the screen. */
+  .sidebar {
+    inline-size: auto;
+    flex: 0 0 auto;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    border-inline-end: none;
+    border-block-end: 1px solid var(--line);
+    overflow-x: auto;
+  }
+
+  .sidebar__brand,
+  .sidebar__label,
+  .sidebar__foot {
+    display: none;
+  }
+
+  .sidebar__new {
+    white-space: nowrap;
+    flex: 0 0 auto;
+  }
+
+  .sidebar__list {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+
+  .sidebar__list li {
+    flex: 0 0 auto;
+  }
+
+  .session {
+    max-inline-size: 200px;
   }
 
   /* The rail is a drawer on a phone: chat gets the whole screen. */

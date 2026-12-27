@@ -8,6 +8,10 @@ export type Dict = {
   tagline: string
   narratedBy: string
   newGame: string
+  sessions: string
+  newSession: string
+  sessionsEmpty: string
+  deleteSession: string
   restart: string
   restartConfirm: string
   cancel: string
@@ -168,6 +172,10 @@ export const fa: Dict = {
   tagline: 'روایتی تعاملی به زبان دومشخص',
   narratedBy: 'روایتگر',
   newGame: 'شروع تازه',
+  sessions: 'گفت‌وگوها',
+  newSession: 'گفت‌وگوی تازه',
+  sessionsEmpty: 'هنوز چیزی شروع نکرده‌ای؛ اولین گفت‌وگو همین‌جاست.',
+  deleteSession: 'حذف این گفت‌وگو',
   restart: 'شروع دوباره',
   restartConfirm: 'بازی از ابتدا شروع شود؟ پیشرفت فعلی پاک میشود.',
   cancel: 'بیخیال',
@@ -327,6 +335,10 @@ export const en: Dict = {
   tagline: 'A second-person interactive narrative',
   narratedBy: 'Narrator',
   newGame: 'New game',
+  sessions: 'Conversations',
+  newSession: 'New conversation',
+  sessionsEmpty: 'Nothing started yet. The first one is right here.',
+  deleteSession: 'Delete this conversation',
   restart: 'Restart',
   restartConfirm: 'Start over? Current progress will be lost.',
   cancel: 'Never mind',

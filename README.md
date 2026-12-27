@@ -39,6 +39,7 @@ fetched at runtime: fonts, art, the engine and the narrator prompt are inlined.
 
 | Surface | What it does |
 |---|---|
+| Conversation list (left) | A shelf of runs, newest first, each with its own save: the hour and place it is standing in, and the first thing you said as its title. "گفت‌وگوی تازه" starts another without erasing this one; × deletes just that one. The language switch and provider badge live in its footer, where a chat client keeps them. |
 | Narrator thread | Second-person prose, stamped with day / time / place, streaming into a comfortable reading column |
 | Mission rail (right) | Separated rectangles for **missions** and **events**; hover or press-and-hold for summary, steps and stakes; click to jump into that thread |
 | Action cards (above input) | 3–5 things you can do *right now*; each has a title, a hold-to-read description and a cost |
@@ -51,6 +52,21 @@ fetched at runtime: fonts, art, the engine and the narrator prompt are inlined.
 | Independent cast | Each named character has wants, fears, a speech register and a private clock that runs whether or not the player looks; when it completes, the world reports a consequence the player did not cause |
 | Thread lifecycle | Missions and events can be **absorbed** by another thread or **expire** on a wall clock — neither is deleted: the rail keeps the row, dimmed, with a pointer to where it went |
 | Language | Persian (RTL) and English (LTR), switchable at any time — the world data is stored bilingually, so switching is a view change, not a reset |
+
+## Two runs do not start the same way
+
+`src/core/openings.ts` holds authored openings: the dead terminal at 03:40 with
+Mira awake beside you; the reservoir stair at 05:10 with Karim counting barrels;
+the laundry at 23:20 with Naneh Nesa behind the ration book; the relay shed at
+04:50 with nobody but a truck engine below the ridge; the depot yard at 06:30 with
+two people who will not look at each other. Each carries its own place, weather,
+hour, threat level, company and the one deadline that is already running — so a
+seed decides where you come in, not the script.
+
+The seed picks the opening and the app holds it: same seed, same first paragraph
+(tested). A new conversation draws another. If you fill in your own starting point
+on the origin form, your sentence becomes the first line and the opening's hook is
+kept after it — your answer outranks ours.
 
 ## Quick start
 

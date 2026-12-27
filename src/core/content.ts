@@ -7,6 +7,7 @@
  */
 
 import { composeCards } from './cards.ts'
+import { openingById, pickOpening, type Opening, type OpeningId } from './openings.ts'
 import { STARTING_SKILLS } from './skills.ts'
 import type {
   GraphEdge,
@@ -52,7 +53,21 @@ const character = (c: Character): Character => c
 
 const fact = (f: Fact): Fact => f
 
-export function seedState(lang: 'fa' | 'en', seed = Date.now() % 100000): GameState {
+export function seedState(
+  lang: 'fa' | 'en',
+  seed = Date.now() % 100000,
+  /**
+   * Which opening to build.
+   *
+   * Omitted means the canonical one: `seedState` is used all over the test suite
+   * and by tools that want a known world. A *player* never calls it directly —
+   * `freshState` draws an opening from the seed, which is what makes two runs
+   * start in different places.
+   */
+  openingId?: OpeningId | 'ashfall',
+): GameState {
+  // 'ashfall' is the name the canonical opening has always had; keep it working.
+  const opening: Opening = openingById(openingId === 'ashfall' ? 'terminal' : (openingId as OpeningId | undefined))
   const conditions: Condition[] = [
     {
       id: 'dehydrated',
@@ -373,6 +388,54 @@ export function seedState(lang: 'fa' | 'en', seed = Date.now() % 100000): GameSt
     { from: 'karim-quota', to: 'water-first', kind: 'hints' },
   ]
 
+  // Who is standing there, and which deadline is already moving, come from the
+  // opening — the city is shared, the entry point is not.
+  const castHere = characters.map((entry) => {
+    const here = opening.present.includes(entry.id as 'mira' | 'sgt-karim' | 'nesa')
+    return here
+      ? { ...entry, presence: 'present' as const, proximity: 'here' as const, pull: 70 }
+      : { ...entry, presence: 'offstage' as const }
+  })
+
+  const threadState = missions.map((entry) => {
+    if (entry.id === opening.urgent) {
+      return { ...entry, status: 'active' as const, urgency: 3 as const }
+    }
+    // A thread the player has never heard of is not "open" yet.
+    return entry.id === 'water-first' && opening.urgent !== 'water-first'
+      ? { ...entry, status: 'open' as const, urgency: 2 as const }
+      : { ...entry, status: 'open' as const, urgency: Math.min(entry.urgency, 2) as 0 | 1 | 2 }
+  })
+
+  const hurts: Condition[] =
+    opening.condition === 'wet'
+      ? [
+          {
+            id: 'wet-through',
+            title: { fa: 'خیسِ تا کمر', en: 'Soaked to the waist' },
+            note: {
+              fa: 'شلوارت از آب مخزن سنگین است و باد که بخورد، سردت می‌شود.',
+              en: 'Your trousers are heavy with reservoir water; any wind will find you.',
+            },
+            severity: 'info',
+            turns: 5,
+          },
+        ]
+      : opening.condition === 'cold'
+        ? [
+            {
+              id: 'cold-hands',
+              title: { fa: 'دستِ سرد', en: 'Cold hands' },
+              note: {
+                fa: 'انگشت‌هایت آن‌قدر سردند که دکمه و ماشه را با تأخیر پیدا می‌کنی.',
+                en: 'Your fingers are cold enough that buttons and triggers arrive late.',
+              },
+              severity: 'info',
+              turns: 4,
+            },
+          ]
+        : []
+
   const base: GameState = {
     version: 1,
     lang,
@@ -380,24 +443,24 @@ export function seedState(lang: 'fa' | 'en', seed = Date.now() % 100000): GameSt
     turn: 0,
     scene: {
       day: 1,
-      time: '03:40',
-      place: { fa: 'ترمینال متروک', en: 'Dead terminal' },
-      weather: { fa: 'خاکسترِ نمناک', en: 'Damp ash' },
-      threat: 1,
+      time: opening.time,
+      place: opening.place,
+      weather: opening.weather,
+      threat: opening.threat as GameState['scene']['threat'],
     },
     player: {
       name: { fa: 'تو', en: 'You' },
       vitals: { health: 74, mind: 58, stamina: 41, hunger: 62, thirst: 81 },
-      conditions,
+      conditions: [...conditions, ...hurts],
       // What a survivor in this city can do before the origin form says anything
       // more specific. The form is what turns this into a trade.
       skills: STARTING_SKILLS,
     },
     inventory,
     relations,
-    characters,
+    characters: castHere,
     facts,
-    missions,
+    missions: threadState,
     edges,
     cards: [],
     decisions: [],
@@ -410,13 +473,13 @@ export function seedState(lang: 'fa' | 'en', seed = Date.now() % 100000): GameSt
       places: [
         {
           id: 'place-1',
-          name: { fa: 'ترمینال متروک', en: 'Dead terminal' },
+          name: opening.place,
           note: {
-            fa: 'خاکستر نمناک — جایی که چشم باز کردی.',
-            en: 'Damp ash — where you opened your eyes.',
+            fa: `${opening.weather.fa} — جایی که چشم باز کردی.`,
+            en: `${opening.weather.en} — where you opened your eyes.`,
           },
           day: 1,
-          time: '03:40',
+          time: opening.time,
         },
         {
           id: 'place-2',
@@ -432,12 +495,9 @@ export function seedState(lang: 'fa' | 'en', seed = Date.now() % 100000): GameSt
         id: 'e0',
         role: 'narrator',
         day: 1,
-        time: '03:40',
-        place: { fa: 'ترمینال متروک', en: 'Dead terminal' },
-        text: {
-          fa: 'چشم که باز میکنی، اول بوی گازوئیل است و بعد سنگینی چیزی که روی سینهات نشسته. سقف ترمینال نیمهفروریخته و آسمان از شکافش خاکستری است. کنار تو، میرا نشسته و به چیزی خیره شده که در دستش است. سه ساعت تا روشنشدن هوا مانده و آب نداری.\n\nبلند میشوی. صدای خِرخِر فلزی از انتهای سالن میآید؛ سه بار، مثل همیشه.',
-          en: 'You open your eyes to diesel first, then the weight of something sitting on your chest. The terminal roof is half-collapsed and the sky through the break is grey. Beside you Mira sits, staring at whatever is in her hands. Three hours until light, and you have no water.\n\nYou get up. A metallic cough comes from the far end of the hall — three times, as always.',
-        },
+        time: opening.time,
+        place: opening.place,
+        text: opening.wake,
       },
     ],
   }
@@ -453,4 +513,11 @@ export function seedState(lang: 'fa' | 'en', seed = Date.now() % 100000): GameSt
   // The opening row is compiled from the opening situation, never authored by
   // hand — so the deck and the world can never disagree.
   return { ...owned, cards: composeCards(owned) }
+}
+
+/**
+ * A run as a player gets it: place, hour, company and deadline come from the seed.
+ */
+export function freshState(lang: 'fa' | 'en', seed = Date.now() % 100000): GameState {
+  return seedState(lang, seed, pickOpening(seed).id)
 }

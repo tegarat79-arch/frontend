@@ -102,23 +102,28 @@ export function applyOrigin(state: GameState, origin: Origin): GameState {
     skills: mergeSkills(state.player.skills, skillsFromOrigin(described, state.lang)),
   }
 
-  // The opening address: the narrator's first line now belongs to this character.
-  const address: Loc = origin.context.fa
-    ? {
-        fa: `تو ${origin.name} هستی. ${origin.temperament.fa} ${origin.looks.fa}`.trim(),
-        en: `You are ${origin.name}. ${origin.temperament.en} ${origin.looks.en}`.trim(),
-      }
-    : {
-        fa: `تو ${origin.name} هستی.`,
-        en: `You are ${origin.name}.`,
-      }
-
+  /**
+   * The opening paragraph is the room, not a form letter.
+   *
+   * This used to *replace* the scene's first line with "You are <name>. <looks>",
+   * which is why every run opened on the same flat address no matter where the
+   * seed had put the player. Now the composed opening stands; if the player filled
+   * in their own starting point, that sentence becomes the first line and the
+   * opening's own hook is kept after it, because their answer is the more specific
+   * truth. Their name and body live in the ORIGIN section the narrator reads.
+   */
+  const chosen = resolveLoc(origin.start ?? { fa: '', en: '' }, state.lang).trim()
   const firstNarrator = state.log.findIndex((entry) => entry.role === 'narrator')
   const log =
-    firstNarrator >= 0
-      ? state.log.map((entry, index) =>
-          index === firstNarrator ? { ...entry, text: address } : entry,
-        )
+    firstNarrator >= 0 && chosen
+      ? state.log.map((entry, index) => {
+          if (index !== firstNarrator) return entry
+          const paragraphs = resolveLoc(entry.text, state.lang).split('\n\n')
+          const hook = paragraphs.length > 1 ? paragraphs[paragraphs.length - 1]! : paragraphs[0]!
+          const text: Loc =
+            state.lang === 'fa' ? { fa: `${chosen}\n\n${hook}`, en: entry.text.en } : { fa: entry.text.fa, en: `${chosen}\n\n${hook}` }
+          return { ...entry, text }
+        })
       : state.log
 
   return { ...state, player, origin, log }

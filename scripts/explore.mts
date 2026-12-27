@@ -23,7 +23,7 @@
  */
 
 import { PROMPT_TOTAL_CAP, promptCachePrefix, promptReport } from '../src/core/prompt.ts'
-import { seedState } from '../src/core/content.ts'
+import { freshState } from '../src/core/content.ts'
 import { applyOrigin, makeOrigin } from '../src/core/origin.ts'
 import { directoryPeople, directoryPlaces } from '../src/core/directory.ts'
 import { assessAttempt } from '../src/core/resolve.ts'
@@ -123,7 +123,8 @@ async function session(
   originPast: string,
   verbs: string[] = SCENES,
 ): Promise<GameState> {
-  let state: GameState = seedState(lang, 4000 + rounds)
+  // A player's run, not the canonical fixture: the opening must come from the seed.
+  let state: GameState = freshState(lang, 4000 + rounds)
   state = applyOrigin(
     state,
     makeOrigin(
