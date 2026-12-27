@@ -56,9 +56,18 @@ Its output is a function of `(seed, turn, input)`, so a bug is reproducible.
 
 ## State and persistence
 
-`GameState` is one object; persistence is one versioned key in `localStorage`
-(`ravi.save.v1`). Provider settings are a second key that deliberately excludes
-the API key. Content is stored as `{fa, en}` pairs, so the language switch never
+`GameState` is one object; the shelf is one index plus one key per session in
+`localStorage` (`ravi.sessions.v2` / `ravi.session.v2:<id>`). Provider settings are
+a separate key that deliberately excludes the API key.
+
+Two rules about that shelf, both learned the hard way:
+
+* **a reload never opens a run for you.** The boot path starts a new session and
+  shows the form; reopening yesterday's story is a click in the sidebar. An earlier
+  build restored the newest run on load, and the first thing a player saw was
+  hundreds of words of a story they did not remember opening;
+* **`v1` is dead.** Those keys were written by builds whose prose could come from a
+  scripted stand-in narrator, so they are ignored rather than migrated. Content is stored as `{fa, en}` pairs, so the language switch never
 rewrites state — and a test asserts every seed string has both sides.
 
 ## Where the DeepSeek Harness plugin plugs in

@@ -43,7 +43,6 @@ export function Composer({
           {t(lang, 'mindOn')} — {t(lang, 'mindHint')}
         </div>
       ) : null}
-      {channel === 'scene' ? <p className="composer__free">{t(lang, 'composerFree')}</p> : null}
       <div className="composer__field">
         <textarea
           ref={areaRef}

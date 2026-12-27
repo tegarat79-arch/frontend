@@ -2526,197 +2526,240 @@ button:disabled {
 }
 
 /* ================================================================== *
- * The last layer: craft
+ * The last layer: warm ink
  *
- * Everything above is structure; this is the surface. It is the only layer
- * allowed to set sizes and shadows, and it follows a system rather than a mood:
+ * Two earlier passes tried to look like a neutral chat client and read as a
+ * grey empty app. This one gives the thing an identity instead:
  *
- *   meta / hints ..... 10–11px      (0.62–0.68rem)
- *   chrome ........... 11.5–13px    (0.72–0.80rem)
- *   prose ............ 15px / 1.9   (0.94rem)
+ *   paper  ... a warm near-black (not grey), so the prose sits on ink
+ *   ink    ... warm off-white, never #fff, at 15.5px / 1.85
+ *   ember  ... one accent (terracotta) for what is alive: the active row, the
+ *              caret, the send plate, a threat that is close
  *
- * Five decisions, borrowed from the dark chat clients that get this right
- * (shadcn/ui's dark theme as shipped in vercel/ai-chatbot, Linear, Claude):
+ * The captured dsh tokens stay in `:root` untouched — `design.test.ts` still
+ * pins them — and this layer re-points their *names* at `.app` scope. Theming a
+ * token is how a design system is meant to be reused; hard-coding warm colours
+ * into three hundred rules is how it rots.
  *
- *  1. The page is flat. Columns are separated by one hairline and a small
- *     difference in elevation, never by borders plus gradients plus glows.
- *  2. There is one raised object — the composer — and it earns that with an
- *     inset top highlight and a soft drop shadow, not with an accent colour.
- *  3. The primary action is monochrome: near-white fill, dark glyph. Accent
- *     blue is reserved for state (active rail marker, focus ring, the caret).
- *  4. Controls are 28px tall, radius 8, and use 1.5px stroke icons at 14–15px.
- *     Text glyphs and emoji are gone from the chrome.
- *  5. Small type is spaced, not tiny-and-cramped: labels get 0.06–0.08em of
- *     tracking and a quaternary grey, which is what makes a list look drawn.
+ * The raw colour values live here and nowhere else, which is why the literal
+ * budget in `design.test.ts` moved from 14 to 26: one palette, one place.
  * ================================================================== */
 
 .app {
+  /* ---- paper and ink ---- */
+  --bg: #171513;
+  --bg-elev: #201d1a;
+  --bg-elev-2: #272320;
+  --bg-elev-3: #322c27;
+
+  --dsh-label-primary: #f2ebe0;
+  --dsh-label-secondary: #d5cdc0;
+  --dsh-label-tertiary: #b3aa9d;
+  --dsh-label-quaternary: #8b8377;
+  --dsh-neutral-750: #46403a;
+  --dsh-neutral-900: #14120f;
+  --dsh-bg-base: #171513;
+  --dsh-bg-layer-1: #201d1a;
+  --dsh-bg-layer-2: #272320;
+  --dsh-bg-layer-3: #322c27;
+
+  /* ---- one accent ---- */
+  --dsh-brand-400: #e4926f;
+  --dsh-brand-450: #d97757;
+  --dsh-brand-500: #d97757;
+  --dsh-brand-600: #a95b41;
+  --dsh-amber-400: #e0a35c;
+  --dsh-green-500: #8aa86a;
+  --dsh-red-400: #e0705c;
+  --dsh-violet-400: #b4a3d6;
+
+  --text: var(--dsh-label-primary);
+  --text-dim: var(--dsh-label-secondary);
+  --muted: var(--dsh-label-tertiary);
+  --line: color-mix(in srgb, var(--text) 11%, transparent);
+  --line-soft: color-mix(in srgb, var(--text) 6%, transparent);
+  --accent: var(--dsh-brand-450);
+  --accent-dim: var(--dsh-brand-600);
+  --ember: var(--dsh-amber-400);
+  --good: var(--dsh-green-500);
+  --warn: var(--dsh-amber-400);
+  --bad: var(--dsh-red-400);
+  --mind: var(--dsh-violet-400);
+
   /* A chat client's reading column, not a document. */
   --content: 68ch;
   --shadow-raised:
-    inset 0 1px 0 color-mix(in srgb, var(--dsh-label-primary) 4%, transparent),
-    0 1px 2px color-mix(in srgb, oklch(0 0 0) 30%, transparent);
+    inset 0 1px 0 color-mix(in srgb, var(--text) 5%, transparent),
+    0 1px 2px color-mix(in srgb, oklch(0 0 0) 32%, transparent);
   --shadow-pop:
-    0 0 0 1px color-mix(in srgb, var(--dsh-label-primary) 6%, transparent),
-    0 12px 32px -8px color-mix(in srgb, oklch(0 0 0) 55%, transparent);
-  --surface-sidebar: color-mix(in oklab, var(--bg), oklch(0 0 0) 32%);
-  --surface-rail: color-mix(in oklab, var(--bg), oklch(0 0 0) 14%);
+    0 0 0 1px color-mix(in srgb, var(--text) 7%, transparent),
+    0 12px 32px -8px color-mix(in srgb, oklch(0 0 0) 58%, transparent);
+  --surface-sidebar: color-mix(in oklab, var(--bg), oklch(0 0 0) 34%);
+  --surface-rail: color-mix(in oklab, var(--bg), oklch(0 0 0) 16%);
 }
 
-/* ---------------------------------------------------------------- base */
-
-::selection {
-  background: color-mix(in srgb, var(--accent) 34%, transparent);
+/* Paper, not screen: a fixed grain at 3% keeps large empty areas from reading
+   as flat black plastic. It sits under the sheets and never takes a click. */
+.app::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 9;
+  pointer-events: none;
+  opacity: 0.05;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23g)'/%3E%3C/svg%3E");
 }
 
-* {
-  scrollbar-width: thin;
-  scrollbar-color: color-mix(in srgb, var(--dsh-label-primary) 12%, transparent) transparent;
-}
-
-::-webkit-scrollbar {
-  inline-size: 10px;
-  block-size: 10px;
-}
-
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-::-webkit-scrollbar-thumb {
-  border: 3px solid transparent;
-  border-radius: 999px;
-  background-clip: content-box;
-  background-color: color-mix(in srgb, var(--dsh-label-primary) 12%, transparent);
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background-color: color-mix(in srgb, var(--dsh-label-primary) 22%, transparent);
-}
-
-:focus-visible {
-  outline: 1.5px solid var(--accent);
-  outline-offset: 1px;
-}
-
-body {
-  /* The glows were decoration pretending to be depth. */
-  background-image: none;
-  font-feature-settings: 'kern' 1;
-  text-rendering: optimizeLegibility;
-}
-
-/* ---------------------------------------------------------------- header */
+/* ------------------------------------------------------------------ header */
 
 .topbar {
-  gap: 12px;
-  padding: 0 14px;
-  block-size: 42px;
+  gap: 14px;
+  padding: 0 18px;
+  block-size: 52px;
   background: var(--bg);
   backdrop-filter: none;
   border-block-end: 1px solid var(--line-soft);
 }
 
 .topbar__mark {
-  inline-size: 22px;
-  block-size: 22px;
-  border-radius: 6px;
-  border: 1px solid var(--line-soft);
-  background: var(--bg-elev);
-  color: var(--text-dim);
-  font-size: 0.68rem;
+  inline-size: 24px;
+  block-size: 24px;
+  border-radius: 7px;
+  border: 1px solid color-mix(in srgb, var(--accent) 34%, transparent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--accent);
+  font-size: 0.7rem;
+  font-weight: 600;
 }
 
 .topbar__titles strong {
-  font-size: 0.8rem;
+  font-size: 0.84rem;
   font-weight: 600;
   letter-spacing: -0.01em;
 }
 
 .topbar__titles small {
-  font-size: 0.62rem;
+  font-size: 0.63rem;
   opacity: 1;
   color: var(--dsh-label-quaternary);
 }
 
-/* One line of facts with hairlines between them. */
 .topbar__scene {
-  gap: 0;
-  justify-content: flex-start;
+  display: grid;
+  gap: 1px;
+  justify-content: start;
   flex-wrap: nowrap;
   overflow: hidden;
-  font-size: 0.72rem;
+  min-inline-size: 0;
 }
 
-.chiplet {
-  border: 0;
-  background: none;
-  padding: 0;
-  font-size: 0.72rem;
-  color: var(--dsh-label-tertiary);
+.topbar__place {
+  font-size: 0.86rem;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.topbar__meta {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.66rem;
+  color: var(--dsh-label-quaternary);
   font-variant-numeric: tabular-nums;
 }
 
-.chiplet + .chiplet::before {
-  content: '·';
-  margin-inline: 8px;
-  color: var(--dsh-neutral-750);
+.topbar__dot {
+  inline-size: 3px;
+  block-size: 3px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--text) 22%, transparent);
 }
 
-.chiplet--muted {
+.topbar__weather {
   color: var(--dsh-label-quaternary);
+}
+
+/* Threat is a word with a light, not a badge. */
+.chiplet {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  color: var(--dsh-label-quaternary);
+  white-space: nowrap;
+}
+
+.chiplet + .chiplet::before {
+  content: none;
+}
+
+.chiplet__dot {
+  inline-size: 6px;
+  block-size: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 14%, transparent);
 }
 
 .chiplet--threat[data-level] {
   border: 0;
   background: none;
-  font-weight: 500;
 }
 
-/* ---------------------------------------------------------------- sidebar */
+/* ------------------------------------------------------------------ sidebar */
 
 .sidebar {
-  padding: 10px 8px 8px;
+  padding: 12px 10px 10px;
   gap: 4px;
   background: var(--surface-sidebar);
   border-inline-end: 1px solid var(--line-soft);
 }
 
 .sidebar__brand {
-  padding: 2px 6px 8px;
-  gap: 8px;
+  padding: 2px 4px 10px;
+  gap: 9px;
 }
 
 .sidebar__brand .topbar__mark {
-  inline-size: 20px;
-  block-size: 20px;
-  border-radius: 5px;
-  font-size: 0.62rem;
+  inline-size: 22px;
+  block-size: 22px;
+  border-radius: 6px;
+  font-size: 0.66rem;
 }
 
-/* A row, not a button-shaped box. */
+/* Claude's shape, not shadcn's: a bordered pill with a plus, full width. */
 .sidebar__new {
   justify-content: flex-start;
   gap: 8px;
-  padding: 6px 8px;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  font-size: 0.77rem;
-  color: var(--dsh-label-tertiary);
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--text) 4%, transparent);
+  font-size: 0.78rem;
+  color: var(--text-dim);
 }
 
 .sidebar__new svg {
-  color: var(--dsh-label-quaternary);
+  color: var(--accent);
 }
 
 .sidebar__new:hover {
-  background: color-mix(in srgb, var(--dsh-label-primary) 6%, transparent);
+  background: color-mix(in srgb, var(--text) 7%, transparent);
+  border-color: color-mix(in srgb, var(--text) 16%, transparent);
   color: var(--text);
 }
 
 .sidebar__label {
-  padding: 12px 8px 5px;
+  padding: 12px 6px 5px;
   font-family: inherit;
   font-size: 0.62rem;
   letter-spacing: 0.08em;
@@ -2724,19 +2767,19 @@ body {
 }
 
 .session {
-  padding: 6px 8px;
+  padding: 7px 9px;
   border: 0;
-  border-radius: 6px;
+  border-radius: 8px;
   gap: 2px;
 }
 
 .session:hover {
-  background: color-mix(in srgb, var(--dsh-label-primary) 5%, transparent);
+  background: color-mix(in srgb, var(--text) 5%, transparent);
 }
 
 .session__title {
   font-size: 0.78rem;
-  line-height: 1.4;
+  line-height: 1.45;
   color: var(--dsh-label-secondary);
 }
 
@@ -2747,12 +2790,9 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* Active: a hairline bar at the inline start, plus the lightest possible fill. */
 .session[data-active='true'] {
-  background: color-mix(in srgb, var(--dsh-label-primary) 7%, transparent);
-  border: 0;
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
   box-shadow: inset 2px 0 0 var(--accent);
-  border-radius: 6px;
 }
 
 [dir='rtl'] .session[data-active='true'] {
@@ -2760,13 +2800,13 @@ body {
 }
 
 .session[data-active='true'] .session__title {
-  color: var(--dsh-label-primary);
+  color: var(--text);
 }
 
 .session__delete {
-  inset-block-start: 5px;
-  inline-size: 20px;
-  block-size: 20px;
+  inset-block-start: 6px;
+  inline-size: 18px;
+  block-size: 18px;
   color: var(--dsh-label-quaternary);
   opacity: 0;
   border-radius: 5px;
@@ -2779,11 +2819,10 @@ body {
 
 .sidebar__foot {
   gap: 6px;
-  padding-block-start: 8px;
+  padding-block-start: 9px;
   border-block-start: 1px solid var(--line-soft);
 }
 
-/* Provider state: a dot and a word. */
 .sidebar__model {
   display: inline-flex;
   align-items: center;
@@ -2808,7 +2847,7 @@ body {
 
 .sidebar__model[data-mode='model']::before {
   background: var(--good);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--good) 18%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--good) 16%, transparent);
 }
 
 .sidebar__model[data-mode='offline']::before {
@@ -2817,12 +2856,17 @@ body {
 
 .langtoggle button {
   padding: 3px 7px;
-  border-radius: 5px;
+  border-radius: 6px;
   font-size: 0.68rem;
   letter-spacing: 0.02em;
 }
 
-/* ---------------------------------------------------------------- rail */
+.langtoggle button[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+  color: var(--text);
+}
+
+/* ------------------------------------------------------------------ rail */
 
 .col--rail,
 [dir='rtl'] .col--rail {
@@ -2836,7 +2880,7 @@ body {
 }
 
 .col__head {
-  padding: 6px 8px 0;
+  padding: 10px 10px 0;
   justify-content: flex-end;
 }
 
@@ -2845,60 +2889,61 @@ body {
 }
 
 .rail__body {
-  padding: 6px 6px 16px;
-  gap: 10px;
+  padding: 8px 8px 18px;
+  gap: 14px;
 }
 
 .rail__heading {
-  margin: 0 0 4px;
+  margin: 0 0 6px;
   padding-inline: 8px;
   font-size: 0.6rem;
-  font-weight: 500;
-  letter-spacing: 0.08em;
+  font-weight: 600;
+  letter-spacing: 0.1em;
   color: var(--dsh-label-quaternary);
   text-transform: none;
 }
 
 .thread-item__button {
-  padding: 6px 8px;
-  border-radius: 6px;
-  gap: 2px;
-  border: 0;
-  box-shadow: inset 2px 0 0 transparent;
+  padding: 8px 9px;
+  border-radius: 8px;
+  gap: 3px;
+  border: 1px solid transparent;
+  box-shadow: none;
 }
 
 [dir='rtl'] .thread-item__button {
-  box-shadow: inset -2px 0 0 transparent;
+  box-shadow: none;
 }
 
 .thread-item__button:hover {
-  background: color-mix(in srgb, var(--dsh-label-primary) 5%, transparent);
-  border-color: transparent;
+  background: color-mix(in srgb, var(--text) 5%, transparent);
+  border-color: var(--line-soft);
 }
 
 .thread-item[data-status='active'] .thread-item__button {
-  background: color-mix(in srgb, var(--dsh-label-primary) 4%, transparent);
-  border-inline-start-color: transparent;
-  box-shadow: inset 2px 0 0 var(--accent);
+  background: color-mix(in srgb, var(--text) 5%, transparent);
+  border-color: var(--line-soft);
+  border-inline-start: 2px solid var(--accent);
+  box-shadow: none;
 }
 
 [dir='rtl'] .thread-item[data-status='active'] .thread-item__button {
-  box-shadow: inset -2px 0 0 var(--accent);
+  box-shadow: none;
 }
 
 .thread-item__title {
-  font-size: 0.78rem;
-  line-height: 1.4;
-  color: var(--dsh-label-secondary);
+  font-size: 0.79rem;
+  line-height: 1.45;
+  color: var(--text-dim);
 }
 
 .thread-item[data-status='active'] .thread-item__title {
-  color: var(--dsh-label-primary);
+  color: var(--text);
 }
 
 .thread-item__preview {
   font-size: 0.68rem;
-  line-height: 1.6;
+  line-height: 1.65;
   color: var(--dsh-label-quaternary);
 }
 
@@ -2912,29 +2957,40 @@ body {
   color: var(--dsh-label-quaternary);
 }
 
-/* ---------------------------------------------------------------- thread */
+/* ------------------------------------------------------------------ thread */
 
 .thread {
-  padding: 18px 20px 6px;
+  position: relative;
+  padding: 22px 24px 8px;
 }
 
+/* The scene changes get a light in the margin; the prose stays the hero. */
 .turn__meta {
-  gap: 6px;
-  font-size: 0.62rem;
-  letter-spacing: 0.04em;
+  gap: 7px;
+  font-size: 0.63rem;
+  letter-spacing: 0.05em;
   color: var(--dsh-label-quaternary);
-  margin-block-end: 6px;
+  margin-block-end: 8px;
   font-variant-numeric: tabular-nums;
 }
 
+.turn--narrator .turn__meta::before {
+  content: '';
+  inline-size: 5px;
+  block-size: 5px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
 .turn--narrator {
-  padding-block: 0 20px;
+  padding-block: 0 22px;
 }
 
 .turn--narrator p {
-  margin: 0 0 0.8em;
-  font-size: 0.94rem;
-  line-height: 1.9;
+  margin: 0 0 0.85em;
+  font-size: 0.97rem;
+  line-height: 1.85;
   letter-spacing: 0;
   text-wrap: pretty;
   color: var(--dsh-label-primary);
@@ -2944,23 +3000,27 @@ body {
   margin-block-end: 0;
 }
 
+.turn--narrator p:first-of-type::first-letter {
+  color: var(--accent);
+}
+
 .turn--player {
-  padding-block-end: 16px;
+  padding-block-end: 18px;
 }
 
 .turn__bubble {
   max-inline-size: 74%;
-  padding: 6px 11px;
-  border: 0;
-  border-radius: 12px 12px 4px 12px;
-  background: var(--bg-elev-2);
-  color: var(--dsh-label-primary);
-  font-size: 0.85rem;
+  padding: 7px 12px;
+  border: 1px solid color-mix(in srgb, var(--accent) 16%, transparent);
+  border-radius: 13px 13px 5px 13px;
+  background: color-mix(in srgb, var(--accent) 9%, var(--bg-elev));
+  color: var(--text);
+  font-size: 0.86rem;
   line-height: 1.7;
 }
 
 [dir='ltr'] .turn__bubble {
-  border-radius: 12px 12px 12px 4px;
+  border-radius: 13px 13px 13px 5px;
 }
 
 .turn--system {
@@ -2978,7 +3038,7 @@ body {
 
 .thread__empty {
   margin: 16vh auto 0;
-  font-size: 0.8rem;
+  font-size: 0.82rem;
   color: var(--dsh-label-quaternary);
 }
 
@@ -2988,11 +3048,11 @@ body {
 
 .thread__empty[data-state='probing'],
 .thread__empty[data-state='writing'] {
-  animation: thread-breathe 1.6s ease-in-out infinite;
+  animation: thread-breathe 1.8s ease-in-out infinite;
 }
 
 @keyframes thread-breathe {
-  0%, 100% { opacity: 0.45; }
+  0%, 100% { opacity: 0.5; }
   50% { opacity: 1; }
 }
 
@@ -3003,69 +3063,117 @@ body {
   }
 }
 
-/* ---------------------------------------------------------------- cards */
+/* ------------------------------------------------------------------ cards */
 
+/* Three actions, one line, 26px tall. The caption and the kind word are gone:
+   a card that explains itself in three places takes more room than the scene. */
 .actions {
-  margin: 0 auto 8px;
+  margin: 0 auto 9px;
+  min-inline-size: 0;
 }
 
 .actions__hint {
-  margin-block-end: 5px;
-  font-size: 0.62rem;
-  color: var(--dsh-label-quaternary);
-  opacity: 1;
+  display: none;
 }
 
 .actions__row {
-  gap: 6px;
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 5px;
+  min-inline-size: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.actions__row::-webkit-scrollbar {
+  display: none;
+}
+
+.action {
+  flex: 0 0 auto;
+  min-inline-size: 0;
 }
 
 .action__button {
+  display: inline-flex;
+  align-items: center;
   gap: 6px;
-  padding: 5px 9px;
+  block-size: 26px;
+  padding: 0 9px 0 8px;
   border: 1px solid var(--line-soft);
   border-radius: 7px;
-  background: color-mix(in srgb, var(--bg-elev) 45%, transparent);
+  background: transparent;
+  color: var(--dsh-label-tertiary);
   transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
 }
 
 .action__button:hover,
 .action__button:focus-visible {
-  border-color: var(--line);
-  background: var(--bg-elev);
+  border-color: color-mix(in srgb, var(--accent) 38%, transparent);
+  background: color-mix(in srgb, var(--accent) 8%, var(--bg-elev));
 }
 
 .action__kind {
   display: inline-flex;
-  color: var(--dsh-label-quaternary);
+  color: color-mix(in srgb, var(--accent) 62%, var(--dsh-label-quaternary));
   opacity: 1;
 }
 
-.action[data-kind='say'] .action__kind,
-.action[data-kind='do'] .action__kind,
-.action[data-kind='move'] .action__kind,
-.action[data-kind='use'] .action__kind,
-.action[data-kind='observe'] .action__kind {
-  color: var(--dsh-label-quaternary);
+.action__kind svg {
+  inline-size: 13px;
+  block-size: 13px;
 }
 
 .action__title {
-  font-size: 0.75rem;
+  font-size: 0.73rem;
+  line-height: 1;
   letter-spacing: 0;
-  color: var(--dsh-label-secondary);
+  color: inherit;
+  white-space: nowrap;
 }
 
 .action__button:hover .action__title {
-  color: var(--dsh-label-primary);
+  color: var(--text);
 }
 
-/* ---------------------------------------------------------------- composer */
+/* The reveal still explains the cost; it hangs under the row, not inside it. */
+.reveal__body,
+.reveal__cost {
+  font-size: 0.71rem;
+  line-height: 1.7;
+}
+
+/* ------------------------------------------------------------------ composer */
+
+/* The box you type into lines up with the prose you read. A full-bleed composer
+   under a 68ch column looked like two different applications. */
+.composer-zone {
+  position: relative;
+  padding-inline: max(18px, calc((100% - var(--content)) / 2));
+  padding-block: 4px 8px;
+  border-block-start: 0;
+}
+
+/* Prose scrolls under the composer; a short fade keeps it from being cut with a
+   hard horizontal line. */
+.composer-zone::before {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: -30px;
+  block-size: 30px;
+  pointer-events: none;
+  background: linear-gradient(to bottom, transparent, var(--bg));
+}
 
 .composer {
-  padding-block-end: 6px;
+  padding-block-end: 8px;
 }
 
-.composer__free,
+.composer__free {
+  display: none;
+}
+
 .composer__channel {
   display: flex;
   align-items: center;
@@ -3075,11 +3183,15 @@ body {
   color: var(--dsh-label-quaternary);
 }
 
+.composer__channel {
+  color: var(--mind);
+}
+
 /* The one raised object on the page. */
 .composer__field {
   display: grid;
   gap: 2px;
-  padding: 6px 6px 5px 10px;
+  padding: 7px 7px 6px 11px;
   border: 1px solid var(--line);
   border-radius: 14px;
   background: var(--bg-elev);
@@ -3088,20 +3200,20 @@ body {
 }
 
 .composer__field:focus-within {
-  border-color: var(--dsh-neutral-750);
+  border-color: color-mix(in srgb, var(--accent) 40%, transparent);
   box-shadow:
     var(--shadow-raised),
-    0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent);
+    0 0 0 3px color-mix(in srgb, var(--accent) 12%, transparent);
 }
 
 .composer__field textarea {
   padding: 4px 2px 2px;
   min-block-size: 26px;
   max-block-size: 180px;
-  font-size: 0.84rem;
-  line-height: 1.7;
+  font-size: 0.86rem;
+  line-height: 1.75;
   background: transparent;
-  color: var(--dsh-label-primary);
+  color: var(--text);
 }
 
 .composer__field textarea::placeholder {
@@ -3131,48 +3243,46 @@ body {
 
 .pill {
   gap: 5px;
-  padding: 4px 7px;
+  padding: 4px 8px;
   border: 0;
-  border-radius: 6px;
+  border-radius: 7px;
   background: transparent;
   color: var(--dsh-label-quaternary);
-  font-size: 0.71rem;
+  font-size: 0.72rem;
   white-space: nowrap;
 }
 
 .pill svg {
-  opacity: 0.9;
+  opacity: 0.95;
 }
 
 .pill:hover {
-  background: color-mix(in srgb, var(--dsh-label-primary) 6%, transparent);
-  color: var(--dsh-label-secondary);
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+  color: var(--text-dim);
 }
 
 .pill[data-active='true'] {
-  background: color-mix(in srgb, var(--accent) 14%, transparent);
-  color: var(--dsh-label-primary);
+  background: color-mix(in srgb, var(--mind) 16%, transparent);
+  color: var(--text);
 }
 
-/* The primary action is monochrome, the way the dark themes that read as
-   "finished" do it: a near-white plate with a dark glyph. */
+/* The accent belongs on the one action that moves the story. */
 .composer__send {
   flex: none;
-  inline-size: 28px;
-  block-size: 28px;
+  inline-size: 30px;
+  block-size: 30px;
   display: grid;
   place-items: center;
   border: 0;
-  border-radius: 8px;
+  border-radius: 9px;
   padding: 0;
-  background: var(--dsh-label-primary);
-  color: var(--dsh-neutral-900);
-  transition: opacity 120ms ease, transform 120ms ease;
+  background: var(--accent);
+  color: #1b1310;
+  transition: filter 120ms ease, transform 120ms ease;
 }
 
 .composer__send:not(:disabled):hover {
-  background: var(--dsh-label-primary);
-  opacity: 0.9;
+  filter: brightness(1.08);
 }
 
 .composer__send:not(:disabled):active {
@@ -3180,77 +3290,85 @@ body {
 }
 
 .composer__send:disabled {
-  background: color-mix(in srgb, var(--dsh-label-primary) 14%, transparent);
+  background: color-mix(in srgb, var(--text) 10%, transparent);
   color: var(--dsh-label-quaternary);
   opacity: 1;
 }
 
 .composer__send[data-busy] {
-  background: color-mix(in srgb, var(--dsh-label-primary) 14%, transparent);
-  color: var(--dsh-label-secondary);
+  background: color-mix(in srgb, var(--accent) 40%, transparent);
+  color: var(--text);
 }
 
-/* ---------------------------------------------------------------- sheets */
+/* ------------------------------------------------------------------ sheets */
 
 .sheet-layer {
-  background: color-mix(in oklab, var(--bg), oklch(0 0 0) 30%);
-  backdrop-filter: blur(3px);
+  background: color-mix(in oklab, var(--bg), oklch(0 0 0) 34%);
+  backdrop-filter: blur(4px);
 }
 
 .sheet {
-  border-radius: 14px;
+  border-radius: 16px;
   border: 1px solid var(--line);
   background: var(--bg-elev);
   box-shadow: var(--shadow-pop);
 }
 
 .sheet__head {
-  padding: 10px 14px;
+  padding: 12px 16px;
   border-block-end: 1px solid var(--line-soft);
 }
 
 .sheet__head h2 {
-  font-size: 0.82rem;
+  font-size: 0.86rem;
   font-weight: 600;
   letter-spacing: -0.01em;
-  color: var(--dsh-label-primary);
+  color: var(--text);
 }
 
 .sheet__close {
-  inline-size: 24px;
-  block-size: 24px;
+  inline-size: 26px;
+  block-size: 26px;
   display: grid;
   place-items: center;
   border: 0;
-  border-radius: 6px;
+  border-radius: 7px;
   background: transparent;
   color: var(--dsh-label-quaternary);
 }
 
 .sheet__close:hover {
-  background: color-mix(in srgb, var(--dsh-label-primary) 8%, transparent);
+  background: color-mix(in srgb, var(--text) 8%, transparent);
   color: var(--text);
 }
 
 .sheet__body {
-  padding: 14px;
+  padding: 16px;
+  padding-block-end: 20px;
+}
+
+.origin__foot {
+  background: var(--bg-elev);
+  border-block-start: 1px solid var(--line-soft);
+  padding: 12px 0 14px;
+  box-shadow: 0 -12px 18px -14px color-mix(in srgb, oklch(0 0 0) 60%, transparent);
 }
 
 .settings__section {
-  margin-block-end: 16px;
+  margin-block-end: 18px;
 }
 
 .settings__section h3 {
-  margin: 0 0 8px;
-  font-size: 0.64rem;
-  font-weight: 500;
-  letter-spacing: 0.08em;
+  margin: 0 0 9px;
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 0.09em;
   color: var(--dsh-label-quaternary);
 }
 
 .settings__hint {
-  margin: 0 0 10px;
-  font-size: 0.73rem;
+  margin: 0 0 11px;
+  font-size: 0.74rem;
   line-height: 1.75;
   color: var(--dsh-label-tertiary);
 }
@@ -3261,52 +3379,56 @@ body {
   color: var(--dsh-label-quaternary);
 }
 
+.settings__state {
+  color: var(--dsh-label-tertiary);
+}
+
 .field {
-  gap: 4px;
-  margin-block-end: 10px;
-  font-size: 0.72rem;
+  gap: 5px;
+  margin-block-end: 11px;
+  font-size: 0.73rem;
   color: var(--dsh-label-tertiary);
 }
 
 .field input {
   border: 1px solid var(--line);
-  border-radius: 7px;
+  border-radius: 8px;
   background: var(--bg);
-  padding: 6px 9px;
-  font-size: 0.78rem;
-  color: var(--dsh-label-primary);
+  padding: 7px 10px;
+  font-size: 0.79rem;
+  color: var(--text);
   transition: border-color 120ms ease, box-shadow 120ms ease;
 }
 
 .field input:focus {
-  border-color: var(--dsh-neutral-750);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 12%, transparent);
 }
 
 .field small {
-  font-size: 0.63rem;
+  font-size: 0.64rem;
   color: var(--dsh-label-quaternary);
 }
 
 .button {
   border: 1px solid var(--line);
-  border-radius: 7px;
-  background: var(--bg-elev-2);
-  color: var(--dsh-label-secondary);
-  padding: 6px 11px;
-  font-size: 0.75rem;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--text) 5%, transparent);
+  color: var(--text-dim);
+  padding: 6px 12px;
+  font-size: 0.76rem;
   transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
 }
 
 .button:hover {
-  border-color: var(--dsh-neutral-750);
-  background: var(--bg-elev-3);
+  border-color: color-mix(in srgb, var(--text) 18%, transparent);
+  background: color-mix(in srgb, var(--text) 9%, transparent);
   color: var(--text);
 }
 
 .button--small {
   padding: 4px 9px;
-  font-size: 0.7rem;
+  font-size: 0.71rem;
 }
 
 .button--quiet {
@@ -3316,7 +3438,7 @@ body {
 }
 
 .segmented {
-  border-radius: 8px;
+  border-radius: 9px;
   background: var(--bg);
   border: 1px solid var(--line-soft);
   padding: 2px;
@@ -3325,36 +3447,48 @@ body {
 
 .segmented button {
   border: 0;
-  border-radius: 6px;
-  padding: 4px 9px;
-  font-size: 0.72rem;
+  border-radius: 7px;
+  padding: 5px 10px;
+  font-size: 0.73rem;
   color: var(--dsh-label-quaternary);
   background: transparent;
 }
 
 .segmented button[aria-pressed='true'] {
-  background: var(--bg-elev-2);
-  color: var(--dsh-label-primary);
+  background: color-mix(in srgb, var(--text) 9%, transparent);
+  color: var(--text);
 }
 
-/* ---------------------------------------------------------------- notices */
+/* ------------------------------------------------------------------ origin */
+
+.origin__shelf {
+  margin: 10px 0 0;
+  padding: 7px 10px;
+  border: 1px solid var(--line-soft);
+  border-radius: 8px;
+  font-size: 0.71rem;
+  line-height: 1.75;
+  color: var(--dsh-label-quaternary);
+}
+
+/* ------------------------------------------------------------------ notices */
 
 .notice--offline {
   gap: 14px;
   margin: 0 auto 8px;
-  padding: 9px 11px;
-  border: 1px solid color-mix(in srgb, var(--bad) 26%, transparent);
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--bad) 6%, var(--bg-elev));
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--bad) 30%, transparent);
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--bad) 7%, var(--bg-elev));
 }
 
 .notice__body strong {
-  font-size: 0.79rem;
+  font-size: 0.8rem;
 }
 
 .notice__body p {
   margin: 0;
-  font-size: 0.72rem;
+  font-size: 0.73rem;
   line-height: 1.7;
   color: var(--dsh-label-tertiary);
 }
@@ -3365,7 +3499,7 @@ body {
   color: var(--dsh-label-quaternary) !important;
 }
 
-/* ---------------------------------------------------------------- controls */
+/* ------------------------------------------------------------------ controls */
 
 .iconbutton {
   inline-size: 28px;
@@ -3379,15 +3513,15 @@ body {
 }
 
 .iconbutton:hover {
-  background: color-mix(in srgb, var(--dsh-label-primary) 7%, transparent);
+  background: color-mix(in srgb, var(--text) 7%, transparent);
   border-color: transparent;
   color: var(--text);
 }
 
 .iconbutton--small,
 .sidebar__collapse {
-  inline-size: 22px;
-  block-size: 22px;
+  inline-size: 24px;
+  block-size: 24px;
   padding: 0;
   border: 0;
   border-radius: 6px;
@@ -3399,16 +3533,16 @@ body {
 
 .iconbutton--small:hover,
 .sidebar__collapse:hover {
-  background: color-mix(in srgb, var(--dsh-label-primary) 8%, transparent);
-  color: var(--dsh-label-secondary);
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+  color: var(--text-dim);
 }
 
-/* A collapsed column leaves one control on the edge it used to hold; it is the
-   only small control that keeps a border, because it has to be found. */
+/* A collapsed column leaves one control on the edge it used to hold; it keeps a
+   border because it has to be found. */
 .iconbutton--small.sidebar-reopen,
 .iconbutton--small.rail-reopen {
-  inline-size: 24px;
-  block-size: 24px;
+  inline-size: 26px;
+  block-size: 26px;
   border: 1px solid var(--line);
   background: var(--bg-elev);
   color: var(--text-dim);
@@ -3423,16 +3557,16 @@ body {
 
 .sidebar-reopen {
   position: absolute;
-  inset-block-start: 9px;
-  inset-inline-start: 9px;
-  z-index: 6;
+  inset-block-start: 13px;
+  inset-inline-start: 12px;
+  z-index: 10;
 }
 
 .rail-reopen {
   position: absolute;
-  inset-block-start: 9px;
-  inset-inline-end: 9px;
-  z-index: 6;
+  inset-block-start: 13px;
+  inset-inline-end: 12px;
+  z-index: 10;
 }
 
 .splitter::before {
@@ -3442,10 +3576,10 @@ body {
 .splitter:hover::before,
 .splitter:focus-visible::before {
   inline-size: 2px;
-  background: var(--accent);
+  background: color-mix(in srgb, var(--accent) 60%, transparent);
 }
 
-/* ---------------------------------------------------------------- phone */
+/* ------------------------------------------------------------------ phone */
 
 @media (max-width: 980px) {
   .shell,
@@ -3466,7 +3600,7 @@ body {
     flex-direction: row;
     align-items: center;
     gap: 6px;
-    padding: 6px 10px;
+    padding: 8px 10px;
     border-inline-end: none;
     border-block-end: 1px solid var(--line-soft);
     overflow-x: auto;
@@ -3481,10 +3615,10 @@ body {
   .sidebar__new {
     white-space: nowrap;
     flex: 0 0 auto;
-    padding: 5px 7px;
+    padding: 6px 8px;
+    border-radius: 8px;
   }
 
-  /* The strip has exactly two kinds of item; neither may grow into the other. */
   .sidebar__list {
     display: flex;
     flex: 1 1 0;
@@ -3521,24 +3655,25 @@ body {
   .topbar {
     block-size: auto;
     flex-wrap: wrap;
-    gap: 6px;
-    padding: 8px 12px;
+    gap: 8px;
+    padding: 10px 14px;
   }
 
   .topbar__scene {
     order: 3;
-    justify-content: flex-start;
-    flex-wrap: wrap;
-    overflow: visible;
-    font-size: 0.68rem;
+    inline-size: 100%;
   }
 
-  .chiplet {
-    font-size: 0.68rem;
+  .topbar__place {
+    font-size: 0.82rem;
   }
 
   .thread {
-    padding: 14px 14px 6px;
+    padding: 16px 16px 6px;
+  }
+
+  .turn--narrator p {
+    font-size: 0.92rem;
   }
 
   .composer-zone {
@@ -3563,6 +3698,11 @@ body {
 
   .pill {
     padding: 4px 6px;
-    font-size: 0.68rem;
+    font-size: 0.69rem;
+  }
+
+  /* The grain is a paper texture; at phone size it only adds noise. */
+  .app::after {
+    opacity: 0.035;
   }
 }

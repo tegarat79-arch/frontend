@@ -6,10 +6,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { resolveLoc } from '../core/engine.ts'
 import {
-  adoptLegacySave,
   deleteSession,
   freshGame,
-  lastSessionId,
   loadIndex,
   loadSettings,
   newSessionId,
@@ -98,15 +96,16 @@ export interface GameApi {
  */
 export function useGame(seed?: number): GameApi {
   const [lang, setLangState] = useState<Lang>(detectLang)
-  // Boot: open the newest session, or rescue a pre-shelf save, or start one.
+  /**
+   * Boot: a clean page every time.
+   *
+   * The first thing this app did on a reload was restore the newest run and drop
+   * the player into a thread they had not opened — hundreds of words of a story
+   * they no longer recognised. The shelf still remembers everything; opening one
+   * of those runs is now a click in the sidebar, never something the page does to
+   * you. `?demo=1` keeps its seeded run for the screenshots.
+   */
   const boot = useMemo(() => {
-    const lang = detectLang()
-    const rescued = adoptLegacySave(lang)
-    if (DEMO) return { id: newSessionId(), saved: undefined, sessions: loadIndex() }
-    if (rescued) return { id: rescued.id, saved: rescued.state, sessions: loadIndex() }
-    const last = lastSessionId()
-    const saved = last ? readSession(last, lang) : undefined
-    if (last && saved) return { id: last, saved, sessions: loadIndex() }
     return { id: newSessionId(), saved: undefined, sessions: loadIndex() }
   }, [])
   const [sessionId, setSessionId] = useState(boot.id)
@@ -211,6 +210,9 @@ export function useGame(seed?: number): GameApi {
   useEffect(() => {
     // A demo is a visit, not a run: it does not belong on the player's shelf.
     if (DEMO) return
+    // A form that has not produced a paragraph is not a conversation yet; writing
+    // it would put an empty row in the sidebar the moment the page loads.
+    if (state.log.length === 0) return
     writeSession(sessionId, { ...state, lang })
     setSessions(loadIndex())
   }, [state, lang, sessionId])
@@ -314,14 +316,10 @@ export function useGame(seed?: number): GameApi {
 
   const startOrigin = useCallback(
     (origin: Origin) => {
-      setState((previous) => {
-        const next = applyOrigin(previous, origin)
-        writeSession(sessionId, next)
-        return next
-      })
+      setState((previous) => applyOrigin(previous, origin))
       setOriginOpen(false)
     },
-    [sessionId],
+    [],
   )
 
   const skipOrigin = useCallback(() => setOriginOpen(false), [])

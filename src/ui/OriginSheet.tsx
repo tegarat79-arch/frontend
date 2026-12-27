@@ -14,10 +14,13 @@ import type { Lang, Origin } from '../core/types.ts'
  */
 export function OriginSheet({
   lang,
+  savedRuns = 0,
   onStart,
   onSkip,
 }: {
   lang: Lang
+  /** How many earlier conversations this browser still holds. */
+  savedRuns?: number
   onStart: (origin: Origin) => void
   onSkip: () => void
 }) {
@@ -86,6 +89,11 @@ export function OriginSheet({
             </label>
           ))}
           <p className="origin__blank">{t(lang, 'originBlankNote')}</p>
+          {savedRuns > 0 ? (
+            <p className="origin__shelf">
+              {t(lang, 'originShelf').replace('{n}', String(savedRuns))}
+            </p>
+          ) : null}
         </div>
 
         {touched && !isValidOrigin(values) ? (

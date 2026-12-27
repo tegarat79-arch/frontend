@@ -5,14 +5,6 @@ import type { ActionCard, Lang } from '../core/types.ts'
 import { Reveal, RevealPanel } from './Reveal.tsx'
 import { IconArrowRight, IconBolt, IconChat, IconEye, IconTool } from './icons.tsx'
 
-const KIND_LABEL = {
-  say: 'kindSay',
-  do: 'kindDo',
-  move: 'kindMove',
-  use: 'kindUse',
-  observe: 'kindObserve',
-} as const
-
 const KIND_ICON: Record<ActionCard['kind'], (props: { size?: number }) => ReactElement> = {
   say: IconChat,
   do: IconBolt,
@@ -34,8 +26,9 @@ export function ActionCards({
 }) {
   if (!cards.length) return null
   return (
+    // No caption, no kind word: the icon carries the kind, the title carries the
+    // action, and the reveal on hover carries the cost. Three cards, one line.
     <div className="actions" role="group" aria-label={t(lang, 'actions')}>
-      <div className="actions__hint">{t(lang, 'actionsHint')}</div>
       <div className="actions__row">
         {cards.map((card) => (
           <Reveal key={card.id}>
@@ -56,7 +49,6 @@ export function ActionCards({
                     })()}
                   </span>
                   <span className="action__title">{resolveLoc(card.title, lang)}</span>
-                  <span className="action__label">{t(lang, KIND_LABEL[card.kind])}</span>
                 </button>
                 <RevealPanel id={id} open={open}>
                   <p className="reveal__body">{resolveLoc(card.description, lang)}</p>

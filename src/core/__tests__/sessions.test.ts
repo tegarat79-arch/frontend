@@ -47,6 +47,33 @@ beforeEach(() => {
   Object.defineProperty(globalThis, 'localStorage', { value: storage, configurable: true })
 })
 
+describe('what a reload is allowed to show', () => {
+  /**
+   * The complaint this fixes: open the app and find hundreds of words of a story
+   * you never opened. Saves written under the old key namespace — including the
+   * ones a scripted stand-in narrator wrote — must not be visible, and the shelf
+   * must not hand the app a session to open by itself.
+   */
+  it('ignores saves written under the old key namespace', () => {
+    localStorage.setItem('ravi.sessions.v1', JSON.stringify([{ id: 'sold', title: 'قدیمی', updatedAt: 1 }]))
+    localStorage.setItem('ravi.save.v1', JSON.stringify(freshState('fa', 1)))
+    expect(loadIndex()).toEqual([])
+  })
+
+  it('has no "open the newest run" entry point left', async () => {
+    const module = await import('../persistence.ts')
+    expect('lastSessionId' in module).toBe(false)
+    expect('adoptLegacySave' in module).toBe(false)
+  })
+
+  it('still lists what it did write, so a run can be reopened by hand', () => {
+    const id = newSessionId(9_000)
+    writeSession(id, freshState('fa', 9))
+    expect(loadIndex().map((entry) => entry.id)).toEqual([id])
+    expect(readSession(id, 'fa')).toBeDefined()
+  })
+})
+
 describe('the shelf of conversations', () => {
   it('keeps every run, with its own state, and lists the newest first', () => {
     const first = newSessionId(1_000)

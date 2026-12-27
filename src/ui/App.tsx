@@ -145,7 +145,12 @@ export function App({ seed }: { seed?: number } = {}) {
   return (
     <div className="app" dir={dir(lang)}>
       {game.originOpen ? (
-        <OriginSheet lang={lang} onStart={game.startOrigin} onSkip={game.skipOrigin} />
+        <OriginSheet
+          lang={lang}
+          savedRuns={game.sessions.length}
+          onStart={game.startOrigin}
+          onSkip={game.skipOrigin}
+        />
       ) : null}
       <div
         className="shell"
