@@ -122,3 +122,41 @@ describe('a payload glued to the end of the prose', () => {
     expect(reply.narration).toBe('می‌ایستی.')
   })
 })
+
+describe('a reply that never finished', () => {
+  /**
+   * The live gateway answers the opening prompt inside a ```json fence and, with a
+   * 900-token budget, stopped in the middle of the object. `JSON.parse` said no,
+   * the payload cutter said "this starts with a payload, there is no prose", and the
+   * app reported an empty scene — with the paragraph sitting right there.
+   */
+  const truncated = [
+    '```json',
+    '{',
+    '  "narration": "پشت بام مسجد، سارا با لگسی که به کمر می‌بندد، ایستاده. صبح هنوز نرسیده.",',
+    '  "delta": { "scene": { "time": "05:10"',
+  ].join('\n')
+
+  it('reads the paragraph out of a fenced object cut mid-string', () => {
+    const reply = parseReply(truncated)
+    expect(reply.narration).toContain('پشت بام مسجد')
+    expect(reply.narration).not.toContain('"')
+    expect(reply.narration).not.toContain('delta')
+  })
+
+  it('keeps escaped quotes and newlines in a salvaged paragraph', () => {
+    const reply = parseReply('{"narration": "یک \\"خط\\" و یک\\nخط دیگر')
+    expect(reply.narration).toBe('یک "خط" و یک\nخط دیگر')
+  })
+
+  it('still refuses a reply that is only a payload', () => {
+    expect(parseReply('{"delta": {"scene": {"time": "05:10"}}}').narration).toBe('')
+    expect(parseReply('{"scene": {"time": "05:10"}}').narration).toBe('')
+  })
+
+  it('reads a complete fenced object as the scene it is', () => {
+    const reply = parseReply('```json\n{"narration": "باران می‌آید.", "delta": {"scene": {"time": "04:00"}}}\n```')
+    expect(reply.narration).toBe('باران می‌آید.')
+    expect(reply.delta?.scene?.time).toBe('04:00')
+  })
+})

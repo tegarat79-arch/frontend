@@ -61,10 +61,20 @@ try {
   const outside = []
   const probes = []
   const GATEWAY = 'https://api.kilo.ai/api/gateway/'
+  // The routes the app may try on its own (src/core/providers.ts). Everything else —
+  // a font, a script, a tracker — is what this test is looking for.
+  const PROVIDERS = [
+    'https://api.kilo.ai/',
+    'https://text.pollinations.ai/',
+    'https://openrouter.ai/',
+    'https://generativelanguage.googleapis.com/',
+    'https://api.groq.com/',
+  ]
   page.on('request', (request) => {
     const url = request.url()
     const local = url.startsWith('file:') || url.startsWith('data:') || url.startsWith('blob:')
     if (url.startsWith(GATEWAY)) probes.push(url)
+    else if (PROVIDERS.some((host) => url.startsWith(host))) probes.push(url)
     else if (!local) outside.push(url)
     // Everything is cut, including the gateway: the point is the fallback.
     if (local) request.continue()

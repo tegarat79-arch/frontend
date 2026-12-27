@@ -2790,6 +2790,13 @@ button:disabled {
   opacity: 1;
 }
 
+.modelchip__tag {
+  margin-inline-start: 6px;
+  font-size: 0.54rem;
+  letter-spacing: 0.02em;
+  color: var(--dsh-label-quaternary);
+}
+
 .origin__runs {
   border-top: 1px solid var(--dsh-border-subtle);
   padding-top: 10px;

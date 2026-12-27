@@ -6,6 +6,8 @@ import {
   freeCatalogueFrom,
   modelsEndpoint,
 } from '../core/freeModels.ts'
+import { PROVIDERS, providerForBase } from '../core/providers.ts'
+import { fallbackRoutes } from '../core/providers.ts'
 import { probeDirect } from '../core/transport.ts'
 import { t } from '../core/i18n.ts'
 import { defaultSettings, type ProviderSettings } from '../core/persistence.ts'
@@ -133,10 +135,20 @@ export function SettingsSheet({
             disabled={probe.status === 'testing'}
             onClick={() => {
               setProbe({ status: 'testing' })
-              void probeDirect(settings).then((result) =>
+              void probeDirect(settings, 9_000, fallbackRoutes(settings)).then((result) =>
                 setProbe(
                   result.mode === 'model'
-                    ? { status: 'ok', detail: [result.provider, result.model].filter(Boolean).join(' · ') }
+                    ? {
+                        status: 'ok',
+                        detail: [result.provider, result.model]
+                          .filter(Boolean)
+                          .join(' · ')
+                          .concat(
+                            result.baseUrl && providerForBase(result.baseUrl)?.baseUrl !== settings.baseUrl.trim().replace(/\/+$/, '')
+                              ? ` — ${t(lang, 'fellBackTo')} ${providerForBase(result.baseUrl)?.label ?? result.baseUrl}`
+                              : '',
+                          ),
+                      }
                     : {
                         status: 'fail',
                         // The steps are the answer to "why": which route was tried,
@@ -175,6 +187,32 @@ export function SettingsSheet({
             <small>{t(lang, 'autoDirectHint')}</small>
           </span>
         </label>
+
+        <div className="field">
+          <span>{t(lang, 'providers')}</span>
+          <div className="modelchips">
+            {PROVIDERS.map((provider) => {
+              const active = providerForBase(settings.baseUrl)?.id === provider.id
+              return (
+                <button
+                  key={provider.id}
+                  type="button"
+                  className="modelchip"
+                  aria-pressed={active}
+                  title={provider.note[lang]}
+                  data-provider={provider.id}
+                  onClick={() => onUpdate({ ...settings, baseUrl: provider.baseUrl, model: provider.model })}
+                >
+                  <span>{provider.label}</span>
+                  <small className="modelchip__tag">
+                    {provider.keyless ? t(lang, 'keyless') : t(lang, 'needsKey')}
+                  </small>
+                </button>
+              )
+            })}
+          </div>
+          <small>{t(lang, 'providersHint')}</small>
+        </div>
 
         <label className="field">
           <span>{t(lang, 'baseUrl')}</span>

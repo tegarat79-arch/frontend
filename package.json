@@ -2,7 +2,7 @@
   "name": "ravi",
   "private": true,
   "version": "0.1.0",
-  "description": "Ravi (راوی) — a second-person narrative survival RPG: one self-contained HTML file, an engine that keeps the world honest, and a narrator prompt that stays flat over long sessions.",
+  "description": "Ravi (\u0631\u0627\u0648\u06cc) \u2014 a second-person narrative survival RPG: one self-contained HTML file, an engine that keeps the world honest, and a narrator prompt that stays flat over long sessions.",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -18,7 +18,8 @@
     "play": "vite-node scripts/play.mts",
     "verify": "npm run typecheck && npm test && npm run build:single",
     "explore": "vite-node scripts/explore.mts",
-    "verify:standalone": "npm run build:single && node scripts/verify-standalone.mjs"
+    "verify:standalone": "npm run build:single && node scripts/verify-standalone.mjs",
+    "probe:live": "vite-node scripts/probe-live.mts"
   },
   "keywords": [
     "dsh-plugin",
