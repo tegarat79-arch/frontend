@@ -1,4 +1,5 @@
 import { num, t } from '../core/i18n.ts'
+import { IconChevronLeft, IconClose, IconPlus, IconSliders } from './icons.tsx'
 import type { SessionMeta } from '../core/persistence.ts'
 import type { Health } from './useGame.ts'
 import type { Lang } from '../core/types.ts'
@@ -55,12 +56,12 @@ export function Sidebar({
           aria-label={t(lang, 'collapseSidebar')}
           title={t(lang, 'collapseSidebar')}
         >
-          ‹
+          <IconChevronLeft size={15} />
         </button>
       </div>
 
       <button type="button" className="sidebar__new" onClick={onNew}>
-        <span aria-hidden="true">＋</span>
+        <IconPlus size={15} />
         {t(lang, 'newSession')}
       </button>
 
@@ -94,7 +95,7 @@ export function Sidebar({
                   onDelete(session.id)
                 }}
               >
-                ×
+                <IconClose size={13} />
               </button>
             </li>
           ))
@@ -124,7 +125,7 @@ export function Sidebar({
             aria-label={t(lang, 'settings')}
             title={t(lang, 'settings')}
           >
-            ⚙
+            <IconSliders size={15} />
           </button>
         </div>
       </div>

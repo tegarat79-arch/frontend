@@ -14,6 +14,7 @@ import type { Layout } from '../core/layout.ts'
 import type { ActionCard, Mission } from '../core/types.ts'
 import { ActionCards } from './ActionCards.tsx'
 import { Composer } from './Composer.tsx'
+import { IconChevronLeft, IconChevronRight } from './icons.tsx'
 import { Header } from './Header.tsx'
 import { InventoryPanel } from './InventoryPanel.tsx'
 import { MindSheet } from './MindSheet.tsx'
@@ -167,7 +168,7 @@ export function App({ seed }: { seed?: number } = {}) {
             aria-label={t(lang, 'expandSidebar')}
             title={t(lang, 'expandSidebar')}
           >
-            ›
+            <IconChevronRight size={15} />
           </button>
         )}
 
@@ -305,7 +306,7 @@ export function App({ seed }: { seed?: number } = {}) {
                   aria-label={t(lang, 'collapseSidebar')}
                   title={t(lang, 'collapseSidebar')}
                 >
-                  ›
+                  <IconChevronRight size={15} />
                 </button>
               </div>
               <MissionRail missions={state.missions} lang={lang} onJump={jumpTo} />
@@ -319,7 +320,7 @@ export function App({ seed }: { seed?: number } = {}) {
             aria-label={t(lang, 'expandRail')}
             title={t(lang, 'expandRail')}
           >
-            ‹
+            <IconChevronLeft size={15} />
           </button>
         )}
       </div>

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { t } from '../core/i18n.ts'
+import { IconArrowUp, IconLayers, IconPulse, IconSpark, IconTarget } from './icons.tsx'
 import type { Channel, Lang } from '../core/types.ts'
 
 export function Composer({
@@ -31,14 +32,14 @@ export function Composer({
     const node = areaRef.current
     if (!node) return
     node.style.height = 'auto'
-    node.style.height = `${Math.min(node.scrollHeight, 220)}px`
+    node.style.height = `${Math.min(Math.max(node.scrollHeight, 26), 180)}px`
   }, [draft])
 
   return (
     <div className="composer" data-channel={channel}>
       {channel === 'mind' ? (
         <div className="composer__channel" role="status">
-          <span aria-hidden="true">◍</span>
+          <IconSpark size={14} />
           {t(lang, 'mindOn')} — {t(lang, 'mindHint')}
         </div>
       ) : null}
@@ -64,57 +65,53 @@ export function Composer({
             }
           }}
         />
-        <button
-          type="button"
-          className="composer__send"
-          onClick={onSubmit}
-          disabled={busy || !draft.trim()}
-        >
-          {busy ? t(lang, 'sending') : t(lang, 'send')}
-        </button>
-      </div>
-
-      <div className="composer__bar">
-        <div className="composer__bar-group">
-          <button type="button" className="pill" data-pill="inventory" onClick={onOpenInventory}>
-            <span className="pill__glyph" aria-hidden="true">
-              ▤
-            </span>
-            {t(lang, 'inventory')}
-          </button>
-          <button type="button" className="pill" data-pill="status" onClick={onOpenStatus}>
-            <span className="pill__glyph" aria-hidden="true">
-              ♥
-            </span>
-            {t(lang, 'status')}
-          </button>
-          <button
-            type="button"
-            className="pill"
-            data-pill="mind"
-            onClick={onOpenMind}
-            data-active={channel === 'mind'}
-          >
-            <span className="pill__glyph" aria-hidden="true">
-              ◍
-            </span>
-            {t(lang, 'mindButton')}
-          </button>
-          {onOpenMissions ? (
+        {/* One container: the words and the tools that act on them belong to the
+            same object, the way a chat client draws it. */}
+        <div className="composer__bar">
+          <div className="composer__bar-group">
+            <button type="button" className="pill" data-pill="inventory" onClick={onOpenInventory}>
+              <IconLayers size={14} />
+              {t(lang, 'inventory')}
+            </button>
+            <button type="button" className="pill" data-pill="status" onClick={onOpenStatus}>
+              <IconPulse size={14} />
+              {t(lang, 'status')}
+            </button>
             <button
               type="button"
-              className="pill pill--missions"
-              data-pill="missions"
-              onClick={onOpenMissions}
+              className="pill"
+              data-pill="mind"
+              onClick={onOpenMind}
+              data-active={channel === 'mind'}
             >
-              <span className="pill__glyph" aria-hidden="true">
-                ❖
-              </span>
-              {t(lang, 'missions')}
+              <IconSpark size={14} />
+              {t(lang, 'mindButton')}
             </button>
-          ) : null}
-        </div>
+            {onOpenMissions ? (
+              <button
+                type="button"
+                className="pill pill--missions"
+                data-pill="missions"
+                onClick={onOpenMissions}
+              >
+                <IconTarget size={14} />
+                {t(lang, 'missions')}
+              </button>
+            ) : null}
+          </div>
 
+          <button
+            type="button"
+            className="composer__send"
+            onClick={onSubmit}
+            disabled={busy || !draft.trim()}
+            aria-label={busy ? t(lang, 'sending') : t(lang, 'send')}
+            title={busy ? t(lang, 'sending') : t(lang, 'send')}
+            data-busy={busy || undefined}
+          >
+            <IconArrowUp size={16} />
+          </button>
+        </div>
       </div>
     </div>
   )
