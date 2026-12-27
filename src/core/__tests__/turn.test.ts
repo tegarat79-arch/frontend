@@ -75,7 +75,8 @@ describe('runTurn', () => {
     expect(next.turn).toBe(state.turn + 1)
     expect(next.scene.threat).toBe(2)
     expect(next.scene.time).toBe('04:05')
-    expect(next.cards).toHaveLength(1)
+    // Exactly three: the model's own card leads, the compiler fills the row.
+    expect(next.cards).toHaveLength(3)
     expect(next.cards[0]?.id).toBe('hide')
     expect(next.relations.find((r) => r.id === 'mira')?.trust).toBeLessThan(
       state.relations.find((r) => r.id === 'mira')?.trust ?? 0,

@@ -289,9 +289,10 @@ describe('prompt assembly with the new systems', () => {
     expect(system).toContain('Nothing else')
   })
 
-  it('tells the narrator how to merge and wire threads', () => {
+  it('tells the narrator that the world runs events, not objectives', () => {
     const system = buildSystemPrompt(state(), 'scene')
-    expect(system).toContain('mergeMissions')
+    expect(system).toContain('There are no objectives')
+    expect(system).toContain('addMissions')
     expect(system).toContain('resolveFacts')
     expect(system).toContain('agendaProgress')
   })

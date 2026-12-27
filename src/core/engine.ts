@@ -345,7 +345,7 @@ export function sanitiseCards(cards: ActionCard[]): ActionCard[] {
       ...(card.cost ? { cost: card.cost } : {}),
     })
   }
-  return out.slice(0, 6)
+  return out.slice(0, 3)
 }
 
 /* ------------------------------------------------------------------ *

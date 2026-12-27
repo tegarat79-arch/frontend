@@ -277,7 +277,7 @@ button:disabled {
 }
 
 .session__title {
-  font-size: 0.78rem;
+  font-size: 0.74rem;
   line-height: 1.45;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -887,7 +887,7 @@ button:disabled {
   gap: 6px;
 }
 
-.composer .pill--missions {
+.composer .pill--events {
   display: none;
 }
 
@@ -2546,6 +2546,13 @@ button:disabled {
  * ================================================================== */
 
 .app {
+  /* One typeface, Persian, everywhere.
+   *
+   * `--font-mono` was a Latin monospace stack used for times, costs and figures;
+   * on a Persian page it read as somebody else's interface pasted in. Vazirmatn
+   * has tabular figures, so the columns still line up. */
+  --font-mono: var(--font-body);
+
   /* ---- paper and ink ---- */
   --bg: #171513;
   --bg-elev: #201d1a;
@@ -2587,7 +2594,7 @@ button:disabled {
   --mind: var(--dsh-violet-400);
 
   /* A chat client's reading column, not a document. */
-  --content: 68ch;
+  --content: 72ch;
   --shadow-raised:
     inset 0 1px 0 color-mix(in srgb, var(--text) 5%, transparent),
     0 1px 2px color-mix(in srgb, oklch(0 0 0) 32%, transparent);
@@ -2613,9 +2620,9 @@ button:disabled {
 /* ------------------------------------------------------------------ header */
 
 .topbar {
-  gap: 14px;
-  padding: 0 18px;
-  block-size: 52px;
+  gap: 12px;
+  padding: 0 16px;
+  block-size: 46px;
   background: var(--bg);
   backdrop-filter: none;
   border-block-end: 1px solid var(--line-soft);
@@ -2654,7 +2661,7 @@ button:disabled {
 }
 
 .topbar__place {
-  font-size: 0.86rem;
+  font-size: 0.81rem;
   font-weight: 600;
   letter-spacing: -0.005em;
   color: var(--text);
@@ -2666,8 +2673,8 @@ button:disabled {
 .topbar__meta {
   display: flex;
   align-items: center;
-  gap: 7px;
-  font-size: 0.66rem;
+  gap: 6px;
+  font-size: 0.62rem;
   color: var(--dsh-label-quaternary);
   font-variant-numeric: tabular-nums;
 }
@@ -2739,12 +2746,12 @@ button:disabled {
 /* Claude's shape, not shadcn's: a bordered pill with a plus, full width. */
 .sidebar__new {
   justify-content: flex-start;
-  gap: 8px;
-  padding: 7px 10px;
+  gap: 7px;
+  padding: 6px 9px;
   border: 1px solid var(--line);
   border-radius: 9px;
   background: color-mix(in srgb, var(--text) 4%, transparent);
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   color: var(--text-dim);
 }
 
@@ -2778,7 +2785,7 @@ button:disabled {
 }
 
 .session__title {
-  font-size: 0.78rem;
+  font-size: 0.74rem;
   line-height: 1.45;
   color: var(--dsh-label-secondary);
 }
@@ -2932,7 +2939,7 @@ button:disabled {
 }
 
 .thread-item__title {
-  font-size: 0.79rem;
+  font-size: 0.75rem;
   line-height: 1.45;
   color: var(--text-dim);
 }
@@ -2942,7 +2949,7 @@ button:disabled {
 }
 
 .thread-item__preview {
-  font-size: 0.68rem;
+  font-size: 0.65rem;
   line-height: 1.65;
   color: var(--dsh-label-quaternary);
 }
@@ -2957,20 +2964,49 @@ button:disabled {
   color: var(--dsh-label-quaternary);
 }
 
+/* In the rail the description opens *in the list*, not over it. A popover in a
+   300px column has nowhere to grow: pinned to the item it either leaves the
+   screen or covers the next event, and both look broken. */
+.col--rail .reveal,
+[dir='rtl'] .col--rail .reveal {
+  position: static;
+  inset: auto;
+  inline-size: auto;
+  max-inline-size: none;
+  margin-block-start: 6px;
+  padding: 8px 9px;
+  border: 1px solid var(--line-soft);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--text) 3%, transparent);
+  box-shadow: none;
+  transform: none;
+}
+
+.col--rail .reveal__body {
+  font-size: 0.69rem;
+  line-height: 1.75;
+}
+
+.col--rail .reveal__action {
+  margin-block-start: 8px;
+  padding: 5px 9px;
+  font-size: 0.7rem;
+}
+
 /* ------------------------------------------------------------------ thread */
 
 .thread {
   position: relative;
-  padding: 22px 24px 8px;
+  padding: 18px 20px 6px;
 }
 
 /* The scene changes get a light in the margin; the prose stays the hero. */
 .turn__meta {
-  gap: 7px;
-  font-size: 0.63rem;
-  letter-spacing: 0.05em;
+  gap: 6px;
+  font-size: 0.6rem;
+  letter-spacing: 0.04em;
   color: var(--dsh-label-quaternary);
-  margin-block-end: 8px;
+  margin-block-end: 6px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -2984,13 +3020,13 @@ button:disabled {
 }
 
 .turn--narrator {
-  padding-block: 0 22px;
+  padding-block: 0 18px;
 }
 
 .turn--narrator p {
-  margin: 0 0 0.85em;
-  font-size: 0.97rem;
-  line-height: 1.85;
+  margin: 0 0 0.8em;
+  font-size: 0.9rem;
+  line-height: 1.78;
   letter-spacing: 0;
   text-wrap: pretty;
   color: var(--dsh-label-primary);
@@ -3009,14 +3045,14 @@ button:disabled {
 }
 
 .turn__bubble {
-  max-inline-size: 74%;
-  padding: 7px 12px;
+  max-inline-size: 72%;
+  padding: 6px 11px;
   border: 1px solid color-mix(in srgb, var(--accent) 16%, transparent);
   border-radius: 13px 13px 5px 13px;
   background: color-mix(in srgb, var(--accent) 9%, var(--bg-elev));
   color: var(--text);
-  font-size: 0.86rem;
-  line-height: 1.7;
+  font-size: 0.83rem;
+  line-height: 1.68;
 }
 
 [dir='ltr'] .turn__bubble {
@@ -3024,8 +3060,8 @@ button:disabled {
 }
 
 .turn--system {
-  padding-block: 2px 18px;
-  font-size: 0.7rem;
+  padding-block: 2px 14px;
+  font-size: 0.68rem;
   line-height: 1.7;
   color: var(--dsh-label-quaternary);
 }
@@ -3125,7 +3161,7 @@ button:disabled {
 }
 
 .action__title {
-  font-size: 0.73rem;
+  font-size: 0.7rem;
   line-height: 1;
   letter-spacing: 0;
   color: inherit;
@@ -3210,8 +3246,8 @@ button:disabled {
   padding: 4px 2px 2px;
   min-block-size: 26px;
   max-block-size: 180px;
-  font-size: 0.86rem;
-  line-height: 1.75;
+  font-size: 0.82rem;
+  line-height: 1.7;
   background: transparent;
   color: var(--text);
 }
@@ -3248,7 +3284,7 @@ button:disabled {
   border-radius: 7px;
   background: transparent;
   color: var(--dsh-label-quaternary);
-  font-size: 0.72rem;
+  font-size: 0.69rem;
   white-space: nowrap;
 }
 
@@ -3648,7 +3684,7 @@ button:disabled {
     display: none;
   }
 
-  .composer .pill--missions {
+  .composer .pill--events {
     display: inline-flex;
   }
 
@@ -3673,7 +3709,7 @@ button:disabled {
   }
 
   .turn--narrator p {
-    font-size: 0.92rem;
+    font-size: 0.87rem;
   }
 
   .composer-zone {

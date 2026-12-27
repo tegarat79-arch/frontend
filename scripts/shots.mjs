@@ -105,6 +105,16 @@ try {
   await new Promise((resolve) => setTimeout(resolve, 400))
   await shoot(page, '03-cards-fa')
 
+  // 3b — a rail event's description, opened where it belongs: in the list
+  await page.evaluate(() => {
+    const first = document.querySelector('.col--rail .thread-item__button')
+    first?.focus()
+  })
+  await new Promise((resolve) => setTimeout(resolve, 400))
+  await shoot(page, '03b-rail-reveal-fa')
+  await page.evaluate(() => document.activeElement instanceof HTMLElement && document.activeElement.blur())
+  await new Promise((resolve) => setTimeout(resolve, 200))
+
   // 4 — the mind sheet (graph, ledger, cast, rhythm)
   await page.evaluate(() => {
     document

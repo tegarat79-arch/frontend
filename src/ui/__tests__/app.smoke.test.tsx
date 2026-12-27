@@ -74,11 +74,14 @@ describe('<App />', () => {
     expect(otherHtml).toContain(resolveLoc(other.scene.place, 'fa'))
   })
 
-  it('renders the mission rail with both groups and every seed thread', () => {
-    expect(appHtml).toContain(fa.missions)
+  it('renders the rail as one list of events, with no objectives section', () => {
+    // The quest list is gone on purpose: the world runs its own events and the
+    // player is not handed a to-do list.
+    expect(appHtml).not.toContain(fa.missions)
     expect(appHtml).toContain(fa.events)
-    for (const mission of composed.missions) {
-      expect(appHtml).toContain(resolveLoc(mission.title, 'fa'))
+    for (const event of composed.missions) {
+      expect(event.kind).toBe('event')
+      expect(appHtml).toContain(resolveLoc(event.title, 'fa'))
     }
     expect(appHtml.match(/class="urgency"/g)?.length).toBe(composed.missions.length)
   })
