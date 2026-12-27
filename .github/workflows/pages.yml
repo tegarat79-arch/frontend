@@ -1,0 +1,66 @@
+name: Pages
+
+# The game is one self-contained HTML file, so "publish" is "build the single
+# file and put it at the root of the site". No server, no runtime, no secrets.
+# Pages needs the repository to be public (or a paid plan for private Pages). Until
+# then this job would fail on every push, so it waits for main or a manual run:
+#
+#   gh workflow run pages.yml --ref <branch>
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Unit tests
+        run: npm test
+      - name: Build the playable single file
+        run: npm run build:single
+      - name: Verify the single file runs offline from file://
+        run: node scripts/verify-standalone.mjs
+      - name: Check the committed site build is current
+        run: |
+          cmp site/index.html dist/ravi-standalone.html \
+            || { echo "::error::site/index.html is stale — rebuild and commit it"; exit 1; }
+      - name: Lay out the site
+        run: |
+          mkdir -p deploy
+          cp site/index.html deploy/index.html
+          cp docs/shots/02-scene-fa.png deploy/screenshot.png || true
+      # enablement: true lets the workflow itself turn Pages on (source: Actions),
+      # so a fresh clone of this repo needs no manual setting to go live.
+      - uses: actions/configure-pages@v5
+        with:
+          enablement: true
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: deploy
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

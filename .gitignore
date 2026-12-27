@@ -141,3 +141,10 @@ dist
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
 .vite/
+
+# Single-file review snapshot produced by `npm run build:single`
+preview/
+
+# NOTE: `site/index.html` is deliberate — it is the committed build of the single
+# file, so the repo can be downloaded and played without installing anything. CI
+# fails if it drifts from the source.

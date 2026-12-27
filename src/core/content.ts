@@ -1,0 +1,456 @@
+/**
+ * The starting situation of the default scenario: "خاکستر / Ashfall".
+ *
+ * Content is authored per-language so the narrator never has to translate the
+ * seed world; the model only continues it. Kept in one file on purpose — the
+ * whole opening is editorial work, not engine logic.
+ */
+
+import { composeCards } from './cards.ts'
+import { STARTING_SKILLS } from './skills.ts'
+import type {
+  GraphEdge,
+  Character,
+  Condition,
+  Fact,
+  GameState,
+  Item,
+  Loc,
+  Mission,
+  Relation,
+} from './types.ts'
+
+export const SCENARIO_ID = 'ashfall'
+export const SCENARIO_TITLE: Loc = { fa: 'خاکستر', en: 'Ashfall' }
+
+/**
+ * Seed gear carries a hidden `wear` figure and, where it matters, a catalogue
+ * `model`. Whether the player *knows* the state is separate: the G3 below has
+ * never been looked at, which is exactly what makes the first inspection a
+ * scene instead of a status readout.
+ */
+const item = (
+  id: string,
+  name: Loc,
+  qty: number,
+  category: Item['category'],
+  extra: Omit<Partial<Item>, 'id' | 'name' | 'qty' | 'category'> = {},
+): Item => ({ id, name, qty, category, ...extra })
+
+const relation = (
+  id: string,
+  name: Loc,
+  kind: Relation['kind'],
+  stance: number,
+  trust: number,
+  note: Loc,
+): Relation => ({ id, name, kind, stance, trust, note })
+
+const mission = (m: Mission): Mission => m
+
+const character = (c: Character): Character => c
+
+const fact = (f: Fact): Fact => f
+
+export function seedState(lang: 'fa' | 'en', seed = Date.now() % 100000): GameState {
+  const conditions: Condition[] = [
+    {
+      id: 'dehydrated',
+      title: { fa: 'کمآب', en: 'Dehydrated' },
+      note: {
+        fa: 'زبانت به سقف دهانت چسبیده؛ تا یک ساعت دیگر باید آب پیدا کنی.',
+        en: 'Your tongue is stuck to the roof of your mouth. An hour, maybe less.',
+      },
+      severity: 'warn',
+      turns: 6,
+    },
+    {
+      id: 'left-wrist',
+      title: { fa: 'مچ زخمی', en: 'Cut wrist' },
+      note: {
+        fa: 'بند بندِ دستت با پارچهای بسته شده؛ خون بند آمده ولی جای زخم میسوزد.',
+        en: 'Rag-wrapped and no longer bleeding, but the cut burns under the cloth.',
+      },
+      severity: 'info',
+    },
+  ]
+
+  const inventory: Item[] = [
+    item('g3', { fa: 'تفنگ ژ۳', en: 'G3 rifle' }, 1, 'weapon', {
+      model: 'g3',
+      // A night in damp ash on a rifle nobody has cleaned: worn, not broken.
+      wear: 46,
+      // Never checked. The player carries a rifle whose real state they do not
+      // know — which is the point of the whole gear system.
+      note: {
+        fa: 'خشابش پر است و از دیشب دستت نگرفته‌ای؛ هرچه هست، هنوز نمی‌دانی.',
+        en: 'The magazine is full and you have not had your hands on it since last night. Whatever it is now, you do not know yet.',
+      },
+    }),
+    item('pry-bar', { fa: 'میلگرد تیز', en: 'Sharpened rebar' }, 1, 'weapon', {
+      model: 'rebar',
+      wear: 34,
+      seen: { wear: 34, day: 1, time: '03:10' },
+      note: {
+        fa: 'نوکش خم شده و یک لایه زنگ رویش نشسته؛ ولی این چیز نمی‌شکند.',
+        en: 'The tip is bent and a skin of rust has settled on it. The thing itself does not break.',
+      },
+    }),
+    item('canteen', { fa: 'قوطی فلزی آب', en: 'Steel canteen' }, 1, 'tool', {
+      model: 'canteen',
+      wear: 30,
+      seen: { wear: 30, day: 1, time: '03:10' },
+      note: {
+        fa: 'یک سوم پر؛ آبش بوی فلز می‌دهد.',
+        en: 'A third full. The water tastes of the can.',
+      },
+    }),
+    item('iodine', { fa: 'بتادین', en: 'Iodine' }, 1, 'med', {
+      model: 'iodine',
+      wear: 22,
+      seen: { wear: 22, day: 1, time: '02:40' },
+      note: {
+        fa: 'نصف شیشه؛ برای دو زخم دیگر کافی است.',
+        en: 'Half a bottle. Two more wounds.',
+      },
+    }),
+    item('ration', { fa: 'بیسکویت فشرده', en: 'Compressed ration' }, 2, 'food', {
+      model: 'ration',
+      wear: 12,
+      seen: { wear: 12, day: 1, time: '02:40' },
+    }),
+    item('photo', { fa: 'عکس تاشده', en: 'Folded photo' }, 1, 'misc', {
+      note: {
+        fa: 'دو چهره که یکی از آن‌ها را به‌سختی به یاد می‌آوری.',
+        en: 'Two faces. You barely remember one of them.',
+      },
+    }),
+    item('battery', { fa: 'باتری قلمی', en: 'AA battery' }, 3, 'tool', {}),
+  ]
+
+  const relations: Relation[] = [
+    relation(
+      'mira',
+      { fa: 'میرا', en: 'Mira' },
+      'person',
+      55,
+      40,
+      {
+        fa: 'همراه قدیمی؛ هنوز باورت دارد ولی چیزی را از تو پنهان میکند.',
+        en: 'An old companion. She still believes you, and hides one thing.',
+      },
+    ),
+    relation(
+      'sgt-karim',
+      { fa: 'سرکارگر کریم', en: 'Foreman Karim' },
+      'person',
+      -20,
+      10,
+      {
+        fa: 'سرِ آب با تو مشکل دارد. معامله میکند، نه دوستی.',
+        en: 'Has a problem with you over the water. He trades, he does not befriend.',
+      },
+    ),
+    relation(
+      'the-quiet',
+      { fa: 'خاموشان', en: 'The Quiet' },
+      'faction',
+      -60,
+      0,
+      {
+        fa: 'کسانی که صدایشان را بردند. اگر ببینندت، صدایی برای اعتراض نمیماند.',
+        en: 'Those who had their voices taken. If they see you, no voice is left to object.',
+      },
+    ),
+    relation(
+      'depot',
+      { fa: 'شورای انبار', en: 'Depot Council' },
+      'faction',
+      25,
+      55,
+      {
+        fa: 'به تو مدیوناند، ولی بدهی را با آذوقه پس میدهند نه با مرد.',
+        en: 'They owe you — and pay debts in rations, never in men.',
+      },
+    ),
+  ]
+
+  const missions: Mission[] = [
+    mission({
+      id: 'water-first',
+      kind: 'mission',
+      title: { fa: 'آب، پیش از ظهر', en: 'Water, before noon' },
+      summary: {
+        fa: 'مخزن محلهٔ شرقی دیشب سوراخ شد. اگر تا ظهر راهی پیدا نکنی، سه روز آب نداری.',
+        en: 'The east reservoir was punctured last night. No route by noon means three dry days.',
+      },
+      status: 'active',
+      urgency: 3,
+      place: { fa: 'مخزن شرقی', en: 'East reservoir' },
+      links: ['sgt-karim', 'mira'],
+      expires: { day: 1, time: '12:00' },
+      steps: [
+        { id: 'reach', title: { fa: 'خودت را به مخزن برسان', en: 'Get to the reservoir' }, done: false },
+        { id: 'deal', title: { fa: 'با کریم معامله کن یا از او رد شو', en: 'Deal with Karim, or get past him' }, done: false },
+        { id: 'carry', title: { fa: 'آب را برگردان', en: 'Carry the water back' }, done: false },
+      ],
+      stake: {
+        fa: 'اگر نرسی، انبار تو را از فهرست سهمیه حذف میکند.',
+        en: 'Miss it, and the depot strikes you off the ration list.',
+      },
+    }),
+    mission({
+      id: 'the-bus',
+      kind: 'event',
+      title: { fa: 'اتوبوسی که روشن میشود', en: 'The bus that starts' },
+      summary: {
+        fa: 'هر شب، سه بار، یک اتوبوس در ترمینال متروک روشن میشود و دوباره خاموش.',
+        en: 'Three times a night, a bus in the dead terminal turns over and dies again.',
+      },
+      status: 'open',
+      urgency: 1,
+      place: { fa: 'ترمینال متروک', en: 'Dead terminal' },
+      stake: {
+        fa: 'میرا میگوید صدای موتور، شکارچیها را جذب میکند.',
+        en: 'Mira says the engine note draws the hunters.',
+      },
+    }),
+    mission({
+      id: 'mira-secret',
+      kind: 'event',
+      title: { fa: 'چیزی که میرا نمیگوید', en: 'What Mira will not say' },
+      summary: {
+        fa: 'از دیشب هر وقت اسم «چاه هفتم» میآید، میرا حرفش را عوض میکند.',
+        en: 'Since last night, every mention of "well seven" makes Mira change the subject.',
+      },
+      status: 'open',
+      urgency: 0,
+      stake: { fa: 'یا چیزی برای پنهانکردن دارد، یا برای محافظت از تو دروغ میگوید.', en: 'Either she is hiding something, or lying to protect you.' },
+    }),
+  ]
+
+  const characters: Character[] = [
+    character({
+      id: 'mira',
+      name: { fa: 'میرا', en: 'Mira' },
+      role: { fa: 'همراه؛ سال‌ها پیش با هم از حومه بیرون آمدید', en: 'Companion; you both came out of the suburbs years ago' },
+      speech: {
+        fa: 'کم‌حرف، جواب‌های کوتاه، وقتی دروغ می‌گوید جمله‌اش را با «راستش» شروع می‌کند',
+        en: 'Sparse. Short answers. When she lies she opens with "honestly"',
+      },
+      drives: {
+        want: { fa: 'بفهمد چاه هفتم کجا بسته شده و چه کسی بستش', en: 'To learn where well seven was sealed, and by whom' },
+        fear: { fa: 'اینکه مجبور شود بین تو و خواهرش یکی را انتخاب کند', en: 'Being forced to choose between you and her sister' },
+        secret: { fa: 'دیشب از ترمینال بیرون رفت و کسی را دید که نباید می‌دید', en: 'She left the terminal last night and met someone she should not have' },
+      },
+      agenda: {
+        id: 'well-seven',
+        title: { fa: 'پیدا کردن دهانهٔ چاه هفتم', en: 'Find the mouth of well seven' },
+        progress: 34,
+        onComplete: {
+          fa: 'میرا نقشهٔ نیمه‌سوختهٔ چاه را پیدا می‌کند و تصمیم می‌گیرد تنهایی برود',
+          en: 'Mira finds the half-burnt map of the well and decides to go alone',
+        },
+        targetId: 'mira-secret',
+      },
+      presence: 'present',
+      pull: 70,
+    }),
+    character({
+      id: 'sgt-karim',
+      name: { fa: 'سرکارگر کریم', en: 'Foreman Karim' },
+      role: { fa: 'سرِ آب شرقی؛ کلید مخزن دست اوست', en: 'Runs the eastern water; the reservoir key is his' },
+      speech: {
+        fa: 'با فاصله حرف می‌زند، قیمت می‌دهد نه جواب، اسم کوچک کسی را صدا نمی‌زند',
+        en: 'Talks at a distance. Quotes prices, not answers. Never uses a first name',
+      },
+      drives: {
+        want: { fa: 'سهمیهٔ انبار را دو برابر کند تا خودش از فهرست خط نخورد', en: 'To double the depot quota so his own name stays off the strike list' },
+        fear: { fa: 'اینکه بفهمند یک سوم آب مخزن را به بازار سوخته می‌فروشد', en: 'That they learn he sells a third of the reservoir to the burnt market' },
+      },
+      agenda: {
+        id: 'karim-skims',
+        title: { fa: 'جابه‌جا کردن بشکه‌های مخزن در سکوت', en: 'Moving the reservoir barrels quietly' },
+        progress: 12,
+        onComplete: {
+          fa: 'کریم دو بشکه را جابه‌جا می‌کند و مهر سهمیهٔ تو را باطل اعلام می‌کند',
+          en: 'Karim moves two barrels and declares your ration stamp void',
+        },
+        targetId: 'water-first',
+      },
+      presence: 'offstage',
+      pull: 20,
+    }),
+    // A third person with her own business: the cast needs somebody whose
+    // interest is neither water nor the player, or the street reads as a stage.
+    character({
+      id: 'nesa',
+      name: { fa: 'ننه‌نسا', en: 'Naneh Nesa' },
+      role: { fa: 'دفتر سهمیه دست اوست؛ بی‌اجازهٔ او هیچ قوطی‌ای جابه‌جا نمی‌شود', en: 'Keeps the ration book; no tin moves without her say' },
+      speech: {
+        fa: 'جمله‌ها را نصفه می‌گذارد و بقیه را با سکوت می‌گوید؛ عدد را به فارسی می‌گوید، نه با انگشت',
+        en: 'Leaves sentences half-finished and lets the silence do the rest. Says numbers in words, never on her fingers',
+      },
+      drives: {
+        want: { fa: 'پسرش را از فهرست کارگران انبار بیرون بکشد', en: 'To get her son off the depot work list' },
+        fear: { fa: 'اینکه بفهمند سال‌ها یک سهمیه را دو نفر خورده‌اند', en: 'That they learn one ration has fed two people for years' },
+        secret: { fa: 'اسم پسرش در دفتر با دست خودش خط خورده، نه با دست کریم', en: "Her son's name was struck from the book by her own hand, not Karim's" },
+      },
+      agenda: {
+        id: 'nesa-list',
+        title: { fa: 'جا انداختن یک سهمیهٔ ساختگی برای پسرش', en: 'Slipping a fabricated ration in for her son' },
+        progress: 58,
+        onComplete: {
+          fa: 'ننه‌نسا یک خط اضافه در دفتر می‌نویسد؛ فردا یک نفر دیگر در صف آب چیزی ندارد',
+          en: 'Naneh Nesa writes one extra line in the book; tomorrow somebody else in the water queue has nothing',
+        },
+        targetId: 'water-first',
+      },
+      presence: 'offstage',
+      proximity: 'near',
+      pull: 45,
+    }),
+  ]
+
+  const facts: Fact[] = [
+    fact({
+      id: 'wrist-cut',
+      text: {
+        fa: 'زخم مچت از دیشب است و یادت نمی‌آید چطور برداشتی.',
+        en: 'The cut on your wrist is from last night, and you cannot remember taking it.',
+      },
+      kind: 'insight',
+      status: 'open',
+      salience: 80,
+      links: ['mira'],
+      turn: 0,
+    }),
+    fact({
+      id: 'bus-three-times',
+      text: {
+        fa: 'اتوبوس هر شب سه بار روشن می‌شود و بار سوم کسی سوارش می‌شود.',
+        en: 'The bus turns over three times a night, and on the third someone boards it.',
+      },
+      kind: 'clue',
+      status: 'open',
+      salience: 70,
+      links: ['the-bus', 'mira'],
+      turn: 0,
+    }),
+    fact({
+      id: 'mira-well-seven-lie',
+      text: {
+        fa: 'میرا وقتی اسم چاه هفتم می‌آید جمله‌اش را با «راستش» شروع می‌کند.',
+        en: 'Whenever well seven comes up, Mira opens with "honestly".',
+      },
+      kind: 'secret',
+      status: 'known',
+      salience: 90,
+      pinned: true,
+      links: ['mira', 'mira-secret'],
+      turn: 0,
+    }),
+    fact({
+      id: 'karim-quota',
+      text: {
+        fa: 'کریم می‌گوید سهمیه قطع شده، ولی دیشب سه بشکه به بازار سوخته رفت.',
+        en: 'Karim says the quota is cut, yet three barrels went to the burnt market last night.',
+      },
+      kind: 'clue',
+      status: 'open',
+      salience: 65,
+      links: ['sgt-karim', 'water-first'],
+      turn: 0,
+    }),
+  ]
+
+  const edges: GraphEdge[] = [
+    { from: 'mira', to: 'water-first', kind: 'involves' },
+    { from: 'mira', to: 'mira-secret', kind: 'involves' },
+    { from: 'sgt-karim', to: 'water-first', kind: 'opposes' },
+    { from: 'the-bus', to: 'mira', kind: 'hints' },
+    { from: 'wrist-cut', to: 'mira', kind: 'hints' },
+    { from: 'karim-quota', to: 'water-first', kind: 'hints' },
+  ]
+
+  const base: GameState = {
+    version: 1,
+    lang,
+    seed,
+    turn: 0,
+    scene: {
+      day: 1,
+      time: '03:40',
+      place: { fa: 'ترمینال متروک', en: 'Dead terminal' },
+      weather: { fa: 'خاکسترِ نمناک', en: 'Damp ash' },
+      threat: 1,
+    },
+    player: {
+      name: { fa: 'تو', en: 'You' },
+      vitals: { health: 74, mind: 58, stamina: 41, hunger: 62, thirst: 81 },
+      conditions,
+      // What a survivor in this city can do before the origin form says anything
+      // more specific. The form is what turns this into a trade.
+      skills: STARTING_SKILLS,
+    },
+    inventory,
+    relations,
+    characters,
+    facts,
+    missions,
+    edges,
+    cards: [],
+    decisions: [],
+    dossier: [],
+    chronicle: [],
+    world: {
+      attention: 0,
+      ripples: [],
+      beats: [],
+      places: [
+        {
+          id: 'place-1',
+          name: { fa: 'ترمینال متروک', en: 'Dead terminal' },
+          note: {
+            fa: 'خاکستر نمناک — جایی که چشم باز کردی.',
+            en: 'Damp ash — where you opened your eyes.',
+          },
+          day: 1,
+          time: '03:40',
+        },
+        {
+          id: 'place-2',
+          name: { fa: 'مخزن شرقی', en: 'East reservoir' },
+          note: { fa: 'جایی که نامش را شنیده‌ای، نه خودش را دیده‌ای.', en: 'Named to you, never seen.' },
+          day: 1,
+          time: '03:40',
+        },
+      ],
+    },
+    log: [
+      {
+        id: 'e0',
+        role: 'narrator',
+        day: 1,
+        time: '03:40',
+        place: { fa: 'ترمینال متروک', en: 'Dead terminal' },
+        text: {
+          fa: 'چشم که باز میکنی، اول بوی گازوئیل است و بعد سنگینی چیزی که روی سینهات نشسته. سقف ترمینال نیمهفروریخته و آسمان از شکافش خاکستری است. کنار تو، میرا نشسته و به چیزی خیره شده که در دستش است. سه ساعت تا روشنشدن هوا مانده و آب نداری.\n\nبلند میشوی. صدای خِرخِر فلزی از انتهای سالن میآید؛ سه بار، مثل همیشه.',
+          en: 'You open your eyes to diesel first, then the weight of something sitting on your chest. The terminal roof is half-collapsed and the sky through the break is grey. Beside you Mira sits, staring at whatever is in her hands. Three hours until light, and you have no water.\n\nYou get up. A metallic cough comes from the far end of the hall — three times, as always.',
+        },
+      },
+    ],
+  }
+
+  // Every session owns its data.
+  //
+  // The seed used to hand out shared object references (skills, facts, cast), and
+  // any system that patched one in place — `mergeSkills`, `rememberFacts` — leaked
+  // the previous session into the next one. Deep-cloning the seed once is cheaper
+  // than auditing every writer for purity, and it makes "restart" mean restart.
+  const owned: GameState = structuredClone(base)
+
+  // The opening row is compiled from the opening situation, never authored by
+  // hand — so the deck and the world can never disagree.
+  return { ...owned, cards: composeCards(owned) }
+}

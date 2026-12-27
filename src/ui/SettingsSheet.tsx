@@ -1,0 +1,155 @@
+import { useState } from 'react'
+import { FREE_MODELS } from '../core/freeModels.ts'
+import { t } from '../core/i18n.ts'
+import type { ProviderSettings } from '../core/persistence.ts'
+import type { Health } from './useGame.ts'
+import type { Lang } from '../core/types.ts'
+
+interface CatalogState {
+  status: 'idle' | 'loading' | 'ok' | 'degraded'
+  free: string[]
+}
+
+export function SettingsSheet({
+  lang,
+  settings,
+  health,
+  onUpdate,
+  onRestart,
+}: {
+  lang: Lang
+  settings: ProviderSettings
+  health: Health
+  onUpdate: (settings: ProviderSettings) => void
+  onRestart: () => void
+}) {
+  const [confirmRestart, setConfirmRestart] = useState(false)
+  const [key, setKey] = useState(settings.apiKey ?? '')
+  const [catalog, setCatalog] = useState<CatalogState>({ status: 'idle', free: [] })
+
+  const fetchCatalog = async () => {
+    setCatalog({ status: 'loading', free: [] })
+    try {
+      const response = await fetch('/api/models')
+      const payload = (await response.json()) as { free?: string[]; degraded?: boolean }
+      setCatalog({
+        status: payload.degraded ? 'degraded' : 'ok',
+        free: payload.free ?? [],
+      })
+    } catch {
+      setCatalog({ status: 'degraded', free: FREE_MODELS.map((model) => model.id) })
+    }
+  }
+
+  const catalogue = catalog.free.length ? catalog.free : FREE_MODELS.map((model) => model.id)
+  const noteFor = (id: string) => FREE_MODELS.find((model) => model.id === id)?.note
+
+  return (
+    <div className="settings">
+      <section className="settings__section">
+        <h3>
+          {t(lang, 'modelSettings')}
+          <span className="tag tag--ok">{t(lang, 'noKeyNeeded')}</span>
+        </h3>
+        <p className="settings__hint">
+          {health.mode === 'model' ? t(lang, 'modelBadge') : t(lang, 'offlineHint')}
+          {health.provider ? (
+            <span className="settings__mono">
+              {health.provider}
+              {health.model ? ` · ${health.model}` : ''}
+            </span>
+          ) : null}
+        </p>
+
+        <label className="field">
+          <span>{t(lang, 'baseUrl')}</span>
+          <input
+            type="url"
+            dir="ltr"
+            value={settings.baseUrl}
+            onChange={(event) => onUpdate({ ...settings, baseUrl: event.target.value })}
+          />
+        </label>
+
+        <label className="field">
+          <span>{t(lang, 'modelName')}</span>
+          <input
+            type="text"
+            dir="ltr"
+            value={settings.model}
+            onChange={(event) => onUpdate({ ...settings, model: event.target.value })}
+          />
+        </label>
+
+        <div className="settings__catalog">
+          <div className="settings__catalog-head">
+            <span>{t(lang, 'freeModels')}</span>
+            <button type="button" className="button button--small" onClick={() => void fetchCatalog()}>
+              {catalog.status === 'loading' ? '…' : t(lang, 'fetchCatalog')}
+            </button>
+          </div>
+          <div className="modelchips">
+            {catalogue.map((id) => {
+              const note = noteFor(id)
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  className="modelchip"
+                  aria-pressed={settings.model === id}
+                  title={note ? note[lang] : id}
+                  onClick={() => onUpdate({ ...settings, model: id })}
+                >
+                  {id.replace(':free', '')}
+                  <span>:free</span>
+                </button>
+              )
+            })}
+          </div>
+          {catalog.status === 'degraded' ? (
+            <p className="settings__hint settings__hint--warn">{t(lang, 'catalogFailed')}</p>
+          ) : null}
+        </div>
+
+        <label className="field">
+          <span>
+            {t(lang, 'apiKey')} <em className="field__optional">({t(lang, 'keyOptional')})</em>
+          </span>
+          <input
+            type="password"
+            dir="ltr"
+            autoComplete="off"
+            placeholder="—"
+            value={key}
+            onChange={(event) => {
+              setKey(event.target.value)
+              onUpdate({ ...settings, apiKey: event.target.value || undefined })
+            }}
+          />
+          <small>{t(lang, 'apiKeyHint')}</small>
+        </label>
+      </section>
+
+      <section className="settings__section">
+        <h3>{t(lang, 'restart')}</h3>
+        {confirmRestart ? (
+          <div className="settings__confirm">
+            <p>{t(lang, 'restartConfirm')}</p>
+            <div className="settings__row">
+              <button type="button" className="button button--danger" onClick={onRestart}>
+                {t(lang, 'confirm')}
+              </button>
+              <button type="button" className="button" onClick={() => setConfirmRestart(false)}>
+                {t(lang, 'cancel')}
+              </button>
+            </div>
+          </div>
+        ) : (
+          <button type="button" className="button" onClick={() => setConfirmRestart(true)}>
+            {t(lang, 'newGame')}
+          </button>
+        )}
+      </section>
+    </div>
+  )
+}

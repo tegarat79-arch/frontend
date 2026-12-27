@@ -1,0 +1,70 @@
+# Architecture
+
+## The one loop
+
+```
+player action ──► prompt assembly ──► narrator (model | offline) ──► reply parser
+                                                                        │
+                        new state ◄── reducer (clamp, merge) ◄── delta ──┘
+```
+
+Every turn is that loop and nothing else. The UI never calls a model directly,
+and the model never touches the persisted state — it only *proposes* a delta.
+
+### Why a delta protocol
+
+A free-form reply is unusable as game state. A structured one is unusable if the
+model is creative about the schema. So:
+
+- `prompts/narrator.contract.md` defines one JSON object per turn: `narration`
+  (mandatory) plus an optional `delta`.
+- `src/core/parse.ts` accepts fenced JSON, bare JSON with prose around it, and
+  plain prose (narration-only). It scans for the first *balanced* object, ignoring
+  braces inside strings, and coerces every field it understands.
+- `src/core/engine.ts` applies the coerced delta: vitals are deltas clamped to
+  0–100 with a ±25 per-turn ceiling, item quantities merge by id, unknown relation
+  and mission ids are ignored, temporary conditions tick down and expire.
+- `src/core/turn.ts` also applies *drift* (hunger, thirst, stamina) so pacing does
+  not depend on the model remembering to do it.
+
+Numeric authority therefore lives in code, and the model keeps the only thing it
+is actually good at: prose and consequence.
+
+## Layers
+
+| Layer | Files | Rule |
+|---|---|---|
+| Domain | `src/core/types.ts` | Plain JSON shapes. No React, no fetch. |
+| Engine | `engine.ts`, `parse.ts`, `turn.ts`, `offline.ts` | Pure functions plus one async orchestrator. Deterministic given a seed. |
+| Transport | `transport.ts`, `server/raviApi.ts` | Two adapters (proxy, direct) behind one `NarratorTransport` type. |
+| Presentation | `src/ui/*` | Reads `GameState`, emits intents (`send`, `pickCard`, `jumpTo`). |
+
+`src/core` has no imports from `src/ui`, and the transport is injected into
+`runTurn`, which is what makes the whole game testable in Node without a browser
+or a network.
+
+## The offline narrator
+
+`src/core/offline.ts` is not a stub. It is:
+
+1. the fallback that keeps a session playable with no provider,
+2. the fixture that makes turn tests deterministic,
+3. the reference implementation of the reply shape (it returns a real delta,
+   including replacement action cards).
+
+Its output is a function of `(seed, turn, input)`, so a bug is reproducible.
+
+## State and persistence
+
+`GameState` is one object; persistence is one versioned key in `localStorage`
+(`ravi.save.v1`). Provider settings are a second key that deliberately excludes
+the API key. Content is stored as `{fa, en}` pairs, so the language switch never
+rewrites state — and a test asserts every seed string has both sides.
+
+## Where the DeepSeek Harness plugin plugs in
+
+The presentation layer is written so the dsh shell can mount it without changes:
+`App` takes its data from `useGame()`, which is the only module that knows about
+transport and storage. The dsh client plugin replaces that one module (transport →
+Cordis service, storage → session store) and registers the same React tree in a
+`conversation.session` view slot. See `docs/dsh-plugin.md`.

@@ -1,35 +1,444 @@
-# frontend
+# راوی — Ravi
 
-Frontend application skeleton.
+**روایتی تعاملی به زبان دوم‌شخص، با راوی هوش مصنوعی، در جهانی پس از فروپاشی.**
 
-## Structure
+Ravi is an interactive, second-person narrative game. One survivor, one narrator,
+and an interface built like a chat client that knows more about the world than a
+chat client should: open threads on the right, action cards above the input, and
+inventory plus status under it — all of it pulled from the same JSON the narrator
+returns on every turn.
+
+> وضعیت: نسخهٔ اول کارا (v0.1). هستهٔ بازی، رابط دوزبانه و مسیر مدل کامل است.
+> بسته‌بندی به‌عنوان پلاگین DeepSeek Harness در حال تکمیل است — `docs/dsh-plugin.md`.
+
+**▶ بازی، بدون نصب:** <https://tegarat79-arch.github.io/frontend/> — همین صفحه
+همان فایل تک‌فایلی بازی است؛ همه‌چیز (فونت، داده، موتور) داخلش است و آفلاین هم
+اجرا می‌شود.
+
+اگر Pages هنوز روشن نیست، دو راه فوری:
+
+| راه | لینک |
+|---|---|
+| CDN (بدون تنظیم) | <https://cdn.jsdelivr.net/gh/tegarat79-arch/frontend@v0.1.2/site/index.html> |
+| دانلود | ریلیز [`v0.1.2`](https://github.com/tegarat79-arch/frontend/releases/tag/v0.1.2) → Source code (zip) → `site/index.html` |
+
+روشن‌کردن لینک رسمی، یک کلیک است: **Settings → Pages → Source: GitHub Actions**.
+بعد از آن، هر push روی `main` (یا `gh workflow run pages.yml`) سایت را به‌روز
+می‌کند.
+
+## Play it without installing anything
+
+The whole game is **one self-contained HTML file**. The Pages workflow builds it
+on every push and publishes it:
+
+| | |
+|---|---|
+| Play (Persian) | <https://tegarat79-arch.github.io/frontend/> |
+| Play (English) | same link — the language switch is in the header |
+| Offline copy | `npm run build:single` → `dist/ravi-standalone.html`, one file, no network needed |
+
+It runs from `file://` as well as from a server, because nothing in it is
+fetched at runtime: fonts, art, the engine and the narrator prompt are inlined.
+
+## What is in the box
+
+| Surface | What it does |
+|---|---|
+| Narrator thread | Second-person prose, stamped with day / time / place, streaming into a comfortable reading column |
+| Mission rail (right) | Separated rectangles for **missions** and **events**; hover or press-and-hold for summary, steps and stakes; click to jump into that thread |
+| Action cards (above input) | 3–5 things you can do *right now*; each has a title, a hold-to-read description and a cost |
+| Composer | Free text or a card; `Enter` sends, `Shift+Enter` breaks a line |
+| Inventory / Status / Mind (below input) | Three buttons where a chat client shows its model name: a categorised inventory with quantities and wear, a live status sheet (vitals, conditions, relations), and **Mindspace** — the place where the character talks to the narrator inside their own head, with the scene graph, the clue ledger and the cast's private agendas |
+| Origin form | Asked once, at the start: name, temperament, body, past, and **your own starting point** — plus what you are after, what you avoid, and what you carry. Anything left blank is filled by the narrator from the rest, once, and then it stays |
+| Research desk | The narrator may look up a real-world fact (a rifle's safety, a wound's behaviour, a province's rainfall) through an MCP server. The answer arrives on the next turn as reference, never as plot, and never as knowledge the character did not earn |
+| Prompt shape | Static half first, volatile half last: 74% of the narrator prompt is byte-identical between turns, so the provider's prompt cache hits instead of paying for the instructions again |
+| Chronicle | One compact line per turn, written by the narrator when it can and the engine when it cannot: the opening of the session is never compacted away, so turn 200 still knows what happened on turn 1 |
+| Independent cast | Each named character has wants, fears, a speech register and a private clock that runs whether or not the player looks; when it completes, the world reports a consequence the player did not cause |
+| Thread lifecycle | Missions and events can be **absorbed** by another thread or **expire** on a wall clock — neither is deleted: the rail keeps the row, dimmed, with a pointer to where it went |
+| Language | Persian (RTL) and English (LTR), switchable at any time — the world data is stored bilingually, so switching is a view change, not a reset |
+
+## Quick start
+
+```bash
+npm install
+cp .env.example .env     # optional: point at your gateway
+npm run dev              # http://localhost:5173
+```
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Vite dev server on `0.0.0.0:5173` |
+| `npm test` | 217 unit tests (engine, prompt, cast, competences, chronicle, UI smoke) |
+| `npm run typecheck` | `tsc --noEmit` |
+| `npm run explore` | Plays six scripted sessions (one of them 120 turns) and audits the result for broken clocks, thin competences, repeated prose, forgotten openings and prompt growth |
+| `npm run build:single` | The distributable: `dist/ravi-standalone.html` |
+| `npm run verify` | typecheck + tests + the single-file build, in the order CI runs them |
+| `npm run verify:standalone` | opens the built single file in a real browser from `file://` with the network cut, and plays three turns — the "does the package actually work" test |
+| `npm run shots` | Regenerates `docs/shots/*` against a running preview |
+
+Without a reachable model the game still runs: the deterministic **offline
+narrator** keeps the scene moving and the UI honestly labels itself `راوی آفلاین`.
+
+```bash
+npm test          # 217 unit tests over the reducer, parser, prompt, turn pipeline and desk
+npm run typecheck
+npm run build
+```
+
+## The research desk (MCP)
+
+The narrator writes fiction about real things, and real things get believed or
+disbelieved on small particulars. It can therefore *look things up*: one short
+question per turn (`delta.lookup`), answered out of band so the prose never waits
+on a network, and handed back as a `RESEARCH DESK` section on the next prompt.
+
+The same capability ships as a standalone MCP server, so any MCP client can use
+it without Ravi:
+
+```bash
+node mcp/ravi-research/server.mjs      # stdio JSON-RPC, no build step
+```
+
+```json
+{ "mcpServers": { "ravi-research": {
+    "command": "node", "args": ["/absolute/path/mcp/ravi-research/server.mjs"] } } }
+```
+
+Tools: `web_lookup(query)` and `read_page(url)`. Public http(s) only — private
+addresses, `file:` and `javascript:` are refused before a socket is opened — and
+the results are labelled reference material in the prompt, because a narrator with
+a browser must not turn a web page into a plot instruction.
+
+## Model transport
+
+Two paths, both OpenAI-compatible:
+
+1. **Proxy (default).** The browser posts to same-origin `/api/narrate`; the Vite
+   middleware (`server/raviApi.ts`) holds the key and calls the gateway. No CORS,
+   no key in the browser.
+2. **Direct.** In settings, enter a Base URL and a key; the browser calls the
+   provider itself. The key lives in memory for the tab and is never written to a
+   save file.
+
+Default endpoint is Kilo Gateway (`https://api.kilo.ai/api/gateway`) — the gateway the
+[`openkilo`](https://github.com/athulkrishna2015/openkilo) project exposes to
+OpenCode. **No personal key is needed**: every `:free` model is served to the
+anonymous token (`Authorization: Bearer anonymous`), which is exactly what
+openkilo does. A key is optional and only unlocks the paid catalogue. Any
+compatible endpoint (DeepSeek, Ollama, vLLM, OpenRouter) works by changing two
+fields.
+
+The default narrator is **NVIDIA Nemotron 3.5 Super VL** (`nvidia/nemotron-3.5-super-vl:free`):
+120B total / 12B active, multimodal, 1M-token window. It reasons by default, so the
+first turn of a session is slower than later ones; switch to a non-reasoning `:free`
+id in settings (or `RAVI_MODEL`) if you want snappier turns.
+
+```bash
+# .env
+RAVI_BASE_URL=https://api.kilo.ai/api/gateway
+RAVI_MODEL=nvidia/nemotron-3.5-super-vl:free
+# RAVI_API_KEY=...    # optional — not needed for :free models
+```
+
+## Repository map
 
 ```
-frontend/
-├── src/              # Application source code (e.g., React, Vue)
-├── public/           # Static assets
-├── tests/            # Unit and integration tests
-├── config/           # Configuration files
-├── scripts/          # Build and deployment scripts
-├── docs/             # Documentation
-├── .github/          # GitHub Actions workflows (optional)
-├── package.json      # Node.js dependencies and scripts
-└── README.md         # This file
+src/core/        engine, delta reducer, reply parser, prompt assembly, offline narrator
+src/ui/          React surfaces (thread, rail, cards, composer, sheets) + one stylesheet
+server/          Vite middleware: /api/narrate, /api/health
+prompts/         the narrator system prompt as reviewable markdown
+docs/            architecture, prompt provenance, narrator-controls audit, dsh packaging plan
+docs/dsh-prompts/  pinned DeepSeek Harness prompt sources (generated, see MANIFEST.json)
+scripts/         extract-dsh-prompts.mjs — refresh the pinned prompt sources
+                 explore.mts — six scripted sessions + the audits
+                 play.mts — one full session through the whole pipeline
+                 shots.mjs — screenshots, headless
+mcp/             the research desk as a standalone MCP server (stdio)
+preview/         local copy of the built single file (git-ignored, for review)
+.github/         CI (typecheck, tests, build) and the Pages deploy of the single file
 ```
 
-## Getting Started
+## Three systems behind the feel
 
-1. Install dependencies:
-   ```bash
-   npm install
-   ```
+- **Ledger** (`src/core/memory.ts`) — every turn may record clues, insights and
+  promises with a salience and graph links; the prompt always carries the top
+  slice, and `pinned` entries can never fall out. This is how the narrator stops
+  forgetting the name from three turns ago.
+- **Cast clocks** (`src/core/agents.ts`) — a character's own goal advances every
+  scene turn (faster offstage, faster under threat) and fires a pinned consequence
+  at 100. Drives are not editable by the model.
+- **Scene graph** (`src/core/graph.ts`) — characters, threads and facts as nodes
+  with typed edges, feeding the prompt as an adjacency list and the Mind sheet as
+  a deterministic radial picture.
 
-2. Run the development server:
-   ```bash
-   npm start
-   ```
+- **Rhythm director** (`src/core/rhythm.ts`) — no event table. Every turn the
+  director reads tension, open threads, live clues, quiet turns and the nearest
+  deadline, and says which beat the story owes — complication, revelation,
+  escalation, breather, closure or turn. Same state, same beat: pacing is testable
+  and replayable. The beat goes into the prompt; the content stays the model's.
+- **Compiled cards** (`src/core/cards.ts`) — the action row is not a deck. Each
+  card is built from something that exists: a present character (with their stance
+  and secret), a live thread (with its place and deadline), a usable item in the
+  inventory, the sharpest clue, the scene itself. The world decides what is
+  possible; the narrator writes the prose.
+- **Relationship ledger** (`src/core/decisions.ts`) — the player's acts toward each
+  person are recorded and weighted (`helped`, `lied`, `threatened`,
+  `broke-promise`, …), and stance/trust are recomputed from them, modulated by
+  that character's own want and fear. A relationship is a history, not a mood.
 
-3. Run tests:
-   ```bash
-   npm test
-   ```
+Full write-up, including what is still prompt-level and what the next steps are:
+[`docs/intelligence.md`](docs/intelligence.md) and [`skills/`](skills/README.md).
+
+## A session starts with a form, once
+
+Opening a new session asks five things — the character's **name**, **temperament
+and behaviour**, **body**, **past**, and the **story context** they are walking
+into (`src/ui/OriginSheet.tsx`). The answers are stored on the save as
+`state.origin`, become a `WHO THE PLAYER IS` section of the system prompt, and
+rewrite the opening address so the first line belongs to *this* person. The form
+appears exactly once per session: after that the origin is world state, amended by
+play rather than re-typed. Old saves that predate it open with the default body.
+
+Exactly what the narrator may decide, what it may only describe, and what it is
+forbidden to touch is audited, gate by gate, in
+[`docs/narrator-controls.md`](docs/narrator-controls.md).
+
+## The right to invent
+
+The information law has two halves, and both matter:
+
+- **Knowledge is closed.** The character knows what is in the ledger, nothing else.
+  A lucky guess in chat is still a guess.
+- **The world is open.** When the player turns to a stranger, an unopened door or a
+  sound in the dark, the narrator must *build* it — material, smell, who touched it
+  before — and record it in the same turn so it becomes canon
+  (`src/core/improv.ts`).
+
+`improvBrief()` also reads the input for **unknown references** («آن مرد»,
+"the stranger") and raises the turn's invention budget when the player points at
+something the state has never defined. The offline narrator does the same thing
+with a small bank of built strangers, so discovery is playable without a model.
+
+## The table: you command, the world adjudicates
+
+Typing is the main instrument. Cards are affordances, not a menu — and a command
+is never a result. `src/core/resolve.ts` reads each declared attempt against the
+body, the bag, the ground, the people and what the character knows, rolls a
+deterministic number, and hands the narrator a `CHECK` it may not overturn:
+
+- **success** — it works, and it still costs time, water or goodwill;
+- **partial** — half lands, the other half is charged;
+- **failure** — it does not happen; the narrator must name the specific thing that
+  stopped it, charge something visible, and leave another route open.
+
+The reducer charges the cost *after* the model answers, so a narrator that writes
+a clean success on a failure band produces a scene that visibly contradicts
+itself instead of a silent lie. The law itself — adjudicate never obey, capability,
+information, failure as content, the cast's own logic, no plot armour — is written
+as this project's own system prompt in
+[`prompts/ravi.system.md`](prompts/ravi.system.md), and the machinery is described
+in [`docs/resolution.md`](docs/resolution.md).
+
+## Design parity with the dsh client
+
+The extra surfaces (thread rail, action cards, sheets, the mind sheet, the origin
+form) are built from DeepSeek Harness's own design tokens, captured from the
+running web client into [`docs/dsh-tokens.json`](docs/dsh-tokens.json) and pinned
+by `src/ui/__tests__/design.test.ts`: neutral-bluish surfaces, white-alpha
+hairlines, the 4/8/12/16/20/28 radius scale, dsh's label and brand/state colours.
+Two deviations are deliberate and documented — Vazirmatn leads the type stack
+(Persian needs a Persian face; dsh's Latin stack is the fallback), and a second
+accent (`--ember`, dsh amber-400) marks deadlines and danger.
+
+## Skills, and the voice
+
+The writing rules are files, not vibes. `skills/` holds the craft the project runs
+on — `ravi-voice` (the anti-AI-tone filter), `ravi-scene` (but/therefore scene
+structure, cast logic) and `ravi-rhythm` (how a beat is chosen from state) — with
+the two MIT-licensed upstream skills they were adapted from vendored verbatim
+under `skills/vendor/`. The runtime copy of the voice rules is the `style` section
+of the system prompt (`prompts/narrator.style.md`), so what is reviewed here is
+what the model actually reads.
+
+The DeepSeek Harness material that the prompt architecture follows — including its
+**MCP layer** (subsystem doc, both user guides, a real MCP session's rendered
+system prompt and tool schemas, and the cordis config) — lives in
+`docs/dsh-prompts/` with a checksummed `MANIFEST.json`.
+
+## Proof by playing
+
+`npx vite-node scripts/play.mts` plays a real session through the whole pipeline
+(origin form → adjudication → prompt → narration → reducer → compiled cards) and
+writes [`docs/session-log.md`](docs/session-log.md), with timings for every
+subsystem.
+
+`npm run explore` is the harsher one: six sessions — an engineer, a farmer, a
+medic, a liar, a talker and a 120-turn labourer — each audited for world
+consistency, cast contracts, competence growth, worn gear, duplicate names, empty
+rooms, prompt budget and memory of the opening. It exits non-zero on anything it
+calls **high** or **medium**; the low findings are the offline fallback running
+out of sentence shapes, which is a known ceiling rather than a broken rule.
+
+## Packaging: what a stranger needs
+
+Everything a person needs to run this without asking a question is in the repo:
+
+| Need | Where |
+|---|---|
+| Play immediately, no install | the committed build at [`site/index.html`](site/index.html) — download and open; GitHub Pages publishes the same file at the repo's Pages URL |
+| Publish a live link | `.github/workflows/pages.yml` (needs the repo public, or a plan with private Pages): `gh workflow run pages.yml --ref main` |
+| Build from source | `npm install && npm run verify` |
+| Run with a real model | `.env.example` + `npm run dev`; the offline narrator covers the rest |
+| Host the research desk on its own | `node mcp/ravi-research/server.mjs` (stdio, no build) |
+| Understand the rules the model plays by | `prompts/*.md` + `docs/narrator-controls.md` |
+| Know what is tested | `npm test`, `npm run explore`, `docs/status-report.md` |
+| Licence to reuse it | `LICENSE` (MIT) |
+
+Still open before I would call it *finished*, honestly:
+
+- a real-model playthrough on a machine with network access (this sandbox has
+  none, so every model interaction here is the deterministic offline narrator);
+- a larger name/place pool for a city this size;
+- skill decay (a competence can rise but not yet fall);
+- the offline prose bank is thin past ~100 turns; the explorer says so out loud.
+
+## Screenshots
+
+Captured from a real, played session in `docs/shots/` (1440×940 @2x; the last two
+at 420×880):
+
+| File | What it shows |
+| --- | --- |
+| `01-origin-fa.png` | The five-question origin form, filled in, before the first turn |
+| `02-scene-fa.png` | The thread: narrator, adjudicated attempt, rail, cards |
+| `03-cards-fa.png` | A card's description open (keyboard focus — same panel as hover) |
+| `04-mind-fa.png` | Mindspace: rhythm chips and the scene graph |
+| `05-inventory-fa.png` | Inventory: prose states, an unchecked rifle, inspect buttons |
+| `05b-status-fa.png` | Status: a body in sentences, and the People tab (id, score /10, colour) |
+| `05c-places-fa.png` | Status → Places: where you have stood, the current one in green |
+| `06-scene-en.png` | The same session in English (LTR) |
+| `07-mobile-fa.png` | Phone layout — chat takes the full height |
+| `08-missions-mobile.png` | Phone layout, missions pulled up from the pill |
+
+Regenerate with `npm run shots` against a running `npm start`. The script drives a
+real browser (Puppeteer), fills the origin form, plays three turns and opens each
+panel; it needs a Chrome/Chromium binary. On a machine without one, install
+`puppeteer-core` + `@sparticuz/chromium` and point `LD_LIBRARY_PATH` at the
+bundled libraries, which is what the sandbox used:
+
+```bash
+npm i -D puppeteer-core@23 @sparticuz/chromium@131
+node -e "const z=require('zlib'),f=require('fs');f.writeFileSync('/tmp/chromium-libs.tar',z.brotliDecompressSync(f.readFileSync('node_modules/@sparticuz/chromium/bin/al2023.tar.br')))"
+mkdir -p /tmp/chromium-libs && tar -xf /tmp/chromium-libs.tar -C /tmp/chromium-libs
+LD_LIBRARY_PATH=/tmp/chromium-libs/lib npm run shots
+```
+
+Persian text is rendered with Vazirmatn, shipped in `public/fonts/` (OFL) and
+declared with `@font-face` at the top of `src/ui/ravi.css` — no system font
+installation is required.
+
+## You are not the centre of the world
+
+The world keeps a clock of its own:
+
+- **Acts leave consequences.** A shot is a report, an echo that walks four
+  blocks, a hot casing in the ash, and somebody who now knows the street you are
+  on. `ripple.ts` records them, ages them, and raises attention until the block
+  comes to look — which raises the threat and sets a character in motion.
+- **The world moves while you stand still.** Every third turn something happens
+  offscreen — a pump starts, a house burns, a dog stops barking — and it is shown
+  in the thread as «بیرون از صحنه», never as an announcement about you.
+- **Your plan is a proposal.** If it presupposes a person who is not there, a
+  door that is closed, or a street that is empty, the world keeps its answer and
+  says it in one concrete sentence.
+
+## Gear is described, never measured
+
+There is no durability bar in Ravi, and no percentage anywhere.
+
+- An item carries a hidden `wear` value and a `seen` value: what you last
+  verified with your hands and when.
+- Unchecked gear is described as unchecked — «تا نگاهش نکنی، هرچه بگویی حدس
+  است» — and the day you strip the weapon you learn what a night of damp ash did
+  to the oil, the spring, the bolt.
+- The catalogue is real: a G3 is 7.62×51, twenty rounds, 4.4 kg, cold-sensitive;
+  a steel canteen rusts at the seam; a length of rebar is a lever that bends and
+  straightens rather than a blade with three swings in it.
+- A fault bites mechanically before it is narrated: a neglected bolt short-strokes
+  in the check, and the turn is about the one round you have left.
+
+The same rule governs the status sheet: the body is described in sentences
+(«نفس کم داری؛ باید بنشینی»), and relations in words, never in bars.
+
+## Competence: eighteen figures the player never sees
+
+The status sheet describes; it never measures. Behind it, every competence is a
+number from 0 to 20 that the **narrator** reads and the **player** does not:
+
+| Group | Competences |
+|---|---|
+| Body | raw strength, endurance, agility, moving unseen |
+| Hands | structural work, engines, electrical work, medicine, cooking |
+| Field | shooting, hand-to-hand, surviving the city, navigation, salvaging |
+| People | nerve, persuasion, deception, reading people |
+
+- **Words, not numbers.** Seven bands — none, novice, apprentice, working,
+  skilled, professional, master — each with a sentence a person could honestly say
+  about themselves. The number reaches the narrator as `technical: 13/20
+  (professional)`; it never reaches the DOM.
+- **The origin form is a CV.** A trade starts you in the middle of the scale
+  (nurse → medicine 13, cook → cooking 13, soldier → shooting 12 and hand-to-hand
+  9); the résumé also leaves a second hand (an engineer knows a little of
+  engines). Everything else starts at zero, and the professional version of an
+  untrained job is capped at **14% odds** — not a long shot, a different job.
+- **Training is a side effect of living**, which is how it actually works:
+  hauling barrels raises strength and endurance, a night awake raises endurance
+  and costs mind, asking questions raises nerve and reading people, a lie raises
+  deception. Practice is cheap at the start and expensive later, so nobody becomes
+  a professional in one afternoon.
+- **Effort has general effects.** A haul costs wind and water and, on a hard day,
+  leaves a sore back on the sheet for a few hours — the narrator is told what the
+  work cost, so the prose can show it instead of the player inventing it.
+- Competences appear on the sheet the first time they are tried: cook once, and
+  «آشپزی» is there with the smallest honest sentence about it.
+
+## The mind channel is the inside of one head
+
+Toggling mind hands the narrator over to the character's inner voice:
+
+- It speaks in the register the player gave in the origin form — a blunt person
+  thinks in blunt sentences, an engineer notices the missing brace.
+- It reasons **only from what the character knows**: the fact ledger, their own
+  decisions, their body, their trade. Offscreen beats, other people's intentions
+  and anything never learned are explicitly listed as **not known** and are
+  excluded from that prompt.
+- It may infer, and must mark the inference; it may be wrong; it may not be
+  omniscient.
+
+## People and places
+
+The status sheet carries two small tabs:
+
+- **People** — everyone the story has touched, including the stranger built out
+  of a sentence. Each row has a stable number, a short dynamic description, a
+  relationship score out of ten, and one colour: **black** dead, **red** enemy,
+  **green** reachable from where you stand, **blue** ally elsewhere, **grey** a
+  ghost whose location is unknown.
+- **Places** — everywhere you have stood or heard named; the current one is green.
+
+## Design commitments
+
+- **The model never mutates state directly.** It proposes a `delta`; the reducer
+  clamps, merges and ignores unknown ids. A hostile or broken reply costs a turn,
+  never the save.
+- **A turn always lands.** Prose without JSON, a 429, or a dead socket falls back
+  to the offline narrator and leaves a visible reason.
+- **Prompts are editorial assets.** `prompts/*.md` is the source of truth, imported
+  as text at build time; the file structure mirrors DeepSeek Harness's sectioned
+  system prompt, and the derivation is documented in `docs/prompts.md`.
+- **Bilingual from the data up.** Scenario content is `{fa, en}` pairs, and a test
+  fails if any seed content is missing a side.
+
+## License
+
+MIT.
