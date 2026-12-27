@@ -182,7 +182,7 @@ describe('createDirectTransport', () => {
     await transport(request)
     const body = JSON.parse((spy.mock.calls[0] as unknown as [string, RequestInit])[1].body as string)
     expect(body.reasoning).toEqual({ enabled: false, effort: 'none' })
-    expect(body.max_tokens).toBe(900)
+    expect(body.max_tokens).toBe(1_600)
     expect(spy.mock.calls.length).toBe(1)
   })
 
@@ -219,7 +219,7 @@ describe('createDirectTransport', () => {
     // Two attempts: the second with double the budget.
     expect(spy.mock.calls.length).toBe(2)
     const second = JSON.parse((spy.mock.calls[1] as unknown as [string, RequestInit])[1].body as string)
-    expect(second.max_tokens).toBe(1800)
+    expect(second.max_tokens).toBe(3_200)
   })
 
   it('keeps the prose from a retry that did fit', async () => {

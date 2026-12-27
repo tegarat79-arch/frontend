@@ -15,6 +15,11 @@ export interface NarrateRequest {
   system: string
   messages: Array<{ role: 'user' | 'assistant'; content: string }>
   lang: 'fa' | 'en'
+  /**
+   * Narrows this one call to a model, for the second opinion after a reply that was
+   * measurably broken. Direct mode honours it; the proxy owns its own model.
+   */
+  model?: string
   temperature?: number
   maxTokens?: number
   /** Ceiling on one completion, so a stalled provider cannot freeze the game. */
@@ -111,11 +116,11 @@ export function createProxyTransport(
  * 3.5 s. Prose is what a narrator is for; the thinking was never the product.
  */
 function chatBody(
-  request: Pick<NarrateRequest, 'system' | 'messages'>,
+  request: Pick<NarrateRequest, 'system' | 'messages' | 'model' | 'maxTokens'>,
   config: ProviderConfig,
   options: { reasoning: boolean; scale: number },
 ): Record<string, unknown> {
-  const maxTokens = Math.round((config.maxTokens ?? 900) * options.scale)
+  const maxTokens = Math.round((request.maxTokens ?? config.maxTokens ?? 1_600) * options.scale)
   const host = (() => {
     try {
       return new URL(config.baseUrl).hostname
@@ -125,7 +130,7 @@ function chatBody(
   })()
   const reasoningOk = /kilo\.ai|openrouter\.ai/.test(host)
   return {
-    model: config.model,
+    model: request.model ?? config.model,
     temperature: config.temperature ?? 0.85,
     max_tokens: maxTokens,
     messages: [{ role: 'system', content: request.system }, ...request.messages],

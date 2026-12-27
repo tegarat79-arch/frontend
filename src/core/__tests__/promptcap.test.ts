@@ -73,10 +73,10 @@ describe('a ceiling quoted by the provider', () => {
     const opened = await openScene(state, { transport, now: () => 1 })
     expect(opened.log).toHaveLength(1)
     expect(opened.scene.place.fa).toBe('پشتبام')
-    // The first request was the long one; the second was built to fit.
-    expect(sizes).toHaveLength(2)
+    // The first request was the long one; every request after it was built to fit —
+    // including the ones the prose gate asks for when the scene is too short.
     expect(sizes[0]).toBeGreaterThan(16_000)
-    expect(sizes[1]).toBeLessThanOrEqual(16_000)
+    expect(sizes.slice(1).every((size) => size <= 16_000)).toBe(true)
   })
 
   it('keeps the remembered ceiling, so the next opening does not fail first', async () => {
@@ -88,8 +88,7 @@ describe('a ceiling quoted by the provider', () => {
       return { source: 'model', raw: JSON.stringify({ narration: 'هوا سرد است.' }) }
     }
     await openScene(state, { transport, now: () => 2 })
-    expect(sizes).toHaveLength(1)
-    expect(sizes[0]).toBeLessThanOrEqual(16_000)
+    expect(sizes.every((size) => size <= 16_000)).toBe(true)
   })
 
   it('retries a turn the same way, and still writes no prose when both fail', async () => {

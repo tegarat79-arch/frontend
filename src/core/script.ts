@@ -26,6 +26,11 @@ const FOREIGN =
   /[A-Za-z\u00C0-\u024F\u0370-\u03FF\u0400-\u052F\u0530-\u058F\u0590-\u05FF\u0E00-\u0E7F\u0900-\u0D7F\u0E80-\u0EFF\u10A0-\u10FF\u1E00-\u1EFF\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uAC00-\uD7AF]/
 
 const hasPersian = (text: string) => PERSIAN.test(text)
+
+/** Is this string written in Persian letters? Used to refuse an English field. */
+export function inPersian(text: string | undefined): boolean {
+  return typeof text === 'string' && hasPersian(text)
+}
 const hasForeign = (text: string) => FOREIGN.test(text)
 
 /**

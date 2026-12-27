@@ -557,3 +557,25 @@ The status sheet carries two small tabs:
 ## License
 
 MIT.
+
+## When the narrator is not writing Persian
+
+The shipped model is the player's choice and its Persian is the weakest part of it.
+Four things go wrong often enough to be measured (`src/core/quality.ts`), and each one
+is measured instead of argued about:
+
+| what came back | how it is known | what happens |
+| --- | --- | --- |
+| an English paragraph | under 55% of the letters are Persian | asked again, with the fault quoted |
+| letters from four scripts inside Persian words | more than 18% of the narration had to be cut | asked again, `Persian letters only` |
+| ninety words where a scene was asked for | fewer than 55 words (80 for an opening) | asked again for 180–280 words in four to six paragraphs |
+| the same clause three times | a repeated four-word shingle | asked again, `say it once, then move` |
+
+One correction per turn. If the second answer is broken the same way and a second
+opinion is available (direct mode only — the proxy owns its model), that model is asked
+and the turn is labelled with whoever wrote it. An answer that is still in English is
+**not shown**: the turn fails with the reason, because a paragraph the player cannot
+read is worse than a turn that did not happen.
+
+Also: an English *field* in a Persian scene (`"weather": {"fa": "Clear"}`) is dropped
+rather than translated, so the HUD keeps the last Persian word it had.

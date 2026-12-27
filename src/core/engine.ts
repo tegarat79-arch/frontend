@@ -4,6 +4,7 @@
  * range, and a malformed model reply can at worst be a no-op — never a crash.
  */
 
+import { inPersian } from './script.ts'
 import { resolveLoc } from './loc.ts'
 import { recordDecisions } from './decisions.ts'
 import { expireThreads, mergeThread } from './missions.ts'
@@ -205,6 +206,16 @@ function applyRelation(relations: GameState['relations'], delta: RelationDelta) 
 
 export function applyDelta(state: GameState, delta: GameDelta | undefined): GameState {
   if (!delta) return state
+  // A Persian run should not be labelled from the model's English leftovers:
+  // `weather: {"fa": "Clear", "en": "Clear"}` is what the shipped narrator does when
+  // it runs out of Persian. The field is dropped, not translated — the previous
+  // weather simply stays, and nothing in the build invents a word for it.
+  if (state.lang === 'fa' && delta.scene) {
+    const scene = { ...delta.scene }
+    if (scene.place && !inPersian(scene.place.fa)) delete scene.place
+    if (scene.weather && !inPersian(scene.weather.fa)) delete scene.weather
+    delta = { ...delta, scene }
+  }
 
   let next: GameState = {
     ...state,

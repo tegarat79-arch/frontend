@@ -193,7 +193,7 @@ describe('the desk in play', () => {
   it('survives a desk that throws, and needs one to exist at all', async () => {
     const transport: NarratorTransport = async () =>
       ({
-        raw: JSON.stringify({ narration: 'x', delta: { lookup: 'q' } }),
+        raw: JSON.stringify({ narration: 'در باز می‌شود و بادِ سردی از راهرو می‌آید.', delta: { lookup: 'q' } }),
         source: 'model',
       }) as unknown as Awaited<ReturnType<NarratorTransport>>
 

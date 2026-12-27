@@ -27,6 +27,7 @@ import {
   probeNarrator,
 } from '../core/transport.ts'
 import { fallbackRoutes } from '../core/providers.ts'
+import { fallbackModel } from '../core/freeModels.ts'
 import { openScene } from '../core/opening.ts'
 import { applyOrigin } from '../core/origin.ts'
 import { runTurn } from '../core/turn.ts'
@@ -256,7 +257,12 @@ export function useGame(seed?: number): GameApi {
     openedFor.current = sessionId
     setOpening(true)
     setError(undefined)
-    openScene(state, { transport })
+    openScene(state, {
+      transport,
+      // A reply that came back in English is worth one ask to another model, and only
+      // direct mode can aim at one; the proxy owns its own narrator.
+      ...(settings.mode === 'direct' ? { fallbackModel: fallbackModel(settings.model) } : {}),
+    })
       .then((next) => {
         setState(next)
         setLastSource('model')
@@ -289,6 +295,7 @@ export function useGame(seed?: number): GameApi {
           transport,
           channel,
           research: lookupViaProxy,
+          ...(settings.mode === 'direct' ? { fallbackModel: fallbackModel(settings.model) } : {}),
         })
         setState(outcome.state)
         setLastSource(outcome.result.source)
