@@ -108,6 +108,9 @@
       const TOKEN = 'anonymous'
       const $ = (id) => document.getElementById(id)
       $('base').textContent = BASE
+      const Q = new URLSearchParams(location.search)
+      const REASONING = Q.get('reasoning') // 'off' adds reasoning:{enabled:false}
+      const TOKENS = Number(Q.get('tokens') ?? 220)
 
       // Same order the game uses: a listed id, never a remembered one.
       const PREFERRED = [
@@ -180,7 +183,7 @@
         }
         models.textContent = `✓ ${rows.length} مدل`
         models.className = 'state state--ok'
-        model = pick(rows)
+        model = Q.get('model') ?? pick(rows)
         $('picked').textContent = model ?? '—'
         $('out').textContent = 'اتصال برقرار است: همین مبدأ، همین مرورگر، همین توکن. یک نوبت واقعی هم می‌توانی بگیری.'
       }
@@ -203,10 +206,6 @@
        * runs it during load (blocking, like the probe) because a promise of
        * prose that a reader has to click to see is still a promise.
        */
-      const Q = new URLSearchParams(location.search)
-      const REASONING = Q.get('reasoning') // 'off' adds reasoning:{enabled:false}
-      const TOKENS = Number(Q.get('tokens') ?? 220)
-
       function narrate() {
         const state = $('narrate')
         state.textContent = 'در حال فرستادن…'
