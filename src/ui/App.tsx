@@ -90,7 +90,11 @@ export function App({ seed }: { seed?: number } = {}) {
               {game.lastSource === 'model'
                 ? `این نوبت را مدل نوشت — ${game.health.model ?? 'model'} · ${game.lastMs ?? 0} ms`
                 : game.lastSource === 'offline'
-                  ? `این نوبت را موتور محلی نوشت${game.lastFallback ? ` — ${game.lastFallback}` : ''}`
+                  ? `این نوبت را موتور محلی نوشت${
+                      game.lastFallback ?? game.health.detail
+                        ? ` — ${game.lastFallback ?? game.health.detail}`
+                        : ''
+                    }`
                   : 'یک نوبت واقعی در راه است…'}
             </p>
           ) : null}

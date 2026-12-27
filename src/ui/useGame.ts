@@ -52,6 +52,8 @@ export interface GameApi {
   lastMs?: number
   /** `?demo=1` is on: the UI shows where the last turn came from. */
   demo: boolean
+  /** The first health probe has answered. */
+  probed: boolean
   lastFallback?: string
   health: Health
   settings: ProviderSettings
@@ -113,6 +115,8 @@ export function useGame(seed?: number): GameApi {
   const [lastMs, setLastMs] = useState<number | undefined>()
   const [lastFallback, setLastFallback] = useState<string | undefined>()
   const [health, setHealth] = useState<Health>({ mode: 'offline' })
+  /** Has the first probe finished? `offline` before that is a guess, not a fact. */
+  const [probed, setProbed] = useState(false)
   const [settings, setSettings] = useState<ProviderSettings>(loadSettings)
   const [channel, setChannel] = useState<Channel>('scene')
   const lastAttempt = useRef<{ input: string; card?: ActionCard } | undefined>(undefined)
@@ -135,6 +139,7 @@ export function useGame(seed?: number): GameApi {
 
     const settle = (result: Health) => {
       if (cancelled) return
+      setProbed(true)
       setHealth((previous) =>
         previous.mode === 'model' && result.mode === 'offline' && !result.detail ? previous : result,
       )
@@ -221,7 +226,13 @@ export function useGame(seed?: number): GameApi {
         // A probe that has already said "offline" for a known reason (CORS, a
         // rejected key) must not make the player wait out a 40-second timeout on
         // every turn: the fallback answers immediately and the badge explains why.
-        const online = health.mode === 'model' || (settings.mode === 'direct' && !health.detail)
+        // Before the first probe returns, "offline" is the initial guess rather
+        // than an answer: try the narrator instead of writing the turn locally
+        // for someone who typed within the first half-second.
+        const online =
+          health.mode === 'model' ||
+          (settings.mode === 'direct' && !health.detail) ||
+          !probed
         const startedAt = performance.now()
         const outcome = await runTurn(state, trimmed, card, {
           ...(online ? { transport } : {}),
@@ -241,7 +252,7 @@ export function useGame(seed?: number): GameApi {
         setBusy(false)
       }
     },
-    [busy, state, transport, channel, health.mode, settings.mode],
+    [busy, state, transport, channel, health.mode, health.detail, settings.mode, probed],
   )
 
   const retry = useCallback(async () => {
@@ -266,7 +277,9 @@ export function useGame(seed?: number): GameApi {
 
   const demoTaken = useRef(false)
   useEffect(() => {
-    if (!demo || demoTaken.current || busy || originOpen) return
+    // Wait for the probe: the demo exists to show what the narrator does, and a
+    // turn taken before the route is known shows the wrong thing.
+    if (!demo || demoTaken.current || busy || originOpen || !probed) return
     if (state.log.some((entry) => entry.role === 'player')) return
     demoTaken.current = true
     const pool = [
@@ -278,7 +291,7 @@ export function useGame(seed?: number): GameApi {
     ]
     const action = pool[Math.abs(state.seed) % pool.length] as string
     void send(action)
-  }, [demo, busy, originOpen, state.log, state.seed, send])
+  }, [demo, busy, originOpen, probed, state.log, state.seed, send])
 
   // "New" is a new session, not an erasure: the old run stays on the shelf with
   // its own saves, which is the whole difference between a chat client and a toy.
@@ -369,6 +382,7 @@ export function useGame(seed?: number): GameApi {
     ...(lastSource ? { lastSource } : {}),
     ...(lastMs ? { lastMs } : {}),
     demo,
+    probed,
     ...(lastFallback ? { lastFallback } : {}),
     health,
     settings,
