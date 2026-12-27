@@ -77,6 +77,22 @@ the brief tells the narrator to open exactly there.
 The authored demo world (one companion, one foreman, one ration clerk, a rifle in the
 bag) lives in `src/test/fixture.ts` and is imported only by tests.
 
+## If the narrator will not connect
+
+The published build has no server, so the browser talks to the provider directly
+(CORS is open on the routes in `src/core/providers.ts`). When a scene still does not
+appear, one command answers *why* from any machine with a network:
+
+```bash
+npm run probe:live     # same probe, same opening prompt, same parser as the page
+```
+
+That script is how the worst bug in this area was found: the gateway answered inside
+a ```json fence and the reply was cut off by the token budget, so the parser threw the
+paragraph away and the page reported an empty scene. The parser now salvages a
+narration out of an unfinished object, the opening asks for room, and a turn cut by
+`finish_reason: "length"` is retried once.
+
 ## Quick start
 
 ```bash
