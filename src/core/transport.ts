@@ -116,12 +116,22 @@ function chatBody(
   options: { reasoning: boolean; scale: number },
 ): Record<string, unknown> {
   const maxTokens = Math.round((config.maxTokens ?? 900) * options.scale)
+  const host = (() => {
+    try {
+      return new URL(config.baseUrl).hostname
+    } catch {
+      return ''
+    }
+  })()
+  const reasoningOk = /kilo\.ai|openrouter\.ai/.test(host)
   return {
     model: config.model,
     temperature: config.temperature ?? 0.85,
     max_tokens: maxTokens,
     messages: [{ role: 'system', content: request.system }, ...request.messages],
-    ...(options.reasoning ? {} : { reasoning: { enabled: false, effort: 'none' } }),
+    // `reasoning` is a Kilo/OpenRouter extension; other OpenAI-compatible hosts
+    // answer 400 "unknown parameter" and the turn dies for a field it never needed.
+    ...(reasoningOk && !options.reasoning ? { reasoning: { enabled: false, effort: 'none' } } : {}),
   }
 }
 
@@ -134,9 +144,11 @@ export function createDirectTransport(config: ProviderConfig): NarratorTransport
         method: 'POST',
         headers: {
           'content-type': 'application/json',
-          // Kilo Gateway accepts `anonymous` for every `:free` model, which is
-          // why no personal key is required to play.
-          authorization: `Bearer ${config.apiKey?.trim() || ANONYMOUS_TOKEN}`,
+          // Kilo takes `anonymous` for every `:free` model; a keyless host like
+          // Pollinations wants no Authorization at all and can 401 on a made-up one.
+          ...(config.apiKey?.trim() || /kilo\.ai/.test(config.baseUrl)
+            ? { authorization: `Bearer ${config.apiKey?.trim() || ANONYMOUS_TOKEN}` }
+            : {}),
         },
         body: JSON.stringify(chatBody(request, config, options)),
         // A scene is long and prose is slow: cutting at 40 s turned working
@@ -248,9 +260,17 @@ export interface ProbeResult {
   mode: 'model' | 'offline'
   provider?: string
   model?: string
+  /** The route that answered — persisted, so the next turn does not re-discover it. */
+  baseUrl?: string
   detail?: string
   /** What was tried, in order: the notice quotes it, so a failure is specific. */
   steps: ProbeStep[]
+}
+
+/** One road to try: an OpenAI-compatible base and the model to ask it for. */
+export interface ProbeRoute {
+  baseUrl: string
+  model?: string
 }
 
 const NETWORK = /failed to fetch|networkerror|load failed|timed? ?out|aborted/i
@@ -267,13 +287,15 @@ async function chatProbe(
       method: 'POST',
       headers: {
         'content-type': 'application/json',
-        authorization: `Bearer ${apiKey?.trim() || ANONYMOUS_TOKEN}`,
+        ...(apiKey?.trim() || /kilo\.ai/.test(base)
+          ? { authorization: `Bearer ${apiKey?.trim() || ANONYMOUS_TOKEN}` }
+          : {}),
       },
       body: JSON.stringify({
         model,
         messages: [{ role: 'user', content: 'ping' }],
         max_tokens: 8,
-        reasoning: { enabled: false },
+        ...(/kilo\.ai|openrouter\.ai/.test(base) ? { reasoning: { enabled: false } } : {}),
       }),
       signal: AbortSignal.timeout(timeoutMs),
     })
@@ -298,6 +320,33 @@ async function chatProbe(
 export async function probeDirect(
   config: { baseUrl: string; model?: string; apiKey?: string },
   timeoutMs = 9_000,
+  /** Other roads to try if this one is closed — keyless ones only, by policy. */
+  fallbacks: ProbeRoute[] = [],
+): Promise<ProbeResult> {
+  const first = await probeRoute(config, timeoutMs)
+  if (first.mode === 'model' || !fallbacks.length) return first
+
+  // A closed road is not a verdict on the browser: try the other keyless hosts
+  // before telling the player there is no narrator.
+  const steps = [...first.steps]
+  const notes: string[] = []
+  for (const route of fallbacks) {
+    const attempt = await probeRoute({ ...config, baseUrl: route.baseUrl, model: route.model ?? config.model }, timeoutMs)
+    steps.push(
+      ...attempt.steps.map((step) => ({ ...step, label: `${route.baseUrl.replace(/^https?:\/\//, '')} ${step.label}` })),
+    )
+    if (attempt.mode === 'model') {
+      return { ...attempt, steps, detail: undefined }
+    }
+    notes.push(`${route.baseUrl.replace(/^https?:\/\//, '')}: ${attempt.detail ?? 'no answer'}`)
+  }
+  return { ...first, steps, detail: [first.detail, ...notes].filter(Boolean).join(' · ') }
+}
+
+/** One road, asked properly: catalogue, then a real completion, then known ids. */
+async function probeRoute(
+  config: { baseUrl: string; model?: string; apiKey?: string },
+  timeoutMs: number,
 ): Promise<ProbeResult> {
   const base = config.baseUrl.trim().replace(/\/+$/, '')
   const modelsUrl = /\/models$/.test(base) ? base : `${base}/models`
@@ -316,7 +365,9 @@ export async function probeDirect(
   try {
     const response = await fetch(modelsUrl, {
       method: 'GET',
-      headers: { authorization: `Bearer ${config.apiKey?.trim() || ANONYMOUS_TOKEN}` },
+      headers: config.apiKey?.trim() || /kilo\.ai/.test(base)
+        ? { authorization: `Bearer ${config.apiKey?.trim() || ANONYMOUS_TOKEN}` }
+        : {},
       signal: AbortSignal.timeout(Math.min(timeoutMs, 6_000)),
     })
     if (response.ok) {
@@ -342,9 +393,9 @@ export async function probeDirect(
     if (!/could not reach/.test(detail)) {
       const chat = await chatProbe(base, config.apiKey, configured, timeoutMs)
       steps.push({ label: `chat ${configured}`, ok: chat.ok, ...(chat.detail ? { detail: chat.detail } : {}) })
-      if (chat.ok) return { mode: 'model', provider: host, model: configured, steps }
+      if (chat.ok) return { mode: 'model', provider: host, model: configured, baseUrl: base, steps }
     }
-    return { mode: 'offline', detail: `${host}: ${detail}`, steps }
+    return { mode: 'offline', baseUrl: base, detail: `${host}: ${detail}`, steps }
   }
 
   if (catalogue) {
@@ -352,14 +403,14 @@ export async function probeDirect(
     if (picked) {
       // The catalogue answered; a completion is still worth one small request when
       // the id did not come from the gateway itself, because "listed" is not "works".
-      return { mode: 'model', provider: host, model: picked, steps }
+      return { mode: 'model', provider: host, model: picked, baseUrl: base, steps }
     }
   }
 
   // 2. The catalogue did not name a usable model. Ask the model itself.
   const chat = await chatProbe(base, config.apiKey, configured, timeoutMs)
   steps.push({ label: `chat ${configured}`, ok: chat.ok, ...(chat.detail ? { detail: chat.detail } : {}) })
-  if (chat.ok) return { mode: 'model', provider: host, model: configured, steps }
+  if (chat.ok) return { mode: 'model', provider: host, model: configured, baseUrl: base, steps }
 
   // 3. A retired or refused model id is the most common cause. Try the known free
   //    ids at once and keep the first that answers.
@@ -371,11 +422,12 @@ export async function probeDirect(
     steps.push({ label: `chat ${attempt.id}`, ok: attempt.result.ok, ...(attempt.result.detail ? { detail: attempt.result.detail } : {}) })
   }
   const alive = raced.find((attempt) => attempt.result.ok)
-  if (alive) return { mode: 'model', provider: host, model: alive.id, steps }
+  if (alive) return { mode: 'model', provider: host, model: alive.id, baseUrl: base, steps }
 
   const firstFailure = steps.find((step) => !step.ok)
   return {
     mode: 'offline',
+    baseUrl: base,
     detail: `${host}: ${firstFailure?.detail ?? 'no model answered'}`,
     steps,
   }

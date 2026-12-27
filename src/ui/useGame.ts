@@ -26,6 +26,7 @@ import {
   probeDirect,
   probeNarrator,
 } from '../core/transport.ts'
+import { fallbackRoutes } from '../core/providers.ts'
 import { openScene } from '../core/opening.ts'
 import { applyOrigin } from '../core/origin.ts'
 import { runTurn } from '../core/turn.ts'
@@ -162,13 +163,22 @@ export function useGame(seed?: number): GameApi {
      * model the gateway actually listed. Otherwise the next reload asks for a
      * model id the catalogue may have dropped since.
      */
-    const adopt = (result: Health) => {
+    const adopt = (result: Health & { baseUrl?: string }) => {
       if (result.mode !== 'model') return
-      if (settings.mode === 'direct' && (!result.model || result.model === settings.model)) return
+      // Keep the road that actually answered, not just the model: on a static host
+      // the first provider may be blocked, and the turn must not re-discover that.
+      if (
+        settings.mode === 'direct' &&
+        (!result.model || result.model === settings.model) &&
+        (!result.baseUrl || result.baseUrl === settings.baseUrl)
+      ) {
+        return
+      }
       setSettings((current) => {
         const next: ProviderSettings = {
           ...current,
           mode: 'direct',
+          ...(result.baseUrl ? { baseUrl: result.baseUrl } : {}),
           ...(result.model ? { model: result.model } : {}),
         }
         saveSettings(next)
@@ -178,7 +188,7 @@ export function useGame(seed?: number): GameApi {
 
     const probe = async () => {
       if (settings.mode === 'direct') {
-        const direct = await probeDirect(settings)
+        const direct = await probeDirect(settings, 9_000, fallbackRoutes(settings))
         adopt(direct)
         settle(direct)
         return
@@ -189,7 +199,7 @@ export function useGame(seed?: number): GameApi {
         return
       }
       if (settings.autoDirect !== false) {
-        const direct = await probeDirect(settings)
+        const direct = await probeDirect(settings, 9_000, fallbackRoutes(settings))
         if (direct.mode === 'model') {
           // Persist the switch: the next reload should not spend a round trip
           // discovering that this host has no API.

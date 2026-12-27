@@ -1,0 +1,39 @@
+name: Probe network
+# Temporary diagnostic: run from a real network to see what the browser would see.
+on:
+  workflow_dispatch:
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Kilo preflight
+        run: |
+          echo "== OPTIONS =="
+          curl -s -i -X OPTIONS 'https://api.kilo.ai/api/gateway/chat/completions' \
+            -H 'Origin: https://tegarat79-arch.github.io' \
+            -H 'Access-Control-Request-Method: POST' \
+            -H 'Access-Control-Request-Headers: authorization,content-type' | head -30
+          echo "== GET models =="
+          curl -s -i 'https://api.kilo.ai/api/gateway/models' \
+            -H 'Origin: https://tegarat79-arch.github.io' \
+            -H 'Authorization: Bearer anonymous' | head -25
+      - name: Kilo chat
+        run: |
+          curl -s -i -X POST 'https://api.kilo.ai/api/gateway/chat/completions' \
+            -H 'Origin: https://tegarat79-arch.github.io' \
+            -H 'Authorization: Bearer anonymous' \
+            -H 'Content-Type: application/json' \
+            -d '{"model":"upstage/solar-mini-4-5-free","messages":[{"role":"user","content":"ping"}],"max_tokens":8,"reasoning":{"enabled":false}}' | head -40
+      - name: Pollinations preflight
+        run: |
+          echo "== OPTIONS =="
+          curl -s -i -X OPTIONS 'https://text.pollinations.ai/openai' \
+            -H 'Origin: https://tegarat79-arch.github.io' \
+            -H 'Access-Control-Request-Method: POST' \
+            -H 'Access-Control-Request-Headers: content-type' | head -30
+      - name: Pollinations chat
+        run: |
+          curl -s -i -X POST 'https://text.pollinations.ai/openai' \
+            -H 'Origin: https://tegarat79-arch.github.io' \
+            -H 'Content-Type: application/json' \
+            -d '{"model":"openai-fast","messages":[{"role":"user","content":"ping"}],"max_tokens":8}' | head -40

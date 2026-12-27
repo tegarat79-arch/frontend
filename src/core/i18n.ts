@@ -12,6 +12,11 @@ export type Dict = {
   newSession: string
   sessionsEmpty: string
   continueSaved: string
+  providers: string
+  providersHint: string
+  keyless: string
+  needsKey: string
+  fellBackTo: string
   exportRuns: string
   importRuns: string
   runsExported: string
@@ -211,6 +216,11 @@ export const fa: Dict = {
   newSession: 'گفت‌وگوی تازه',
   sessionsEmpty: 'هنوز چیزی شروع نکرده‌ای؛ اولین گفت‌وگو همین‌جاست.',
   continueSaved: 'یا از جایی که رفتی ادامه بده',
+  providers: 'مسیرها',
+  providersHint: 'مسیرِ بی‌کلید اول امتحان می‌شود؛ اگر شبکه‌ات آن دامنه را نبندد، همان کافی است.',
+  keyless: 'بی‌کلید',
+  needsKey: 'با کلید',
+  fellBackTo: 'از این مسیر جواب گرفت:',
   exportRuns: 'برون‌بردنِ همه',
   importRuns: 'درون‌ریزی',
   runsExported: 'نشست در یک فایل ذخیره شد',
@@ -412,6 +422,11 @@ export const en: Dict = {
   newSession: 'New conversation',
   sessionsEmpty: 'Nothing started yet. The first one is right here.',
   continueSaved: 'Or continue where you stopped',
+  providers: 'Routes',
+  providersHint: 'The keyless route is tried first; if your network does not block that host, it is enough.',
+  keyless: 'no key',
+  needsKey: 'needs a key',
+  fellBackTo: 'answered on:',
   exportRuns: 'Export all',
   importRuns: 'Import',
   runsExported: 'runs saved to a file',
