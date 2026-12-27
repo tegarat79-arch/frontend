@@ -195,8 +195,8 @@ button:disabled {
   inline-size: 268px;
   flex: 0 0 268px;
   min-block-size: 0;
-  padding: 14px 10px 10px;
-  gap: 10px;
+  padding: 10px 8px 8px;
+  gap: 6px;
   background: var(--bg-elev);
   border-inline-end: 1px solid var(--line);
 }
@@ -204,33 +204,33 @@ button:disabled {
 .sidebar__brand {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 0 6px 6px;
+  gap: 8px;
+  padding: 2px 6px 4px;
 }
 
 .sidebar__new {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 9px 12px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
-  background: var(--bg-elev-2);
-  color: var(--text);
-  font-size: 0.82rem;
+  gap: 7px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 0.78rem;
   text-align: start;
 }
 
 .sidebar__new:hover {
-  border-color: var(--dsh-brand-600);
-  background: color-mix(in srgb, var(--accent) 8%, var(--bg-elev-2));
+  background: var(--bg-elev-2);
+  color: var(--text);
 }
 
 .sidebar__label {
-  padding: 4px 8px 0;
+  padding: 10px 8px 4px;
   font-family: var(--font-mono);
-  font-size: 0.64rem;
-  letter-spacing: 0.08em;
+  font-size: 0.6rem;
+  letter-spacing: 0.06em;
   color: var(--muted);
   text-transform: uppercase;
 }
@@ -254,12 +254,12 @@ button:disabled {
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 1px;
   min-inline-size: 0;
-  padding: 8px 10px;
-  margin-block-end: 2px;
+  padding: 6px 8px;
+  margin-block-end: 1px;
   border: 1px solid transparent;
-  border-radius: var(--radius-sm);
+  border-radius: 7px;
   background: transparent;
   color: var(--text-dim);
   text-align: start;
@@ -271,14 +271,14 @@ button:disabled {
 }
 
 .session[data-active='true'] {
-  background: color-mix(in srgb, var(--accent) 11%, var(--bg-elev-2));
-  border-color: color-mix(in srgb, var(--accent) 32%, transparent);
+  background: var(--bg-elev-2);
+  border-color: transparent;
   color: var(--text);
 }
 
 .session__title {
-  font-size: 0.8rem;
-  line-height: 1.5;
+  font-size: 0.78rem;
+  line-height: 1.45;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -286,7 +286,7 @@ button:disabled {
 
 .session__meta {
   font-family: var(--font-mono);
-  font-size: 0.63rem;
+  font-size: 0.6rem;
   color: var(--muted);
 }
 
@@ -327,14 +327,14 @@ button:disabled {
 .sidebar__foot {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding-block-start: 8px;
+  gap: 6px;
+  padding-block-start: 6px;
   border-block-start: 1px solid var(--line-soft);
 }
 
 .sidebar__model {
   font-family: var(--font-mono);
-  font-size: 0.66rem;
+  font-size: 0.62rem;
   color: var(--muted);
   padding-inline: 4px;
   overflow: hidden;
@@ -370,7 +370,7 @@ button:disabled {
   inline-size: 336px;
   flex: 0 0 336px;
   border-inline-start: 1px solid var(--line);
-  background: linear-gradient(180deg, #ffffff03, transparent 40%);
+  background: var(--bg);
   overflow-y: auto;
 }
 
@@ -386,8 +386,8 @@ button:disabled {
 .topbar {
   display: flex;
   align-items: center;
-  gap: 18px;
-  padding: 12px 20px;
+  gap: 12px;
+  padding: 8px 16px;
   border-block-end: 1px solid var(--line);
   background: color-mix(in srgb, var(--bg) 86%, transparent);
   backdrop-filter: blur(12px);
@@ -404,13 +404,13 @@ button:disabled {
 .topbar__mark {
   display: grid;
   place-items: center;
-  inline-size: 34px;
-  block-size: 34px;
-  border-radius: 11px;
-  border: 1px solid var(--accent-dim);
-  background: radial-gradient(circle at 30% 20%, color-mix(in srgb, var(--accent) 28%, transparent), color-mix(in srgb, var(--accent) 5%, transparent));
-  color: var(--accent);
-  font-size: 0.9rem;
+  inline-size: 24px;
+  block-size: 24px;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  background: var(--bg-elev-2);
+  color: var(--text-dim);
+  font-size: 0.7rem;
   letter-spacing: -0.03em;
 }
 
@@ -421,31 +421,38 @@ button:disabled {
 }
 
 .topbar__titles strong {
-  font-size: 1rem;
-  letter-spacing: 0.02em;
+  font-size: 0.84rem;
+  letter-spacing: 0;
 }
 
 .topbar__titles small {
-  color: var(--muted);
-  font-size: 0.72rem;
+  color: var(--dsh-label-quaternary);
+  font-size: 0.64rem;
 }
 
 .topbar__scene {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 0;
   flex: 1;
   justify-content: center;
 }
 
 .chiplet {
-  padding: 4px 10px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  font-size: 0.74rem;
-  color: var(--text-dim);
-  background: var(--bg-elev);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  font-size: 0.7rem;
+  color: var(--dsh-label-quaternary);
+  background: none;
   white-space: nowrap;
+}
+
+/* Separators, not pills: five hairlines around five words is a game HUD. */
+.chiplet + .chiplet::before {
+  content: '·';
+  margin-inline: 7px;
+  color: var(--dsh-neutral-750);
 }
 
 .chiplet--muted {
@@ -454,48 +461,45 @@ button:disabled {
 
 .chiplet--threat[data-level='0'] {
   color: var(--good);
-  border-color: color-mix(in srgb, var(--good) 35%, transparent);
 }
 
 .chiplet--threat[data-level='1'] {
   color: var(--warn);
-  border-color: color-mix(in srgb, var(--warn) 35%, transparent);
 }
 
 .chiplet--threat[data-level='2'],
 .chiplet--threat[data-level='3'] {
   color: var(--bad);
-  border-color: color-mix(in srgb, var(--bad) 40%, transparent);
-  background: color-mix(in srgb, var(--bad) 8%, transparent);
 }
 
 .langtoggle {
   display: inline-flex;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  overflow: hidden;
+  gap: 2px;
+  border: 0;
+  overflow: visible;
 }
 
 .langtoggle button {
   border: 0;
   background: transparent;
-  padding: 5px 11px;
-  font-size: 0.74rem;
-  color: var(--muted);
+  padding: 3px 6px;
+  border-radius: 5px;
+  font-size: 0.7rem;
+  color: var(--dsh-label-quaternary);
 }
 
 .langtoggle button[aria-pressed='true'] {
   background: var(--bg-elev-2);
-  color: var(--accent);
+  color: var(--text-dim);
 }
 
 .iconbutton {
-  inline-size: 32px;
-  block-size: 32px;
+  inline-size: 28px;
+  block-size: 28px;
   display: grid;
   place-items: center;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 7px;
   background: var(--bg-elev);
   color: var(--text-dim);
 }
@@ -511,7 +515,7 @@ button:disabled {
   flex: 1;
   min-block-size: 0;
   overflow-y: auto;
-  padding: 32px 28px 12px;
+  padding: 20px 22px 8px;
   scroll-behavior: smooth;
 }
 
@@ -521,7 +525,7 @@ button:disabled {
 }
 
 .turn--narrator {
-  padding-block: 6px 26px;
+  padding-block: 2px 18px;
 }
 
 .turn__meta {
@@ -529,10 +533,10 @@ button:disabled {
   align-items: center;
   gap: 8px;
   font-family: var(--font-mono);
-  font-size: 0.68rem;
-  color: var(--muted);
-  letter-spacing: 0.04em;
-  margin-block-end: 10px;
+  font-size: 0.62rem;
+  color: var(--dsh-label-quaternary);
+  letter-spacing: 0.03em;
+  margin-block-end: 7px;
 }
 
 .dot {
@@ -543,9 +547,9 @@ button:disabled {
 }
 
 .turn--narrator p {
-  margin: 0 0 1em;
-  font-size: 1.02rem;
-  line-height: 2.05;
+  margin: 0 0 0.85em;
+  font-size: 0.95rem;
+  line-height: 1.95;
   color: var(--dsh-label-primary);
 }
 
@@ -560,22 +564,22 @@ button:disabled {
 .turn--player {
   display: flex;
   justify-content: flex-end;
-  padding-block-end: 18px;
+  padding-block-end: 14px;
 }
 
 .turn__bubble {
-  max-inline-size: 82%;
-  padding: 10px 15px;
-  border-radius: 16px 16px 4px 16px;
-  border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 13%, transparent), color-mix(in srgb, var(--accent) 7%, transparent));
-  font-size: 0.92rem;
-  line-height: 1.7;
+  max-inline-size: 78%;
+  padding: 7px 12px;
+  border-radius: 12px 12px 4px 12px;
+  border: 0;
+  background: var(--bg-elev-2);
+  font-size: 0.86rem;
+  line-height: 1.75;
   color: var(--dsh-label-primary);
 }
 
 [dir='ltr'] .turn__bubble {
-  border-radius: 16px 16px 16px 4px;
+  border-radius: 12px 12px 12px 4px;
 }
 
 .turn--system {
@@ -676,11 +680,11 @@ button:disabled {
 .action__button {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 6px 12px;
-  border-radius: 999px;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 8px;
   border: 1px solid var(--line-soft);
-  background: color-mix(in srgb, var(--bg-elev) 60%, transparent);
+  background: transparent;
   text-align: start;
   max-inline-size: 260px;
   transition: border-color 130ms ease, background 130ms ease, color 130ms ease;
@@ -688,8 +692,8 @@ button:disabled {
 
 .action__button:hover,
 .action__button:focus-visible {
-  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
-  background: color-mix(in srgb, var(--accent) 9%, var(--bg-elev));
+  border-color: var(--line);
+  background: var(--bg-elev);
 }
 
 .action[data-kind='say'] .action__kind {
@@ -713,12 +717,12 @@ button:disabled {
 }
 
 .action__kind {
-  font-size: 0.72rem;
-  opacity: 0.9;
+  font-size: 0.66rem;
+  opacity: 0.85;
 }
 
 .action__title {
-  font-size: 0.77rem;
+  font-size: 0.74rem;
   color: var(--text);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -828,10 +832,10 @@ button:disabled {
 .composer__field {
   display: flex;
   align-items: flex-end;
-  gap: 8px;
-  padding: 8px 8px 8px 12px;
+  gap: 6px;
+  padding: 4px 4px 4px 10px;
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: 12px;
   background: var(--bg-elev);
   transition: border-color 140ms ease;
 }
@@ -846,10 +850,10 @@ button:disabled {
   resize: none;
   border: 0;
   background: transparent;
-  padding: 8px 2px;
-  font-size: 0.93rem;
-  line-height: 1.8;
-  max-block-size: 220px;
+  padding: 6px 2px;
+  font-size: 0.86rem;
+  line-height: 1.7;
+  max-block-size: 200px;
 }
 
 .composer__field textarea:focus {
@@ -857,17 +861,17 @@ button:disabled {
 }
 
 .composer__send {
-  border: 1px solid var(--accent-dim);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 24%, transparent), color-mix(in srgb, var(--accent) 14%, transparent));
+  border: 0;
+  background: var(--dsh-brand-500);
   color: var(--dsh-label-primary);
-  border-radius: 10px;
-  padding: 9px 16px;
-  font-size: 0.82rem;
+  border-radius: 8px;
+  padding: 6px 12px;
+  font-size: 0.76rem;
   white-space: nowrap;
 }
 
 .composer__send:not(:disabled):hover {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 34%, transparent), color-mix(in srgb, var(--accent) 20%, transparent));
+  background: var(--dsh-brand-450);
 }
 
 .composer__bar {
@@ -875,7 +879,7 @@ button:disabled {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 8px 2px 0;
+  padding: 6px 2px 0;
 }
 
 .composer__bar-group {
@@ -890,24 +894,23 @@ button:disabled {
 .pill {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  border: 1px solid var(--line);
+  gap: 5px;
+  border: 0;
   background: transparent;
-  color: var(--text-dim);
-  border-radius: 999px;
-  padding: 5px 12px;
-  font-size: 0.75rem;
+  color: var(--dsh-label-quaternary);
+  border-radius: 7px;
+  padding: 4px 8px;
+  font-size: 0.72rem;
 }
 
 .pill:hover {
-  color: var(--text);
-  border-color: var(--dsh-bg-layer-3);
-  background: var(--bg-elev);
+  color: var(--text-dim);
+  background: var(--bg-elev-2);
 }
 
 .pill__glyph {
-  font-size: 0.7rem;
-  color: var(--accent);
+  font-size: 0.68rem;
+  color: var(--dsh-label-quaternary);
 }
 
 .composer__model {
@@ -921,16 +924,16 @@ button:disabled {
 /* ---------------------------------------------------------------- rail */
 
 .rail__body {
-  padding: 18px 14px 28px;
+  padding: 10px 10px 20px;
   display: grid;
-  gap: 20px;
+  gap: 14px;
 }
 
 .rail__heading {
-  margin: 0 0 9px;
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.12em;
+  margin: 0 0 6px;
+  font-size: 0.62rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
   color: var(--muted);
   text-transform: uppercase;
 }
@@ -945,9 +948,9 @@ button:disabled {
 .thread-item__button {
   inline-size: 100%;
   display: grid;
-  gap: 3px;
-  padding: 8px 10px;
-  border-radius: 9px;
+  gap: 2px;
+  padding: 6px 8px;
+  border-radius: 7px;
   border: 1px solid transparent;
   border-inline-start: 2px solid transparent;
   background: transparent;
@@ -978,9 +981,9 @@ button:disabled {
 }
 
 .thread-item__title {
-  font-size: 0.79rem;
+  font-size: 0.76rem;
   color: var(--text);
-  line-height: 1.5;
+  line-height: 1.45;
 }
 
 .thread-item__preview {
@@ -988,10 +991,10 @@ button:disabled {
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  font-size: 0.7rem;
-  line-height: 1.6;
+  font-size: 0.68rem;
+  line-height: 1.55;
   color: var(--dsh-label-quaternary);
-  margin-block-start: 0.3rem;
+  margin-block-start: 0.25rem;
 }
 
 .thread-item__place {
@@ -1076,10 +1079,10 @@ button:disabled {
   max-block-size: min(84dvh, 760px);
   display: flex;
   flex-direction: column;
-  border-radius: 18px;
-  border: 1px solid var(--dsh-bg-layer-3);
-  background: linear-gradient(180deg, var(--dsh-neutral-900), var(--dsh-bg-base));
-  box-shadow: 0 40px 90px #00000099;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--dsh-neutral-900);
+  box-shadow: 0 24px 60px color-mix(in srgb, var(--bg) 80%, transparent);
   overflow: hidden;
 }
 
@@ -1087,14 +1090,14 @@ button:disabled {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 14px 18px;
+  padding: 10px 14px;
   border-block-end: 1px solid var(--line);
 }
 
 .sheet__head h2 {
   margin: 0;
-  font-size: 0.92rem;
-  letter-spacing: 0.06em;
+  font-size: 0.82rem;
+  letter-spacing: 0.02em;
   color: var(--text);
 }
 
@@ -1102,9 +1105,9 @@ button:disabled {
   border: 1px solid var(--line);
   background: transparent;
   color: var(--muted);
-  inline-size: 28px;
-  block-size: 28px;
-  border-radius: 8px;
+  inline-size: 24px;
+  block-size: 24px;
+  border-radius: 6px;
 }
 
 .sheet__close:hover {
@@ -1112,7 +1115,7 @@ button:disabled {
 }
 
 .sheet__body {
-  padding: 18px;
+  padding: 14px;
   overflow-y: auto;
 }
 
@@ -1579,20 +1582,20 @@ button:disabled {
 /* ---------------------------------------------------------------- settings */
 
 .settings__section {
-  margin-block-end: 22px;
+  margin-block-end: 16px;
 }
 
 .settings__section h3 {
-  margin: 0 0 10px;
-  font-size: 0.7rem;
-  letter-spacing: 0.12em;
+  margin: 0 0 8px;
+  font-size: 0.64rem;
+  letter-spacing: 0.08em;
   color: var(--muted);
   text-transform: uppercase;
 }
 
 .settings__hint {
-  margin: 0 0 12px;
-  font-size: 0.78rem;
+  margin: 0 0 10px;
+  font-size: 0.74rem;
   line-height: 1.7;
   color: var(--text-dim);
 }
@@ -1601,25 +1604,25 @@ button:disabled {
   display: block;
   margin-block-start: 4px;
   font-family: var(--font-mono);
-  font-size: 0.68rem;
-  color: var(--muted);
+  font-size: 0.64rem;
+  color: var(--dsh-label-quaternary);
   word-break: break-all;
 }
 
 .field {
   display: grid;
-  gap: 5px;
-  margin-block-end: 12px;
-  font-size: 0.76rem;
+  gap: 4px;
+  margin-block-end: 10px;
+  font-size: 0.72rem;
   color: var(--text-dim);
 }
 
 .field input {
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 8px;
   background: var(--bg);
-  padding: 9px 11px;
-  font-size: 0.82rem;
+  padding: 6px 9px;
+  font-size: 0.78rem;
 }
 
 .field input:focus {
@@ -1628,7 +1631,7 @@ button:disabled {
 }
 
 .field small {
-  font-size: 0.68rem;
+  font-size: 0.64rem;
   color: var(--muted);
 }
 
@@ -1646,11 +1649,11 @@ button:disabled {
 
 .button {
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 8px;
   background: var(--bg-elev);
   color: var(--text-dim);
-  padding: 8px 14px;
-  font-size: 0.8rem;
+  padding: 6px 11px;
+  font-size: 0.76rem;
 }
 
 .button:hover {
@@ -1659,8 +1662,8 @@ button:disabled {
 }
 
 .button--small {
-  padding: 5px 10px;
-  font-size: 0.72rem;
+  padding: 4px 9px;
+  font-size: 0.7rem;
 }
 
 .button--danger {
@@ -1670,116 +1673,6 @@ button:disabled {
 }
 
 /* ---------------------------------------------------------------- narrow */
-
-@media (max-width: 980px) {
-  .shell,
-  [dir='rtl'] .shell {
-    flex-direction: column;
-  }
-
-  /* On a phone the shelf becomes a strip along the top, so the thread still
-     gets the screen. */
-  .sidebar {
-    inline-size: auto;
-    flex: 0 0 auto;
-    flex-direction: row;
-    align-items: center;
-    gap: 8px;
-    padding: 8px 10px;
-    border-inline-end: none;
-    border-block-end: 1px solid var(--line);
-    overflow-x: auto;
-  }
-
-  .sidebar__brand,
-  .sidebar__label,
-  .sidebar__foot {
-    display: none;
-  }
-
-  .sidebar__new {
-    white-space: nowrap;
-    flex: 0 0 auto;
-  }
-
-  .sidebar__list {
-    display: flex;
-    gap: 6px;
-    overflow-x: auto;
-    overflow-y: hidden;
-  }
-
-  .sidebar__list li {
-    flex: 0 0 auto;
-  }
-
-  .session {
-    max-inline-size: 200px;
-  }
-
-  /* The rail is a drawer on a phone: chat gets the whole screen. */
-  .col--rail {
-    display: none;
-  }
-
-  .composer .pill--missions {
-    display: inline-flex;
-  }
-
-  [dir='rtl'] .col--rail {
-    order: 0;
-    border-inline-end: none;
-    border-block-start: 1px solid var(--line);
-  }
-
-  .thread {
-    padding: 20px 16px 8px;
-  }
-
-  .topbar {
-    flex-wrap: wrap;
-    gap: 10px;
-    padding: 10px 14px;
-  }
-
-  .topbar__scene {
-    order: 3;
-    justify-content: flex-start;
-  }
-
-  .composer-zone {
-    padding: 10px 14px 12px;
-    flex: 0 0 auto;
-  }
-
-  /* On a phone the row scrolls sideways instead of wrapping into a wall. */
-  .actions__row {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: thin;
-    -webkit-overflow-scrolling: touch;
-  }
-
-  .action {
-    min-inline-size: 132px;
-  }
-
-  /* Four pills plus the badge do not fit a phone; let the badge drop a line. */
-  .composer__bar {
-    flex-wrap: wrap;
-    row-gap: 6px;
-  }
-
-  .pill {
-    padding: 5px 10px;
-    font-size: 0.72rem;
-  }
-
-  .composer__model {
-    font-size: 0.66rem;
-    white-space: nowrap;
-  }
-}
 
 @media (prefers-reduced-motion: reduce) {
   * {
@@ -2578,11 +2471,25 @@ button:disabled {
 }
 
 /* Closing a column leaves a sliver to reopen it, the way a chat client does. */
+/* The sliver that brings a column back: a small bordered control on the edge the
+   column used to occupy, not a floating pill. */
 .rail-reopen,
 .sidebar-reopen {
   position: absolute;
-  inset-block-start: 10px;
+  inset-block-start: 8px;
   z-index: 6;
+  inline-size: 24px;
+  block-size: 24px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--bg-elev);
+  color: var(--text-dim);
+}
+
+.rail-reopen:hover,
+.sidebar-reopen:hover {
+  background: var(--bg-elev-2);
+  color: var(--text);
 }
 
 .sidebar-reopen {
@@ -2619,112 +2526,134 @@ button:disabled {
 }
 
 /* ================================================================== *
- * Chrome: closer to the chat client this is modelled on
+ * The last layer: type scale and density
  *
- * DeepSeek's client is a flat page — one hairline between regions, a plain
- * session list, no pill outlines around status, and an input box that is the only
- * raised object on the screen. The ornaments Ra'vi had (outlined chips, a
- * gradient rail, accent-tinted rows) are the "made by hand" look that makes an
- * app read as a game panel instead of a writing tool.
+ * Everything above is structure. This is the part that decides whether the
+ * screen reads as a writing tool or as a game panel, and it is deliberately the
+ * only layer allowed to override sizes: one scale, one rhythm, quiet controls.
+ *
+ *   meta / hints .. 0.60–0.64rem   (10–11px)
+ *   chrome ........ 0.68–0.78rem   (11–12.5px)
+ *   prose ......... 0.95rem        (15px, 1.95 leading)
+ *
+ * Rules of the layer:
+ *  - one hairline between regions, and around the composer; nothing else has a
+ *    border unless it is a control the player must find;
+ *  - no gradients in chrome, no accent fills on rows — colour is for state;
+ *  - the accent appears on the first letter of a scene, the focus ring, an active
+ *    rail marker and the send button. Nowhere else.
  * ================================================================== */
 
+.app {
+  /* Narrower than a web page: a chat client's reading column, not a document. */
+  --content: 68ch;
+}
+
+/* ---------------------------------------------------------------- header */
+
 .topbar {
-  gap: 14px;
-  padding: 10px 22px;
-  background: color-mix(in srgb, var(--bg) 92%, transparent);
+  gap: 12px;
+  padding: 8px 16px;
+  /* Opaque, so the thread does not read through it while it scrolls. */
+  background: var(--bg);
+  backdrop-filter: none;
 }
 
 .topbar__mark {
-  inline-size: 28px;
-  block-size: 28px;
-  border-radius: 9px;
+  inline-size: 22px;
+  block-size: 22px;
+  border-radius: 6px;
   border: 1px solid var(--line);
   background: var(--bg-elev);
   color: var(--text-dim);
-  font-size: 0.8rem;
+  font-size: 0.68rem;
 }
 
 .topbar__titles strong {
-  font-size: 0.9rem;
+  font-size: 0.82rem;
   font-weight: 600;
   letter-spacing: 0;
 }
 
 .topbar__titles small {
-  font-size: 0.68rem;
-  opacity: 0.75;
+  font-size: 0.62rem;
+  opacity: 1;
+  color: var(--dsh-label-quaternary);
 }
 
 /* Status reads as text with a separator, not as a row of outlined pills. */
 .topbar__scene {
-  gap: 4px;
-  justify-content: flex-end;
+  gap: 0;
+  justify-content: flex-start;
   flex-wrap: nowrap;
   overflow: hidden;
 }
 
 .chiplet {
   border: 0;
-  background: transparent;
-  padding: 2px 6px;
-  font-size: 0.73rem;
-  color: var(--dsh-label-tertiary);
+  background: none;
+  padding: 0;
+  font-size: 0.68rem;
+  color: var(--dsh-label-quaternary);
 }
 
 .chiplet + .chiplet::before {
   content: '·';
-  margin-inline-end: 8px;
-  color: var(--dsh-label-quaternary);
+  margin-inline: 7px;
+  color: var(--dsh-neutral-750);
 }
 
 .chiplet--threat[data-level] {
   border: 0;
+  background: none;
 }
 
+/* ---------------------------------------------------------------- sidebar */
+
 .sidebar {
-  padding: 12px 8px 8px;
+  padding: 10px 8px 8px;
   gap: 6px;
   background: var(--bg);
 }
 
 .sidebar__brand {
-  padding: 4px 6px 10px;
+  padding: 2px 6px 6px;
   gap: 8px;
 }
 
 .sidebar__new {
   justify-content: flex-start;
-  padding: 8px 10px;
-  border: 1px solid var(--line);
-  border-radius: var(--dsh-radius-md);
-  background: var(--bg-elev);
-  font-size: 0.8rem;
-  color: var(--text-dim);
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  font-size: 0.76rem;
+  color: var(--dsh-label-tertiary);
 }
 
 .sidebar__new:hover {
   background: var(--bg-elev-2);
-  border-color: var(--dsh-border-l3);
+  border-color: transparent;
   color: var(--text);
 }
 
 .sidebar__label {
   padding: 10px 8px 4px;
   font-family: inherit;
-  font-size: 0.68rem;
+  font-size: 0.62rem;
   letter-spacing: 0.04em;
   color: var(--dsh-label-quaternary);
 }
 
 .session {
-  padding: 7px 9px;
+  padding: 6px 8px;
   border: 0;
-  border-radius: var(--dsh-radius-sm);
+  border-radius: 7px;
   gap: 1px;
 }
 
 .session__title {
-  font-size: 0.79rem;
+  font-size: 0.78rem;
   color: var(--dsh-label-secondary);
 }
 
@@ -2739,21 +2668,93 @@ button:disabled {
 }
 
 .session__meta {
-  font-size: 0.66rem;
+  font-size: 0.6rem;
   color: var(--dsh-label-quaternary);
 }
+
+/* The provider is state, so it gets a dot, not a green sentence. */
+.sidebar__model {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.6rem;
+  color: var(--dsh-label-quaternary);
+}
+
+.sidebar__model::before {
+  content: '';
+  inline-size: 5px;
+  block-size: 5px;
+  border-radius: 50%;
+  background: var(--dsh-label-quaternary);
+}
+
+.sidebar__model[data-mode='model'] {
+  color: var(--dsh-label-tertiary);
+}
+
+.sidebar__model[data-mode='model']::before {
+  background: var(--good);
+}
+
+.sidebar__model[data-mode='offline']::before {
+  background: var(--bad);
+}
+
+/* ---------------------------------------------------------------- rail */
 
 .col--rail {
   background: var(--bg);
 }
 
-/* The empty page: a quiet line, not a spinner. */
+.rail__body {
+  padding: 8px 8px 16px;
+  gap: 12px;
+}
+
+.rail__heading {
+  margin: 0 0 4px;
+  padding-inline: 8px;
+  font-size: 0.6rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+}
+
+.thread-item__button {
+  padding: 6px 8px;
+  border-radius: 7px;
+  gap: 2px;
+}
+
+/* An active thread is marked by one line, not by a tinted card. */
+.thread-item[data-status='active'] .thread-item__button {
+  border-inline-start-color: var(--accent);
+  background: transparent;
+}
+
+.thread-item__title {
+  font-size: 0.76rem;
+}
+
+.thread-item__preview {
+  font-size: 0.67rem;
+}
+
+/* ---------------------------------------------------------------- thread */
+
+/* The player's own words: a plain filled bubble, no outline, the way a chat
+   client draws the person on the other side of the table. */
+.turn--player .turn__bubble {
+  border: 0;
+  background: var(--bg-elev-2);
+  color: var(--dsh-label-primary);
+  border-radius: 12px;
+  padding: 7px 12px;
+}
+
 .thread__empty {
-  margin: 18vh auto 0;
-  max-inline-size: 34rem;
-  text-align: center;
-  font-size: 0.86rem;
-  color: var(--dsh-label-quaternary);
+  margin: 16vh auto 0;
+  font-size: 0.8rem;
 }
 
 .thread__empty[data-state='empty'] {
@@ -2779,6 +2780,19 @@ button:disabled {
   }
 }
 
+/* ---------------------------------------------------------------- composer */
+
+/* The composer is the only raised surface on the page. */
+.composer__field {
+  border-radius: 12px;
+}
+
+.composer__field textarea {
+  border-radius: 0;
+}
+
+/* ---------------------------------------------------------------- notices */
+
 /* The narrator is gone: say what happened, offer the two useful buttons. */
 .notice--offline {
   display: flex;
@@ -2786,34 +2800,33 @@ button:disabled {
   justify-content: space-between;
   gap: 16px;
   margin: 0 auto 10px;
-  max-inline-size: var(--measure, 760px);
-  padding: 14px 16px;
-  border: 1px solid color-mix(in srgb, var(--dsh-red-400) 34%, transparent);
-  border-radius: var(--dsh-radius-md);
-  background: color-mix(in srgb, var(--dsh-red-400) 7%, var(--bg-elev));
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--dsh-red-400) 30%, transparent);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--dsh-red-400) 6%, var(--bg-elev));
 }
 
 .notice__body {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
   min-inline-size: 0;
 }
 
 .notice__body strong {
-  font-size: 0.86rem;
+  font-size: 0.8rem;
 }
 
 .notice__body p {
   margin: 0;
-  font-size: 0.78rem;
+  font-size: 0.74rem;
   line-height: 1.7;
   color: var(--dsh-label-tertiary);
 }
 
 .notice__detail {
   font-family: var(--font-mono);
-  font-size: 0.72rem !important;
+  font-size: 0.66rem !important;
   color: var(--dsh-label-quaternary) !important;
   overflow-wrap: anywhere;
 }
@@ -2830,14 +2843,9 @@ button:disabled {
   color: var(--text-dim);
 }
 
-@media (max-width: 980px) {
-  .splitter,
-  .col__head .iconbutton {
-    display: none;
-  }
-}
+/* ---------------------------------------------------------------- controls */
 
-/* The two collapse controls: quiet icons in the corner, not floating pills. */
+/* The collapse controls: quiet icons in the corner, not floating pills. */
 .iconbutton--small,
 .sidebar__collapse {
   inline-size: 22px;
@@ -2847,7 +2855,7 @@ button:disabled {
   border-radius: 6px;
   background: transparent;
   color: var(--dsh-label-quaternary);
-  font-size: 0.95rem;
+  font-size: 0.9rem;
   display: grid;
   place-items: center;
 }
@@ -2856,6 +2864,37 @@ button:disabled {
 .sidebar__collapse:hover {
   background: var(--bg-elev-2);
   color: var(--dsh-label-secondary);
+}
+
+/* A collapsed column leaves one control on the edge it used to hold. It has to
+   be findable, so it keeps a border the other icons do not. */
+.iconbutton--small.sidebar-reopen,
+.iconbutton--small.rail-reopen {
+  inline-size: 24px;
+  block-size: 24px;
+  border: 1px solid var(--line);
+  background: var(--bg-elev);
+  color: var(--text-dim);
+}
+
+.iconbutton--small.sidebar-reopen:hover,
+.iconbutton--small.rail-reopen:hover {
+  background: var(--bg-elev-2);
+  color: var(--text);
+}
+
+.sidebar-reopen {
+  position: absolute;
+  inset-block-start: 8px;
+  inset-inline-start: 8px;
+  z-index: 6;
+}
+
+.rail-reopen {
+  position: absolute;
+  inset-block-start: 8px;
+  inset-inline-end: 8px;
+  z-index: 6;
 }
 
 .col__head {
@@ -2869,17 +2908,117 @@ button:disabled {
   justify-content: flex-start;
 }
 
-/* The player's own words: a plain filled bubble, no outline, the way a chat
-   client draws the person on the other side of the table. */
-.turn--player .turn__bubble {
-  border: 0;
-  background: var(--bg-elev-2);
-  color: var(--dsh-label-primary);
-  border-radius: var(--dsh-radius-lg);
-  padding: 9px 14px;
-}
+/* ---------------------------------------------------------------- phone
+ *
+ * One column. The shelf becomes a strip along the top, the rail moves behind a
+ * pill, and the splitter disappears — the layout vars would otherwise keep the
+ * sidebar at its desktop width and push the thread off the screen.
+ * ---------------------------------------------------------------------- */
 
-/* The composer is the only raised surface on the page. */
-.composer__field textarea {
-  border-radius: var(--dsh-radius-md);
+@media (max-width: 980px) {
+  .shell,
+  [dir='rtl'] .shell {
+    flex-direction: column;
+  }
+
+  .splitter,
+  .col__head .iconbutton,
+  .rail-reopen {
+    display: none;
+  }
+
+  .sidebar,
+  [dir='rtl'] .sidebar {
+    inline-size: auto;
+    flex: 0 0 auto;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    border-inline-end: none;
+    border-block-end: 1px solid var(--line);
+    overflow-x: auto;
+  }
+
+  /* The strip keeps the conversation list and the "new" row; the brand, the
+     label and the footer belong to the desktop column. */
+  .sidebar__brand,
+  .sidebar__label,
+  .sidebar__foot {
+    display: none;
+  }
+
+  .sidebar__new {
+    white-space: nowrap;
+    flex: 0 0 auto;
+  }
+
+  .sidebar__list {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+
+  .sidebar__list li {
+    flex: 0 0 auto;
+  }
+
+  .session {
+    max-inline-size: 200px;
+  }
+
+  /* The rail is a drawer on a phone: chat gets the whole screen. */
+  .col--rail {
+    display: none;
+  }
+
+  .composer .pill--missions {
+    display: inline-flex;
+  }
+
+  .thread {
+    padding: 14px 14px 6px;
+  }
+
+  .topbar {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 8px 14px;
+  }
+
+  .topbar__scene {
+    order: 3;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    overflow: visible;
+  }
+
+  .composer-zone {
+    padding: 8px 12px 10px;
+    flex: 0 0 auto;
+  }
+
+  /* On a phone the row scrolls sideways instead of wrapping into a wall. */
+  .actions__row {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: thin;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .action {
+    min-inline-size: 110px;
+  }
+
+  /* Four pills plus the badge do not fit a phone; let the badge drop a line. */
+  .composer__bar {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+
+  .pill {
+    padding: 4px 7px;
+    font-size: 0.7rem;
+  }
 }

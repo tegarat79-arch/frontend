@@ -129,6 +129,34 @@ try {
   if (typed > 0) fail('a typed action produced prose without a narrator')
   else console.log('✓ a typed action writes nothing while the narrator is down')
 
+  // A collapsed column must leave a control that brings it back. Closing a panel
+  // you cannot reopen is a trap, and the last build shipped exactly that.
+  const collapse = async (selector) => {
+    await page.evaluate((sel) => {
+      document.querySelector(sel)?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    }, selector)
+    await new Promise((resolve) => setTimeout(resolve, 250))
+  }
+  const present = (selector) => page.evaluate((sel) => Boolean(document.querySelector(sel)), selector)
+
+  await collapse('.sidebar__collapse')
+  if (await present('.sidebar')) fail('the left column did not collapse')
+  else if (!(await present('.sidebar-reopen'))) fail('the left column collapsed with no way to reopen it')
+  else {
+    await collapse('.sidebar-reopen')
+    if (!(await present('.sidebar'))) fail('the reopen control did not bring the left column back')
+    else console.log('✓ the left column collapses and comes back')
+  }
+
+  await collapse('.col--rail .iconbutton')
+  if (await present('.col--rail')) fail('the right rail did not collapse')
+  else if (!(await present('.rail-reopen'))) fail('the right rail collapsed with no way to reopen it')
+  else {
+    await collapse('.rail-reopen')
+    if (!(await present('.col--rail'))) fail('the rail reopen control did not bring it back')
+    else console.log('✓ the right rail collapses and comes back')
+  }
+
   // The typeface has to come from inside the file. A `/fonts/…` path resolves to
   // file:///fonts/… from disk, fails silently and leaves the page in a fallback
   // font — which is how a "single file" quietly stops being one.
