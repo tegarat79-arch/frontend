@@ -40,6 +40,7 @@ import {
 import { tickClock } from './missions.ts'
 import { parseReply } from './parse.ts'
 import { repairScript } from './script.ts'
+import { checkProse, qualityDirective, type ProseQuality } from './quality.ts'
 import { assessAttempt, attemptLine } from './resolve.ts'
 import type { Attempt } from './resolve.ts'
 import { buildPromptBundle, capFromMessage, notePromptCap } from './prompt.ts'
@@ -69,6 +70,12 @@ export interface RunTurnOptions {
   channel?: Channel
   /** Recorded on the result, so the UI can name who wrote the turn. */
   model?: string
+  /**
+   * A second opinion, used when the first answer was measurably broken (English
+   * prose, foreign letters inside words, ninety words of nothing, a loop). Only
+   * direct mode can aim at a model; the proxy owns its own.
+   */
+  fallbackModel?: string
 }
 
 /** The narrator did not answer. The turn is not written; the state does not move. */
@@ -197,19 +204,84 @@ export async function runTurn(
 
   const bundle = buildPromptBundle(staged, trimmed, channel, attempt, inspection)
 
-  const ask = async (system: string, messages: typeof bundle.messages) => {
-    const response = await options.transport({ system, messages, lang: staged.lang })
+  interface Asked {
+    parsed: NarratorReply
+    quality: ProseQuality
+    model?: string
+  }
+
+  const askOnce = async (
+    system: string,
+    messages: typeof bundle.messages,
+    model?: string,
+  ): Promise<Asked> => {
+    const response = await options.transport({
+      system,
+      messages,
+      lang: staged.lang,
+      maxTokens: 1_600,
+      ...(model ? { model } : {}),
+    })
     const parsed = parseReply(response.raw)
     // The shipped narrator leaks fragments of other scripts into Persian words; the
     // repair is mechanical and touches only the letters, never the story.
-    parsed.narration = repairScript(parsed.narration, staged.lang)
+    const spoken = parsed.narration
+    parsed.narration = repairScript(spoken, staged.lang)
     if (!parsed.narration.trim()) throw new Error('the model answered with an empty turn')
-    return parsed
+    const quality = checkProse(spoken, parsed.narration, staged.lang, {
+      minWords: channel === 'scene' ? 55 : 40,
+    })
+    return { parsed, quality, ...(response.model ? { model: response.model } : {}) }
+  }
+
+  const better = (a: Asked, b: Asked): Asked => (b.quality.words >= a.quality.words ? b : a)
+
+  /**
+   * One ask — and, if the answer is measurably broken, one more that names the fault.
+   *
+   * A model that answers in English, or in fragments of four scripts, is not a
+   * narrator that "wrote a weird scene": it did not answer the question that was
+   * asked, and asking again with the fault quoted is cheaper than showing the player
+   * a paragraph they cannot read. If the second ask fails the same way and a second
+   * opinion was offered, that model is asked; the answer that is still refused is an
+   * honest failure, never a scene.
+   */
+  const ask = async (system: string, messages: typeof bundle.messages): Promise<Asked> => {
+    const first = await askOnce(system, messages)
+    if (first.quality.ok) return first
+    const fault = first.quality.fault!
+    const corrected = await askOnce(`${system}\n\n${qualityDirective(fault, staged.lang)}`, messages)
+    if (corrected.quality.ok) return corrected
+    let best = better(first, corrected)
+    const alt = options.fallbackModel
+    if (alt) {
+      try {
+        const second = await askOnce(
+          `${system}\n\n${qualityDirective(corrected.quality.fault ?? fault, staged.lang)}`,
+          messages,
+          alt,
+        )
+        if (second.quality.ok) return second
+        best = better(best, second)
+      } catch {
+        // A second opinion that does not answer leaves the first one's answer.
+      }
+    }
+    if (best.quality.fault === 'language') {
+      throw new Error(
+        'the model answered in another language and would not stay in ' +
+          (staged.lang === 'fa' ? 'Persian' : 'English'),
+      )
+    }
+    return best
   }
 
   let reply: NarratorReply
+  let answeredByModel: string | undefined
   try {
-    reply = await ask(bundle.system, bundle.messages)
+    const asked = await ask(bundle.system, bundle.messages)
+    reply = asked.parsed
+    answeredByModel = asked.model
   } catch (error) {
     // A free tier with a smaller prompt budget than ours is not a dead narrator: it
     // quotes the ceiling, and the same turn is built again to fit it.
@@ -223,7 +295,9 @@ export async function runTurn(
     notePromptCap(cap)
     try {
       const slim = buildPromptBundle(staged, trimmed, channel, attempt, inspection, { maxChars: cap })
-      reply = await ask(slim.system, slim.messages)
+      const asked = await ask(slim.system, slim.messages)
+      reply = asked.parsed
+      answeredByModel = asked.model
     } catch (retry) {
       // No fallback. The player gets the reason, not fabricated prose.
       throw new NarratorUnavailable(
@@ -233,7 +307,7 @@ export async function runTurn(
     }
   }
   const source: TurnResult['source'] = 'model'
-  const answeredBy = options.model
+  const answeredBy = answeredByModel ?? options.model
 
   // In the mind channel the world is not editable, whatever the model believes.
   const delta = channel === 'mind' ? sanitiseMindDelta(reply.delta) : reply.delta

@@ -139,7 +139,7 @@ export const PROMPT_CAPS = {
   identity: 12_400,
   channel: 400,
   rules: 5_800,
-  style: 7_600,
+  style: 8_600,
   rhythm: 1_400,
   verdict: 1_600,
   improv: 2_000,
@@ -160,7 +160,7 @@ export const PROMPT_CAPS = {
 } as const
 
 /** The whole thing. A narrator prompt past this is a narrator losing the start. */
-export const PROMPT_TOTAL_CAP = 48_000
+export const PROMPT_TOTAL_CAP = 50_000
 
 export type PromptSectionId = keyof typeof PROMPT_CAPS
 

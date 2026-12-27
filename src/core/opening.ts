@@ -15,6 +15,7 @@ import { composeCards } from './cards.ts'
 import { originDigest } from './origin.ts'
 import { parseReply } from './parse.ts'
 import { repairScript } from './script.ts'
+import { checkProse, qualityDirective } from './quality.ts'
 import { buildSystemPrompt, capFromMessage, notePromptCap, promptCap } from './prompt.ts'
 import { NarratorUnavailable } from './turn.ts'
 import type { NarratorTransport } from './transport.ts'
@@ -42,6 +43,8 @@ const OPENING_ORDER: Record<'fa' | 'en', string> = {
 export interface OpenSceneOptions {
   transport: NarratorTransport
   now?: () => number
+  /** A second opinion when the first scene is not readable (see `quality.ts`). */
+  fallbackModel?: string
 }
 
 export async function openScene(state: GameState, options: OpenSceneOptions): Promise<GameState> {
@@ -50,22 +53,63 @@ export async function openScene(state: GameState, options: OpenSceneOptions): Pr
   const order = `\n\nOPENING\n${OPENING_ORDER[lang]}`
   const system = `${buildSystemPrompt(state, 'scene', undefined, '', undefined, promptCap() ? { maxChars: promptCap()! - order.length } : {})}${order}`
 
-  const ask = async (text: string) =>
-    (await options.transport({
-      system: text,
-      messages: [
-        {
-          role: 'user',
-          content:
-            brief ||
-            (lang === 'fa'
-              ? 'هیچ‌چیز از این آدم نوشته نشده و هیچ‌چیز از این شهر. از همین‌جا بساز.'
-              : 'Nothing has been written about this person and nothing about this city. Start from here.'),
-        },
-      ],
+  const messages = [
+    {
+      role: 'user' as const,
+      content:
+        brief ||
+        (lang === 'fa'
+          ? 'هیچ‌چیز از این آدم نوشته نشده و هیچ‌چیز از این شهر. از همین‌جا بساز.'
+          : 'Nothing has been written about this person and nothing about this city. Start from here.'),
+    },
+  ]
+
+  /** One scene, and what was wrong with it if anything was (see `quality.ts`). */
+  const askOnce = async (system: string, model?: string) => {
+    const response = await options.transport({
+      system,
+      messages,
       lang,
       maxTokens: 1_600,
-    })).raw
+      ...(model ? { model } : {}),
+    })
+    const parsed = parseReply(response.raw)
+    const spoken = parsed.narration
+    const prose = repairScript(spoken, lang)
+    const quality = checkProse(spoken, prose, lang, { minWords: 80 })
+    return { raw: response.raw, parsed, prose, quality, model: response.model }
+  }
+
+  const ask = async (system: string): Promise<string> => {
+    const first = await askOnce(system)
+    if (first.quality.ok) return first.raw
+    const fault = first.quality.fault!
+    const corrected = await askOnce(`${system}\n\n${qualityDirective(fault, lang)}`)
+    if (corrected.quality.ok) return corrected.raw
+    const alt = options.fallbackModel
+    if (alt) {
+      try {
+        const second = await askOnce(
+          `${system}\n\n${qualityDirective(corrected.quality.fault ?? fault, lang)}`,
+          alt,
+        )
+        if (second.quality.ok) return second.raw
+        if (second.quality.words > first.quality.words && second.quality.fault !== 'language') {
+          return second.raw
+        }
+      } catch {
+        // The second opinion did not answer at all; the first is still on the table.
+      }
+    }
+    if (corrected.quality.fault === 'language') {
+      throw new Error(
+        lang === 'fa'
+          ? 'the model answered in another language and would not stay in Persian'
+          : 'the model answered in another language and would not stay in English',
+      )
+    }
+    return corrected.quality.words >= first.quality.words ? corrected.raw : first.raw
+  }
 
   let raw: string
   try {

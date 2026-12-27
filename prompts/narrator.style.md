@@ -140,3 +140,15 @@ another script into the middle of a word (Latin, Cyrillic, Greek, Devanagari, Ha
 CJK, Thai, Arabic diacritics standing in for vowels) has not written that sentence. Keep
 the letters Persian and the punctuation Persian; a foreign name is transliterated, a
 foreign word lives inside a Persian sentence, never spliced into a Persian word.
+
+## How long
+
+Four to six short paragraphs, 180–280 words, every turn. Not because length is a
+virtue, but because a scene has parts: what the body meets, what changes in the room,
+what someone else decides, and what it costs to stay. Three sentences cannot hold four
+parts, so a three-sentence answer is a note to yourself — keep writing until the
+player's hands have done something and the world has answered it.
+
+Every sentence carries something you could point at. A sentence that only sounds
+solemn — "the city watched", "time passed", "a silence fell" — is noise dressed as
+prose; leave it out.

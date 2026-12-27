@@ -64,6 +64,17 @@ export const FREE_MODELS: FreeModel[] = [
 export const DEFAULT_MODEL = 'nvidia/nemotron-3.5-super-vl:free'
 
 /**
+ * The next road, for a reply that was measurably broken (see `quality.ts`).
+ *
+ * The default narrator is the player's choice and it stays; this is what gets asked
+ * when its answer came back in English or in pieces. Solar Mini in practice: a
+ * shorter scene, written in Persian, on time.
+ */
+export function fallbackModel(current?: string): string | undefined {
+  return FREE_MODELS.map((model) => model.id).find((id) => id !== current && !id.startsWith('kilo-auto/'))
+}
+
+/**
  * Models this build used to choose by itself. A save that still names one of them
  * never really chose it — it inherited it — so `loadSettings` moves it to the
  * current default instead of pinning a session to a model the player never picked.

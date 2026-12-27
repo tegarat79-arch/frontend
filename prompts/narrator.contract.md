@@ -4,7 +4,7 @@ Reply with **one** JSON object and nothing else, inside a ```json fence:
 
 ```json
 {
-  "narration": "<second-person prose in {{LANG}}, 90-180 words, 2-4 short paragraphs, separated by \n\n>",
+  "narration": "<second-person prose in {{LANG}}, 180-280 words, 4-6 short paragraphs, separated by \n\n>",
   "delta": {
     "scene": { "day": 1, "time": "04:05", "place": { "fa": "…", "en": "…" }, "threat": 0 },
     "vitals": { "health": 0, "mind": 0, "stamina": 0, "hunger": 0, "thirst": 0 },

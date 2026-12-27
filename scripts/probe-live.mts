@@ -62,7 +62,10 @@ try {
   console.log('CAST', next.characters.map((c) => c.name.fa).join(' | '))
   console.log('ITEMS', next.inventory.map((i) => i.name.fa).join(' | '))
   console.log('CARDS', next.cards.length)
-  console.log('PROSE', next.log[0]?.text.fa.slice(0, 400))
+  const prose = next.log[0]?.text.fa ?? ''
+  console.log('WORDS', prose.trim().split(/\s+/).filter(Boolean).length)
+  console.log('FOREIGN', /[A-Za-z\u0400-\u04FF\u0900-\u0D7F\uAC00-\uD7AF\u3040-\u30FF\u4E00-\u9FFF]/.test(prose) ? 'yes' : 'no')
+  console.log('PROSE', prose.slice(0, 400))
 } catch (error) {
   console.log('OPEN FAILED IN', Date.now() - started, 'ms:', error instanceof Error ? error.message : error)
   // Ask the same model one raw question, so the failure has a body next to it.

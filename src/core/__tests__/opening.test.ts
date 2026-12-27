@@ -5,7 +5,16 @@ import { openScene } from '../opening.ts'
 import { NarratorUnavailable } from '../turn.ts'
 import type { NarratorTransport } from '../transport.ts'
 
-const narration = 'بوی گازوئیل اول می‌آید و بعد صدای خِرخِر فلزی از انتهای سالن.'
+// Long enough to be a scene by the floor in `quality.ts`: the gate below counts
+// words, and a one-line fixture would be asked again before any test could run.
+const narration =
+  'بوی گازوئیل اول می‌آید و بعد صدای خِرخِر فلزی از انتهای سالن. چراغِ بالای در، نورِ ' +
+  'زردش را روی کاشی‌های شکسته می‌ریزد و سایهٔ تو را دو برابر می‌کند. دستِ راستت به ' +
+  'قابِ در می‌خورد؛ سرد است و نمناک، و لای انگشت‌هایت گردِ آهن می‌ماند. کسی در راهرو ' +
+  'نیست، ولی از اتاقِ آخر صدای جابه‌جا شدنِ یک صندلی می‌آید، و بعد صدای نفسی که ' +
+  'نگه داشته شده. سالن باریک است و سقفش کوتاه؛ هر قدم روی کفِ سیمانی می‌پیچد و ' +
+  'برمی‌گردد. پشتِ سرت، درِ آهنی با بادِ کم می‌لرزد. نفرِ آن طرف دیوار می‌داند که ' +
+  'رسیده‌ای، و به همین دلیل هیچ‌کس چیزی نمی‌گوید.'
 
 function answering(raw = JSON.stringify({ narration })): NarratorTransport {
   return async () => ({ raw, source: 'model' })
