@@ -36,32 +36,39 @@ export interface FreeModel {
  */
 export const FREE_MODELS: FreeModel[] = [
   {
-    id: 'upstage/solar-mini-4-5-free',
-    label: 'Solar Mini 4.5',
-    note: {
-      fa: 'پیش‌فرض. تنها مدلی از این‌ها که فارسی تمیزش را دیدم؛ یک صحنه را در حدود ۱٫۵ ثانیه می‌نویسد',
-      en: 'The default. The only one of these whose Persian came back clean; writes a scene in about 1.5 s',
-    },
-  },
-  {
     id: 'nvidia/nemotron-3.5-super-vl:free',
     label: 'Nemotron 3.5 Super VL',
     note: {
-      fa: 'بافت ۱ میلیونی، اما فارسی‌اش کلمهٔ بیگانه قاطی می‌کند؛ برای مقایسه خوب است، برای بازی نه',
-      en: 'A 1M context, but its Persian mixes in foreign words; good for comparing, not for playing',
+      fa: 'پیش‌فرض. بافتِ یک‌میلیونی‌اش یعنی پرامپتِ بلند و صحنهٔ طولانی جا می‌شود؛ فارسی‌اش گاهی کلمهٔ بیگانه قاطی می‌کند',
+      en: 'The default. A 1M context, so a long prompt and a long scene both fit; its Persian occasionally mixes in a foreign word',
+    },
+  },
+  {
+    id: 'upstage/solar-mini-4-5-free',
+    label: 'Solar Mini 4.5',
+    note: {
+      fa: 'سبک و سریع و فارسی‌اش تمیز است، اما بافتِ کوتاه‌تر و صحنهٔ کوتاه‌تر',
+      en: 'Light, fast, clean Persian, but a shorter context and shorter scenes',
     },
   },
   {
     id: 'kilo-auto/free',
     label: 'Auto Free',
     note: {
-      fa: 'خودش بین مدل‌های رایگان می‌چرخد؛ ممکن است پشت سر هم مدلی بیفتد که اول فکر می‌کند و دیر جواب می‌دهد',
-      en: 'Rotates through the free catalogue; you may land on a model that thinks first and answers late',
+      fa: 'خودش بین مدل‌های رایگان می‌چرخد؛ ممکن است پشت سر هم مدلی بیفتد که اول فکر می‌کند و دیر جواب می‌دهد، یا سقفِ کاراکتریِ کوچکی داشته باشد',
+      en: 'Rotates through the free catalogue; you may land on a model that thinks first and answers late, or one with a small prompt ceiling',
     },
   },
 ]
 
-export const DEFAULT_MODEL = 'upstage/solar-mini-4-5-free'
+export const DEFAULT_MODEL = 'nvidia/nemotron-3.5-super-vl:free'
+
+/**
+ * Models this build used to choose by itself. A save that still names one of them
+ * never really chose it — it inherited it — so `loadSettings` moves it to the
+ * current default instead of pinning a session to a model the player never picked.
+ */
+export const RETIRED_DEFAULT_MODELS = ['upstage/solar-mini-4-5-free']
 
 /** One row of `<base>/models`, narrowed to what the picker needs. */
 export interface CatalogueEntry {

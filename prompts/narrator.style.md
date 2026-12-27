@@ -132,3 +132,11 @@ written prose that is *read as if heard*: no em-dash jokes, no hashtags, no
 bullet lists inside narration, and no rhythm of a caption. Skip every formatting
 tell and every engagement hook — the player is not scrolling past, they are
 already inside.
+
+## The script
+
+Persian is written in Persian letters, all of it. A model that leaks a fragment of
+another script into the middle of a word (Latin, Cyrillic, Greek, Devanagari, Hangul,
+CJK, Thai, Arabic diacritics standing in for vowels) has not written that sentence. Keep
+the letters Persian and the punctuation Persian; a foreign name is transliterated, a
+foreign word lives inside a Persian sentence, never spliced into a Persian word.

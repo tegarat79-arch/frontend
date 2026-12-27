@@ -12,7 +12,7 @@
 
 import { freshState } from './content.ts'
 import { resolveLoc } from './loc.ts'
-import { DEFAULT_MODEL, KILO_BASE_URL } from './freeModels.ts'
+import { DEFAULT_MODEL, KILO_BASE_URL, RETIRED_DEFAULT_MODELS } from './freeModels.ts'
 import type { GameState, Lang } from './types.ts'
 
 /**
@@ -85,7 +85,11 @@ export function loadSettings(): ProviderSettings {
   try {
     const raw = store.getItem(SETTINGS_KEY)
     if (!raw) return defaultSettings
-    return { ...defaultSettings, ...(JSON.parse(raw) as Partial<ProviderSettings>) }
+    const saved = JSON.parse(raw) as Partial<ProviderSettings>
+    // A model the player never chose is not a choice: an inherited default follows
+    // the current build's default (see RETIRED_DEFAULT_MODELS).
+    if (saved.model && RETIRED_DEFAULT_MODELS.includes(saved.model)) saved.model = DEFAULT_MODEL
+    return { ...defaultSettings, ...saved }
   } catch {
     return defaultSettings
   }
