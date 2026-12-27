@@ -32,6 +32,7 @@ import { MAX_LEVEL, TRAITS } from '../src/core/traits.ts'
 import { CHRONICLE_KEEP } from '../src/core/chronicle.ts'
 import { runTurn } from '../src/core/turn.ts'
 import { normaliseName } from '../src/core/names.ts'
+import { scriptedReply } from '../src/test/mockNarrator.ts'
 import type { GameState } from '../src/core/types.ts'
 
 function minutes(time: string): number {
@@ -146,7 +147,16 @@ async function session(
     const input = pool[(index * 7 + rounds) % pool.length]!
     const channel = pool === MIND ? 'mind' : 'scene'
     const before = state
-    const outcome = await runTurn(state, input, undefined, { channel })
+    // The explorer runs the engine against the scripted test narrator, so its
+    // audits are deterministic. It is the same reply shape a model must produce,
+    // and nothing here touches the shipped build.
+    const outcome = await runTurn(state, input, undefined, {
+      channel,
+      transport: async () => ({
+        raw: JSON.stringify(scriptedReply({ state, input, channel })),
+        source: 'model',
+      }),
+    })
     state = outcome.state
 
     // The clock is state, not decoration: it may not run backwards.

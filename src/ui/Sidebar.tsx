@@ -23,6 +23,7 @@ export function Sidebar({
   onDelete,
   onSettings,
   onLang,
+  onCollapse,
 }: {
   lang: Lang
   sessions: SessionMeta[]
@@ -35,6 +36,7 @@ export function Sidebar({
   onDelete: (id: string) => void
   onSettings: () => void
   onLang: (lang: Lang) => void
+  onCollapse: () => void
 }) {
   return (
     <aside className="sidebar" aria-label={t(lang, 'sessions')}>
@@ -46,6 +48,15 @@ export function Sidebar({
           <strong>{t(lang, 'appName')}</strong>
           <small>{t(lang, 'tagline')}</small>
         </span>
+        <button
+          type="button"
+          className="iconbutton iconbutton--small sidebar__collapse"
+          onClick={onCollapse}
+          aria-label={t(lang, 'collapseSidebar')}
+          title={t(lang, 'collapseSidebar')}
+        >
+          ‹
+        </button>
       </div>
 
       <button type="button" className="sidebar__new" onClick={onNew}>
@@ -108,6 +119,7 @@ export function Sidebar({
           <button
             type="button"
             className="iconbutton"
+            data-settings
             onClick={onSettings}
             aria-label={t(lang, 'settings')}
             title={t(lang, 'settings')}

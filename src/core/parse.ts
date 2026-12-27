@@ -8,7 +8,17 @@
  */
 
 import { makeDecision } from './decisions.ts'
-import type { ActionCard, Decision, DecisionKind, GameDelta, GraphEdge, NarratorReply } from './types.ts'
+import type {
+  ActionCard,
+  Character,
+  Decision,
+  DecisionKind,
+  GameDelta,
+  GraphEdge,
+  ItemRef,
+  NarratorReply,
+  Skill,
+} from './types.ts'
 
 const FACT_KINDS = ['clue', 'insight', 'promise', 'secret', 'fact'] as const
 const FACT_STATUS = ['open', 'known', 'resolved'] as const
@@ -374,6 +384,92 @@ export function coerceDelta(value: unknown): GameDelta | undefined {
     if (decisions.length) delta.decisions = decisions
   }
 
+  // People the world just made concrete. Without this branch a stranger the model
+  // invented was dropped on the floor by the parser: the engine knows how to apply
+  // `addCharacters`, but nothing survived to reach it.
+  if (Array.isArray(value.addCharacters)) {
+    const people: Character[] = value.addCharacters
+      .filter(isRecord)
+      .filter((raw) => typeof raw.id === 'string')
+      .map((raw) => {
+        const name = asLoc(raw.name) ?? { fa: 'ناشناس', en: 'Unnamed' }
+        const role = asLoc(raw.role) ?? { fa: 'آدمی از این‌جا', en: 'Someone from here' }
+        const speech = asLoc(raw.speech) ?? {
+          fa: 'کم‌حرف؛ جواب را با کار می‌دهد، نه با جمله.',
+          en: 'Sparse. Answers with a movement, not a sentence.',
+        }
+        const drives = isRecord(raw.drives) ? raw.drives : {}
+        const agendaRaw = isRecord(raw.agenda) ? raw.agenda : {}
+        const id = raw.id as string
+        return {
+          id,
+          name,
+          nameKnown: raw.nameKnown === true,
+          alive: raw.alive !== false,
+          role,
+          speech,
+          drives: {
+            want: asLoc(drives.want) ?? { fa: 'بفهمد تو چرا هنوز این‌جایی.', en: 'To work out why you are still here.' },
+            fear: asLoc(drives.fear) ?? { fa: 'اینکه اسمش جایی برود که نباید.', en: 'That their name reaches somewhere it should not.' },
+          },
+          agenda: {
+            id: asString(agendaRaw.id) ?? `agenda-${id}`,
+            title:
+              asLoc(agendaRaw.title) ??
+              asLoc(agendaRaw.step) ?? { fa: 'کم‌کم نزدیک‌تر می‌شود.', en: 'Closing the distance, slowly.' },
+            progress:
+              typeof agendaRaw.progress === 'number'
+                ? Math.max(0, Math.min(100, Math.round(agendaRaw.progress)))
+                : typeof agendaRaw.pressure === 'number'
+                  ? Math.max(0, Math.min(100, Math.round(agendaRaw.pressure)))
+                  : 20,
+            onComplete:
+              asLoc(agendaRaw.onComplete) ?? { fa: 'به کاری که در سر داشت رسید.', en: 'They got what they were after.' },
+            ...(typeof agendaRaw.targetId === 'string' ? { targetId: agendaRaw.targetId } : {}),
+          },
+          presence: PRESENCE.includes(raw.presence as (typeof PRESENCE)[number])
+            ? (raw.presence as (typeof PRESENCE)[number])
+            : 'present',
+          proximity: ['here', 'near', 'far', 'unknown'].includes(String(raw.proximity))
+            ? (raw.proximity as 'here' | 'near' | 'far' | 'unknown')
+            : 'here',
+          pull: typeof raw.pull === 'number' ? Math.max(0, Math.min(100, Math.round(raw.pull))) : 30,
+        } satisfies Character
+      })
+    if (people.length) delta.addCharacters = people
+  }
+
+  // Competence earned on screen. The engine only lets a skill move through a
+  // scene event, but if the parser drops the field the model never gets to say so.
+  if (Array.isArray(value.skills)) {
+    const skills: Skill[] = value.skills
+      .filter(isRecord)
+      .map((raw) => {
+        const name = asLoc(raw.name)
+        if (!name) return undefined
+        return {
+          id: asString(raw.id) ?? `skill-${normId(name.en)}`,
+          name,
+          level: Math.max(0, Math.min(20, Math.round(Number(raw.level) || 0))),
+          practice: Math.max(0, Math.min(99, Math.round(Number(raw.practice) || 0))),
+          evidence: asLoc(raw.evidence) ?? { fa: 'در صحنه', en: 'In the scene' },
+        }
+      })
+      .filter((entry): entry is Skill => Boolean(entry))
+    if (skills.length) delta.skills = skills
+  }
+
+  if (Array.isArray(value.inspections)) {
+    const refs: ItemRef[] = value.inspections
+      .filter(isRecord)
+      .filter((raw) => typeof raw.id === 'string')
+      .map((raw) => ({
+        id: raw.id as string,
+        ...(typeof raw.qty === 'number' ? { qty: Math.max(1, Math.round(raw.qty)) } : {}),
+      }))
+    if (refs.length) delta.inspections = refs
+  }
+
   const cards = asCards(value.cards)
   if (cards) delta.cards = cards
 
@@ -397,7 +493,10 @@ export function parseReply(raw: string): NarratorReply {
       return { narration, ...(delta ? { delta } : {}), ...(aside ? { aside } : {}) }
     }
   }
-  // Not the contract: keep whatever prose came back rather than losing a turn.
+  // A JSON object that carried no narration is not prose — it is an empty answer,
+  // and the caller has to be able to tell that apart from a paragraph.
+  if (isRecord(parsed)) return { narration: '' }
+  // Not the contract at all: keep whatever prose came back rather than losing a turn.
   const plain = raw
     .replace(/```[\s\S]*?```/g, '')
     .replace(/^\s*\{[\s\S]*\}\s*$/, '')

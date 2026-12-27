@@ -21,9 +21,9 @@ import {
 import { addNote, DOSSIER_LIMIT, dossierDigest } from '../dossier.ts'
 import { seedState } from '../content.ts'
 import { buildSystemPrompt } from '../prompt.ts'
-import { runTurn } from '../turn.ts'
 import type { NarratorTransport } from '../transport.ts'
 import type { GameState } from '../types.ts'
+import { play } from '../../test/play.ts'
 
 const LITE = `
 <table>
@@ -174,7 +174,7 @@ describe('the desk in play', () => {
         source: 'model',
       }) as unknown as Awaited<ReturnType<NarratorTransport>>
 
-    const { state } = await runTurn(seedState('fa', 9), 'به تفنگ دست می‌زنم.', undefined, {
+    const { state } = await play(seedState('fa', 9), 'به تفنگ دست می‌زنم.', undefined, {
       transport,
       now: () => 1000,
       research: async (query) => {
@@ -197,7 +197,7 @@ describe('the desk in play', () => {
         source: 'model',
       }) as unknown as Awaited<ReturnType<NarratorTransport>>
 
-    const broken = await runTurn(seedState('fa', 10), 'گوش می‌دهم.', undefined, {
+    const broken = await play(seedState('fa', 10), 'گوش می‌دهم.', undefined, {
       transport: transport as NarratorTransport,
       now: () => 1,
       research: async () => {
@@ -206,7 +206,7 @@ describe('the desk in play', () => {
     })
     expect(broken.state.dossier).toEqual([])
 
-    const deskless = await runTurn(seedState('fa', 11), 'گوش می‌دهم.', undefined, {
+    const deskless = await play(seedState('fa', 11), 'گوش می‌دهم.', undefined, {
       transport: transport as NarratorTransport,
       now: () => 1,
     })

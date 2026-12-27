@@ -89,9 +89,15 @@ export function pickModel(
     .map((entry) => (typeof entry?.id === 'string' ? entry.id : ''))
     .filter((id): id is string => id.length > 0)
   const wanted = preferred?.trim()
-  if (wanted && ids.includes(wanted)) return wanted
+  // A model the player picked from *our* list is their call, and it is respected.
+  if (wanted && ids.includes(wanted) && FREE_MODELS.some((model) => model.id === wanted)) return wanted
+  // Anything else that still lists is tried after the ones we know answer with
+  // prose. A remembered exotic id (an older default, a hand-typed one) must not
+  // get in front of a model that was measured to work — that is exactly how a
+  // working gateway produced empty turns.
   const known = FREE_MODELS.map((model) => model.id).find((id) => ids.includes(id))
   if (known) return known
+  if (wanted && ids.includes(wanted)) return wanted
   const auto = ids.includes('kilo-auto/free') ? 'kilo-auto/free' : undefined
   const free = rows.find(
     (entry) =>

@@ -107,6 +107,17 @@ export type Dict = {
   offlineBadge: string
   offlineHint: string
   modelBadge: string
+  noNarratorTitle: string
+  noNarratorBody: string
+  openingNow: string
+  openFailed: string
+  checkConnection: string
+  openSettings: string
+  collapseSidebar: string
+  expandSidebar: string
+  resizeHint: string
+  resetWidths: string
+  resetProvider: string
   modelSettings: string
   baseUrl: string
   mode: string
@@ -280,9 +291,21 @@ export const fa: Dict = {
   done: 'انجامشده',
   failed: 'شکستخورده',
   pending: 'در انتظار',
-  offlineBadge: 'راوی آفلاین',
-  offlineHint: 'اتصال مدل برقرار نیست؛ روایت با موتور محلی ساخته میشود تا بازی متوقف نشود.',
+  offlineBadge: 'راوی وصل نیست',
+  offlineHint: 'بدون راوی هیچ صحنهای نوشته نمیشود. اتصال را بررسی کن.',
   modelBadge: 'مدل متصل',
+  noNarratorTitle: 'راوی وصل نیست',
+  noNarratorBody:
+    'این بازی متنش را خودِ مدل مینویسد؛ متن پیشساخته ندارد. تا وقتی راوی وصل نشود، صفحهای ساخته نمیشود. اتصال را یک بار دیگر امتحان کن، یا آدرس سرویس و مدل را در تنظیمات ببین.',
+  openingNow: 'راوی دارد صحنه را مینویسد…',
+  openFailed: 'صحنه نوشته نشد',
+  checkConnection: 'آزمایش اتصال',
+  openSettings: 'تنظیمات',
+  collapseSidebar: 'بستن نوار کنار',
+  expandSidebar: 'باز کردن نوار کنار',
+  resizeHint: 'برای تغییر پهنا بکش',
+  resetWidths: 'برگرداندن پهناها',
+  resetProvider: 'برگرداندن به پیش‌فرض (مسیر و مدل)',
   modelSettings: 'تنظیمات مدل',
   baseUrl: 'آدرس سرویس (Base URL)',
   mode: 'مسیر اتصال',
@@ -457,9 +480,21 @@ export const en: Dict = {
   done: 'Done',
   failed: 'Failed',
   pending: 'Pending',
-  offlineBadge: 'Offline narrator',
-  offlineHint: 'No model connection; the local engine keeps the story moving.',
+  offlineBadge: 'Narrator not connected',
+  offlineHint: 'No narrator, no scene. Check the connection.',
   modelBadge: 'Model connected',
+  noNarratorTitle: 'The narrator is not connected',
+  noNarratorBody:
+    'This game writes its prose with the model itself; there is no pre-written text to fall back on. Nothing is written until the narrator answers. Try the connection again, or look at the service URL and the model in settings.',
+  openingNow: 'The narrator is writing the scene…',
+  openFailed: 'The scene was not written',
+  checkConnection: 'Test connection',
+  openSettings: 'Settings',
+  collapseSidebar: 'Collapse sidebar',
+  expandSidebar: 'Expand sidebar',
+  resizeHint: 'Drag to resize',
+  resetWidths: 'Reset widths',
+  resetProvider: 'Reset route and model',
   modelSettings: 'Model settings',
   baseUrl: 'Base URL',
   mode: 'Route',

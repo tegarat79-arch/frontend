@@ -19,9 +19,9 @@ import {
 import { applyDelta } from '../engine.ts'
 import { buildSystemPrompt } from '../prompt.ts'
 import { analyseRhythm, rhythmDirective } from '../rhythm.ts'
-import { offlineTurn } from '../offline.ts'
-import { runTurn } from '../turn.ts'
+import { scriptedReply } from '../../test/mockNarrator.ts'
 import type { GameState, Mission } from '../types.ts'
+import { play } from '../../test/play.ts'
 
 const state = (mutate?: (draft: GameState) => void): GameState => {
   const base = seedState('fa', 2024)
@@ -266,7 +266,7 @@ describe('relationship ledger', () => {
 
 describe('turns under the director', () => {
   it('compiles the row from the state the turn produced when the model sends none', async () => {
-    const { state: next } = await runTurn(state(), 'به اطراف نگاه می‌کنم.', undefined, {
+    const { state: next } = await play(state(), 'به اطراف نگاه می‌کنم.', undefined, {
       transport: async () => ({
         raw: JSON.stringify({ narration: 'چیزی تکان نمی‌خورد.' }),
         source: 'model',
@@ -284,7 +284,7 @@ describe('turns under the director', () => {
       description: { fa: 'توضیح', en: 'Description' },
       prompt: { fa: 'انجامش می‌دهم.', en: 'I do it.' },
     }
-    const { state: next } = await runTurn(state(), 'کاری می‌کنم.', undefined, {
+    const { state: next } = await play(state(), 'کاری می‌کنم.', undefined, {
       transport: async () => ({
         raw: JSON.stringify({ narration: 'می‌شود.', delta: { cards: [card] } }),
         source: 'model',
@@ -299,7 +299,7 @@ describe('turns under the director', () => {
       draft.turn = 4
       draft.missions = [{ ...thread('water'), expires: { day: 1, time: '04:10' } }]
     })
-    const reply = offlineTurn({ state: peak, input: 'می‌روم.' })
+    const reply = scriptedReply({ state: peak, input: 'می‌روم.' })
     expect(reply.narration.split('\n\n').length).toBeGreaterThan(1)
     expect(reply.delta?.scene?.threat).toBeGreaterThanOrEqual(peak.scene.threat)
     expect(reply.delta?.cards).toBeUndefined()
@@ -311,7 +311,7 @@ describe('turns under the director', () => {
     let state = seedState('fa', 77)
     const lines: string[] = []
     for (let index = 0; index < 12; index += 1) {
-      const { state: next } = await runTurn(state, 'کار را انجام می‌دهم.', undefined, { now: () => 1000 + index })
+      const { state: next } = await play(state, 'کار را انجام می‌دهم.', undefined, { now: () => 1000 + index })
       state = next
       lines.push(next.log.filter((entry) => entry.role === 'narrator').at(-1)!.text.fa)
     }
@@ -319,7 +319,7 @@ describe('turns under the director', () => {
   })
 
   it('records a stated threat as a decision against the present character', () => {
-    const reply = offlineTurn({ state: state(), input: 'تهدیدش می‌کنم که حرف بزند.' })
+    const reply = scriptedReply({ state: state(), input: 'تهدیدش می‌کنم که حرف بزند.' })
     expect(reply.delta?.decisions?.[0]?.characterId).toBe('mira')
     expect(reply.delta?.decisions?.[0]?.kind).toBe('threatened')
   })

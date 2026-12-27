@@ -45,22 +45,20 @@ describe('the origin form', () => {
     expect(origin.recordedAt).toBe(1000)
   })
 
-  it('renames the player and leaves the opening scene standing', () => {
+  it('renames the player without writing a line of the story', () => {
     const base = state()
     const next = applyOrigin(base, makeOrigin(filled))
     expect(next.player.name.fa).toBe('سارا')
     expect(next.player.name.en).toBe('سارا')
     expect(next.origin?.name).toBe('سارا')
-    // The room the seed built is the first line, not a form letter saying who you
-    // are: the name and body belong to the ORIGIN section the narrator reads.
-    const before = base.log.find((entry) => entry.role === 'narrator')!
-    const after = next.log.find((entry) => entry.role === 'narrator')!
-    expect(after.text).toEqual(before.text)
+    // No prose is added or rewritten: the name and body belong to the ORIGIN
+    // section the narrator reads, and the opening paragraph is the narrator's.
+    expect(next.log).toHaveLength(base.log.length)
     expect(originDigest(next, 'fa')).toContain('سارا')
     expect(originDigest(next, 'fa')).toContain('لاغر')
   })
 
-  it('puts the player’s own starting point in front of the opening, not instead of it', () => {
+  it('carries the player’s own starting point into the prompt, not into the page', () => {
     const base = state()
     const next = applyOrigin(
       base,
@@ -69,11 +67,10 @@ describe('the origin form', () => {
         start: 'سه شب است در زیرزمین متروک ایستگاه شرقی پنهان شده‌ام.',
       }),
     )
-    const first = next.log.find((entry) => entry.role === 'narrator')!
-    expect(first.text.fa.startsWith('سه شب است در زیرزمین')).toBe(true)
-    // The hook of the composed opening survives: their sentence, then the room.
-    const baseParagraphs = base.log[0]!.text.fa.split('\n\n')
-    expect(first.text.fa).toContain(baseParagraphs[baseParagraphs.length - 1]!)
+    // The sentence is theirs to tell the narrator, so it reaches the ORIGIN block
+    // the model reads — and the page stays empty until the narrator writes it.
+    expect(originDigest(next, 'fa')).toContain('سه شب است در زیرزمین')
+    expect(next.log).toHaveLength(0)
   })
 
   it('carries a free starting point into the prompt, and lets a place be recorded from it', () => {

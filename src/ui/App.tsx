@@ -1,6 +1,16 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { resolveLoc } from '../core/engine.ts'
 import { dir, t } from '../core/i18n.ts'
+import {
+  RAIL_MAX,
+  RAIL_MIN,
+  SIDEBAR_MAX,
+  SIDEBAR_MIN,
+  clampWidth,
+  loadLayout,
+  saveLayout,
+} from '../core/layout.ts'
+import type { Layout } from '../core/layout.ts'
 import type { ActionCard, Mission } from '../core/types.ts'
 import { ActionCards } from './ActionCards.tsx'
 import { Composer } from './Composer.tsx'
@@ -22,6 +32,65 @@ export function App({ seed }: { seed?: number } = {}) {
   const game = useGame(seed)
   const { lang, state } = game
   const [drawer, setDrawer] = useState<Drawer>(null)
+  const [layout, setLayoutState] = useState<Layout>(loadLayout)
+
+  const setLayout = useCallback((next: Layout) => {
+    setLayoutState(next)
+    saveLayout(next)
+  }, [])
+
+  /**
+   * Dragging a column's inner edge.
+   *
+   * Pointer capture rather than window listeners: the pointer keeps reporting to
+   * the handle even when it leaves the handle's two pixels, which is what makes a
+   * splitter feel like a splitter instead of a target you have to chase.
+   */
+  const dragRef = useRef<{ side: 'sidebar' | 'rail'; startX: number; start: number } | undefined>(undefined)
+
+  const startDrag = useCallback(
+    (side: 'sidebar' | 'rail') => (event: React.PointerEvent<HTMLDivElement>) => {
+      event.preventDefault()
+      ;(event.currentTarget as HTMLDivElement).setPointerCapture(event.pointerId)
+      dragRef.current = {
+        side,
+        startX: event.clientX,
+        start: side === 'sidebar' ? layout.sidebar : layout.rail,
+      }
+    },
+    [layout.rail, layout.sidebar],
+  )
+
+  const onDrag = useCallback(
+    (event: React.PointerEvent<HTMLDivElement>) => {
+      const drag = dragRef.current
+      if (!drag) return
+      const dx = event.clientX - drag.startX
+      // The sidebar sits on the left, so dragging right widens it; the rail sits
+      // on the right, so dragging left widens that one.
+      if (drag.side === 'sidebar') {
+        setLayout({ ...layout, sidebar: clampWidth(drag.start + dx, SIDEBAR_MIN, SIDEBAR_MAX) })
+      } else {
+        setLayout({ ...layout, rail: clampWidth(drag.start - dx, RAIL_MIN, RAIL_MAX) })
+      }
+    },
+    [layout, setLayout],
+  )
+
+  const endDrag = useCallback(() => {
+    dragRef.current = undefined
+  }, [])
+
+  const resizeBy = useCallback(
+    (side: 'sidebar' | 'rail', delta: number) => {
+      if (side === 'sidebar') {
+        setLayout({ ...layout, sidebar: clampWidth(layout.sidebar + delta, SIDEBAR_MIN, SIDEBAR_MAX) })
+      } else {
+        setLayout({ ...layout, rail: clampWidth(layout.rail + delta, RAIL_MIN, RAIL_MAX) })
+      }
+    },
+    [layout, setLayout],
+  )
   const [draft, setDraft] = useState('')
   const [highlight, setHighlight] = useState<string | undefined>(undefined)
 
@@ -56,6 +125,17 @@ export function App({ seed }: { seed?: number } = {}) {
   )
 
   const modelBadge = game.health.mode === 'model' ? t(lang, 'modelBadge') : t(lang, 'offlineBadge')
+  /**
+   * Why there is no story, in one place.
+   *
+   * A turn that failed carries its own reason; a probe that failed does not — but
+   * both mean the same thing to the player, and both need the same two buttons.
+   */
+  const connectionIssue =
+    game.error ??
+    (game.probed && game.health.mode === 'offline'
+      ? game.health.detail ?? t(lang, 'offlineHint')
+      : undefined)
   const modelTitle =
     game.health.mode === 'model'
       ? [game.health.provider, game.health.model].filter(Boolean).join(' · ')
@@ -66,8 +146,19 @@ export function App({ seed }: { seed?: number } = {}) {
       {game.originOpen ? (
         <OriginSheet lang={lang} onStart={game.startOrigin} onSkip={game.skipOrigin} />
       ) : null}
-      <div className="shell">
-        <Sidebar
+      <div
+        className="shell"
+        data-sidebar={layout.sidebarOpen ? 'open' : 'closed'}
+        data-rail={layout.railOpen ? 'open' : 'closed'}
+        style={
+          {
+            '--sidebar-w': `${layout.sidebar}px`,
+            '--rail-w': `${layout.rail}px`,
+          } as React.CSSProperties
+        }
+      >
+        {layout.sidebarOpen ? (
+          <Sidebar
           lang={lang}
           sessions={game.sessions}
           activeId={game.sessionId}
@@ -77,9 +168,30 @@ export function App({ seed }: { seed?: number } = {}) {
           onNew={game.newSession}
           onOpen={game.openSession}
           onDelete={game.removeSession}
-          onSettings={() => setDrawer('settings')}
-          onLang={game.setLang}
-        />
+            onSettings={() => setDrawer('settings')}
+            onLang={game.setLang}
+            onCollapse={() => setLayout({ ...layout, sidebarOpen: false })}
+          />
+        ) : null}
+
+        {layout.sidebarOpen ? (
+          <div
+            className="splitter splitter--sidebar"
+            role="separator"
+            aria-orientation="vertical"
+            aria-label={t(lang, 'resizeHint')}
+            aria-valuenow={layout.sidebar}
+            tabIndex={0}
+            onPointerDown={startDrag('sidebar')}
+            onPointerMove={onDrag}
+            onPointerUp={endDrag}
+            onPointerCancel={endDrag}
+            onKeyDown={(event) => {
+              if (event.key === 'ArrowRight') resizeBy('sidebar', 16)
+              if (event.key === 'ArrowLeft') resizeBy('sidebar', -16)
+            }}
+          />
+        ) : null}
 
         <main className="col col--thread">
           <Header state={state} lang={lang} />
@@ -98,22 +210,29 @@ export function App({ seed }: { seed?: number } = {}) {
                   : 'یک نوبت واقعی در راه است…'}
             </p>
           ) : null}
-          <Thread state={state} lang={lang} busy={game.busy} />
+          <Thread state={state} lang={lang} busy={game.busy} opening={game.opening} />
 
-          {game.error ? (
-            <div className="notice notice--error" role="alert">
-              <span>
-                <strong>{t(lang, 'errorTitle')}</strong> — {game.error}
-              </span>
-              <button type="button" className="button button--small" onClick={() => void game.retry()}>
-                {t(lang, 'retry')}
-              </button>
-            </div>
-          ) : null}
-
-          {!game.error && game.lastFallback ? (
-            <div className="notice notice--warn">
-              <span>{t(lang, 'offlineHint')}</span>
+          {connectionIssue ? (
+            <div className="notice notice--offline" role="alert">
+              <div className="notice__body">
+                <strong>{t(lang, 'noNarratorTitle')}</strong>
+                <p>{t(lang, 'noNarratorBody')}</p>
+                <p className="notice__detail" dir="auto">
+                  {connectionIssue}
+                </p>
+              </div>
+              <div className="notice__actions">
+                <button type="button" className="button button--small" onClick={() => void game.retry()}>
+                  {t(lang, 'retry')}
+                </button>
+                <button
+                  type="button"
+                  className="button button--small button--quiet"
+                  onClick={() => setDrawer('settings')}
+                >
+                  {t(lang, 'openSettings')}
+                </button>
+              </div>
             </div>
           ) : null}
 
@@ -135,15 +254,44 @@ export function App({ seed }: { seed?: number } = {}) {
               onOpenMind={() => setDrawer('mind')}
               onOpenMissions={() => setDrawer('missions')}
               channel={game.channel}
-              modelBadge={modelBadge}
-              modelTitle={modelTitle}
             />
           </div>
         </main>
 
-        <aside className="col col--rail" aria-label={t(lang, 'missions')}>
-          <MissionRail missions={state.missions} lang={lang} onJump={jumpTo} />
-        </aside>
+        {layout.railOpen ? (
+          <>
+            <div
+              className="splitter splitter--rail"
+              role="separator"
+              aria-orientation="vertical"
+              aria-label={t(lang, 'resizeHint')}
+              aria-valuenow={layout.rail}
+              tabIndex={0}
+              onPointerDown={startDrag('rail')}
+              onPointerMove={onDrag}
+              onPointerUp={endDrag}
+              onPointerCancel={endDrag}
+              onKeyDown={(event) => {
+                if (event.key === 'ArrowLeft') resizeBy('rail', 16)
+                if (event.key === 'ArrowRight') resizeBy('rail', -16)
+              }}
+            />
+            <aside className="col col--rail" aria-label={t(lang, 'missions')}>
+              <div className="col__head">
+                <button
+                  type="button"
+                  className="iconbutton iconbutton--small"
+                  onClick={() => setLayout({ ...layout, railOpen: false })}
+                  aria-label={t(lang, 'collapseSidebar')}
+                  title={t(lang, 'collapseSidebar')}
+                >
+                  ›
+                </button>
+              </div>
+              <MissionRail missions={state.missions} lang={lang} onJump={jumpTo} />
+            </aside>
+          </>
+        ) : null}
       </div>
 
       <Sheet

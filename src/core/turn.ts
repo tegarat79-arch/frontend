@@ -1,9 +1,10 @@
 /**
  * One turn of play, end to end: player action → prompt → narrator → reducer.
  *
- * The important property is that a turn always produces a new state, even when
- * the model is missing or hostile. Failures degrade to the offline narrator and
- * leave a trace, so the UI can be honest about what happened.
+ * There is no local narrator. If the model is missing, the turn does not happen:
+ * it throws `NarratorUnavailable` and the state is left exactly as it was. A game
+ * that invents dialogue when its narrator is absent is not a game with a fallback,
+ * it is a hard-coded story wearing one.
  *
  * Two channels run through the same pipeline. `scene` is the world, and the
  * clock, the cast's private clocks and drift all move. `mind` is the conversation
@@ -36,7 +37,6 @@ import {
   sanitiseCards,
   tickConditions,
 } from './engine.ts'
-import { offlineTurn } from './offline.ts'
 import { tickClock } from './missions.ts'
 import { parseReply } from './parse.ts'
 import { assessAttempt, attemptLine } from './resolve.ts'
@@ -47,6 +47,7 @@ import type {
   Channel,
   GameDelta,
   GameState,
+  NarratorReply,
   ResearchNote,
   Scene,
   TurnResult,
@@ -56,16 +57,28 @@ import type { NarratorTransport } from './transport.ts'
 export type Researcher = (query: string) => Promise<ResearchNote | undefined>
 
 export interface RunTurnOptions {
-  transport?: NarratorTransport
+  /** The only source of prose. Required: there is nothing to fall back to. */
+  transport: NarratorTransport
   /**
    * The narrator's research desk. Never awaited before the prose: a lookup
    * requested this turn lands on the state for the *next* one.
    */
   research?: Researcher
-  /** Disable the offline narrator to surface errors in tests and diagnostics. */
-  allowOffline?: boolean
   now?: () => number
   channel?: Channel
+  /** Recorded on the result, so the UI can name who wrote the turn. */
+  model?: string
+}
+
+/** The narrator did not answer. The turn is not written; the state does not move. */
+export class NarratorUnavailable extends Error {
+  constructor(
+    message: string,
+    readonly kind: 'missing' | 'failed',
+  ) {
+    super(message)
+    this.name = 'NarratorUnavailable'
+  }
 }
 
 export interface TurnOutcome {
@@ -109,8 +122,8 @@ function mindDrift(state: GameState): GameState {
 export async function runTurn(
   state: GameState,
   input: string,
-  card?: ActionCard,
-  options: RunTurnOptions = {},
+  card: ActionCard | undefined,
+  options: RunTurnOptions,
 ): Promise<TurnOutcome> {
   const trimmed = input.trim()
   if (!trimmed) throw new Error('empty player action')
@@ -159,39 +172,27 @@ export async function runTurn(
   }
 
   const bundle = buildPromptBundle(staged, trimmed, channel, attempt, inspection)
-  let reply = offlineTurn({
-    state: staged,
-    input: trimmed,
-    channel,
-    ...(card ? { card } : {}),
-    ...(attempt ? { attempt } : {}),
-    ...(inspection ? { inspection } : {}),
-  })
-  let source: TurnResult['source'] = 'offline'
-  let fallbackReason: string | undefined
 
-  if (options.transport) {
-    try {
-      const response = await options.transport({
-        system: bundle.system,
-        messages: bundle.messages,
-        lang: staged.lang,
-      })
-      reply = parseReply(response.raw)
-      source = 'model'
-    } catch (error) {
-      if (options.allowOffline === false) throw error
-      fallbackReason = error instanceof Error ? error.message : 'narrator unavailable'
-      reply = offlineTurn({
-        state: staged,
-        input: trimmed,
-        channel,
-        ...(card ? { card } : {}),
-        ...(attempt ? { attempt } : {}),
-        ...(inspection ? { inspection } : {}),
-      })
+  let reply: NarratorReply
+  try {
+    const response = await options.transport({
+      system: bundle.system,
+      messages: bundle.messages,
+      lang: staged.lang,
+    })
+    reply = parseReply(response.raw)
+    if (!reply.narration.trim()) {
+      throw new Error('the model answered with an empty turn')
     }
+  } catch (error) {
+    // No fallback. The player gets the reason, not fabricated prose.
+    throw new NarratorUnavailable(
+      error instanceof Error ? error.message : 'the narrator did not answer',
+      'failed',
+    )
   }
+  const source: TurnResult['source'] = 'model'
+  const answeredBy = options.model
 
   // In the mind channel the world is not editable, whatever the model believes.
   const delta = channel === 'mind' ? sanitiseMindDelta(reply.delta) : reply.delta
@@ -333,7 +334,7 @@ export async function runTurn(
 
   return {
     state: next,
-    result: { reply, source, ...(fallbackReason ? { fallbackReason } : {}) },
+    result: { reply, source, ...(answeredBy ? { model: answeredBy } : {}) },
   }
 }
 

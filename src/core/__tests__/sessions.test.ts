@@ -106,10 +106,13 @@ describe('the shelf of conversations', () => {
 })
 
 describe('a session opens somewhere, from the seed', () => {
-  it('draws more than one opening across seeds', () => {
+  it('draws more than one opening situation across seeds', () => {
+    // The prose is the narrator's, but *where you come in* still has to vary:
+    // place, hour and the company already there.
     const seen = new Set<string>()
     for (let seed = 1; seed <= 60; seed += 1) {
-      seen.add(freshState('fa', seed).log[0]!.text.fa.slice(0, 30))
+      const state = freshState('fa', seed)
+      seen.add(`${state.opening}|${state.scene.time}|${state.scene.place.fa}`)
     }
     expect(seen.size).toBeGreaterThanOrEqual(allOpenings().length - 1)
   })
@@ -138,15 +141,17 @@ describe('a session opens somewhere, from the seed', () => {
   it('is the same session when the seed repeats', () => {
     const a = freshState('fa', 4242)
     const b = freshState('fa', 4242)
-    expect(a.log[0]!.text).toEqual(b.log[0]!.text)
+    // The session begins with no prose at all: the narrator writes the opening.
+    expect(a.log).toHaveLength(0)
+    expect(b.log).toHaveLength(0)
     expect(a.scene).toEqual(b.scene)
     expect(a.characters.map((entry) => entry.presence)).toEqual(b.characters.map((entry) => entry.presence))
   })
 
-  it('keeps every opening bilingual, concrete and short enough to read', () => {
+  it('keeps every opening brief bilingual, and short enough to be a brief', () => {
     for (const opening of allOpenings()) {
       for (const lang of ['fa', 'en'] as const) {
-        const text = opening.wake[lang]
+        const text = opening.brief[lang]
         expect(text.length).toBeGreaterThan(250)
         expect(text.length).toBeLessThan(900)
         expect(text).toMatch(/\n\n/)

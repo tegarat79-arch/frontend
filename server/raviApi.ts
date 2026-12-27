@@ -8,12 +8,13 @@
  *   RAVI_BASE_URL   default https://api.kilo.ai/api/gateway (Kilo, OpenAI-compatible)
  *   RAVI_MODEL      default nvidia/nemotron-3.5-super-vl:free
  *   RAVI_API_KEY    optional; Kilo serves anonymous free models without one
- *   RAVI_MOCK       "1" forces the offline path so the UI can be exercised without network
+ *   RAVI_MOCK       "1" answers from server/mockNarrator.ts — screenshots and E2E only
  */
 
 import { readFileSync } from 'node:fs'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { Plugin } from 'vite'
+import { mockCompletion } from './mockNarrator.ts'
 import { lookUp } from './research.ts'
 import {
   ANONYMOUS_TOKEN,
@@ -90,10 +91,6 @@ interface NarrateBody {
 
 async function narrate(req: IncomingMessage, res: ServerResponse): Promise<void> {
   const env = providerEnv()
-  if (env.mock) {
-    json(res, 503, { error: 'RAVI_MOCK=1 — narrator is offline by configuration' })
-    return
-  }
 
   let body: NarrateBody
   try {
@@ -104,6 +101,12 @@ async function narrate(req: IncomingMessage, res: ServerResponse): Promise<void>
   }
   if (!body.system || !Array.isArray(body.messages)) {
     json(res, 400, { error: 'system and messages are required' })
+    return
+  }
+
+  if (env.mock) {
+    // A fixture narrator, server-side: the browser has none of its own any more.
+    json(res, 200, { raw: mockCompletion(body), source: 'model', model: 'mock/scripted-narrator' })
     return
   }
 
@@ -259,10 +262,10 @@ function handler(req: IncomingMessage, res: ServerResponse): void {
     const env = providerEnv()
     if (env.mock) {
       json(res, 200, {
-        mode: 'offline',
-        provider: env.baseUrl,
-        model: env.model,
-        authenticated: Boolean(env.apiKey),
+        mode: 'model',
+        provider: 'mock/scripted-narrator',
+        model: 'mock/scripted-narrator',
+        authenticated: false,
         mock: true,
         detail: 'RAVI_MOCK=1',
       })

@@ -19,7 +19,8 @@ import {
 import { factDigest, makeFact, rankedFacts, rememberFacts } from '../memory.ts'
 import { mergeThread, mergedChain } from '../missions.ts'
 import { buildSystemPrompt } from '../prompt.ts'
-import { runTurn, sanitiseMindDelta } from '../turn.ts'
+import { sanitiseMindDelta } from '../turn.ts'
+import { play } from '../../test/play.ts'
 
 const state = () => seedState('fa', 4242)
 
@@ -238,7 +239,7 @@ describe('mind channel', () => {
 
   it('pauses the world but still costs the body', async () => {
     const base = state()
-    const { state: next } = await runTurn(base, 'چه کسی دروغ می‌گوید؟', undefined, {
+    const { state: next } = await play(base, 'چه کسی دروغ می‌گوید؟', undefined, {
       channel: 'mind',
       now: () => 100,
     })
@@ -253,7 +254,7 @@ describe('mind channel', () => {
 
   it('produces an insight and wires it into the graph', async () => {
     const base = state()
-    const { state: next } = await runTurn(base, 'فکر می‌کنم', undefined, {
+    const { state: next } = await play(base, 'فکر می‌کنم', undefined, {
       channel: 'mind',
       now: () => 200,
     })
@@ -264,7 +265,7 @@ describe('mind channel', () => {
 
   it('keeps scene turns on the other channel and moves the clock', async () => {
     const base = state()
-    const { state: next } = await runTurn(base, 'گوش می‌دهم', undefined, { now: () => 300 })
+    const { state: next } = await play(base, 'گوش می‌دهم', undefined, { now: () => 300 })
     expect(next.log.at(-1)?.channel).toBe('scene')
     expect(next.characters[0]?.agenda.progress).toBeGreaterThan(
       base.characters[0]?.agenda.progress ?? 0,

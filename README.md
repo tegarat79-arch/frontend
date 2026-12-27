@@ -41,6 +41,7 @@ fetched at runtime: fonts, art, the engine and the narrator prompt are inlined.
 |---|---|
 | Conversation list (left) | A shelf of runs, newest first, each with its own save: the hour and place it is standing in, and the first thing you said as its title. "گفت‌وگوی تازه" starts another without erasing this one; × deletes just that one. The language switch and provider badge live in its footer, where a chat client keeps them. |
 | Narrator thread | Second-person prose, stamped with day / time / place, streaming into a comfortable reading column |
+| Window controls | The left list collapses to a rail (`‹`), the right rail collapses too, and the divider between thread and rail is drag-resizable (or arrow keys); every width is clamped 200–420 / 220–480 and remembered in `ravi.layout.v1` |
 | Mission rail (right) | Separated rectangles for **missions** and **events**; hover or press-and-hold for summary, steps and stakes; click to jump into that thread |
 | Action cards (above input) | 3–5 things you can do *right now*; each has a title, a hold-to-read description and a cost |
 | Composer | Free text or a card; `Enter` sends, `Shift+Enter` breaks a line |
@@ -79,7 +80,7 @@ npm run dev              # http://localhost:5173
 | Command | What it does |
 |---|---|
 | `npm run dev` | Vite dev server on `0.0.0.0:5173` |
-| `npm test` | 217 unit tests (engine, prompt, cast, competences, chronicle, UI smoke) |
+| `npm test` | 258 unit tests (engine, prompt, cast, competences, chronicle, opening, layout, UI smoke) |
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm run explore` | Plays six scripted sessions (one of them 120 turns) and audits the result for broken clocks, thin competences, repeated prose, forgotten openings and prompt growth |
 | `npm run build:single` | The distributable: `dist/ravi-standalone.html` |
@@ -87,11 +88,14 @@ npm run dev              # http://localhost:5173
 | `npm run verify:standalone` | opens the built single file in a real browser from `file://` with the network cut, and plays three turns — the "does the package actually work" test |
 | `npm run shots` | Regenerates `docs/shots/*` against a running preview |
 
-Without a reachable model the game still runs: the deterministic **offline
-narrator** keeps the scene moving and the UI honestly labels itself `راوی آفلاین`.
+**There is no offline narrator.** The narrator *is* the game: if the model cannot
+be reached, the thread stays empty, the badge says `راوی وصل نیست`, and the retry
+button is the only way forward. A scripted narrator exists **only** on the dev
+server (`server/mockNarrator.ts`, `RAVI_MOCK=1`) so that screenshots and UI tests
+have something on screen; the shipped build never loads it.
 
 ```bash
-npm test          # 217 unit tests over the reducer, parser, prompt, turn pipeline and desk
+npm test          # 258 unit tests over the reducer, parser, prompt, turn pipeline and desk
 npm run typecheck
 npm run build
 ```
@@ -202,7 +206,7 @@ RAVI_MODEL=nvidia/nemotron-3.5-super-vl:free
 ## Repository map
 
 ```
-src/core/        engine, delta reducer, reply parser, prompt assembly, offline narrator
+src/core/        engine, delta reducer, reply parser, prompt assembly, opening, layout
 src/ui/          React surfaces (thread, rail, cards, composer, sheets) + one stylesheet
 server/          Vite middleware: /api/narrate, /api/health
 prompts/         the narrator system prompt as reviewable markdown
@@ -275,8 +279,8 @@ The information law has two halves, and both matter:
 
 `improvBrief()` also reads the input for **unknown references** («آن مرد»,
 "the stranger") and raises the turn's invention budget when the player points at
-something the state has never defined. The offline narrator does the same thing
-with a small bank of built strangers, so discovery is playable without a model.
+something the state has never defined. Nothing else is allowed to answer in the
+narrator's place: no canned strangers, no fallback prose.
 
 ## The table: you command, the world adjudicates
 
@@ -335,8 +339,10 @@ subsystem.
 medic, a liar, a talker and a 120-turn labourer — each audited for world
 consistency, cast contracts, competence growth, worn gear, duplicate names, empty
 rooms, prompt budget and memory of the opening. It exits non-zero on anything it
-calls **high** or **medium**; the low findings are the offline fallback running
-out of sentence shapes, which is a known ceiling rather than a broken rule.
+calls **high** or **medium**. The explorer drives the engine with the scripted
+test narrator (`src/test/mockNarrator.ts`) so its audits are deterministic; its
+low findings are that narrator running out of sentence shapes, which is a limit of
+the harness, not of the shipped game.
 
 ## Packaging: what a stranger needs
 
@@ -347,7 +353,7 @@ Everything a person needs to run this without asking a question is in the repo:
 | Play immediately, no install | the committed build at [`site/index.html`](site/index.html) — download and open; GitHub Pages publishes the same file at the repo's Pages URL |
 | Publish a live link | `.github/workflows/pages.yml` (needs the repo public, or a plan with private Pages): `gh workflow run pages.yml --ref main` |
 | Build from source | `npm install && npm run verify` |
-| Run with a real model | `.env.example` + `npm run dev`; the offline narrator covers the rest |
+| Run with a real model | `.env.example` + `npm run dev`; without a reachable model the game shows no scene, by design |
 | Host the research desk on its own | `node mcp/ravi-research/server.mjs` (stdio, no build) |
 | Understand the rules the model plays by | `prompts/*.md` + `docs/narrator-controls.md` |
 | Know what is tested | `npm test`, `npm run explore`, `docs/status-report.md` |
@@ -355,29 +361,38 @@ Everything a person needs to run this without asking a question is in the repo:
 
 Still open before I would call it *finished*, honestly:
 
-- a real-model playthrough on a machine with network access (this sandbox has
-  none, so every model interaction here is the deterministic offline narrator);
+- a long real-model playthrough (this sandbox cannot reach `api.kilo.ai`; the one
+  real turn measured from a real browser took 1.5 s and returned clean Persian —
+  see `check.html?narrate=1`);
 - a larger name/place pool for a city this size;
 - skill decay (a competence can rise but not yet fall);
-- the offline prose bank is thin past ~100 turns; the explorer says so out loud.
+- a provider/model name in the sidebar badge, which currently only says
+  «مدل متصل».
 
 ## Screenshots
 
-Captured from a real, played session in `docs/shots/` (1440×940 @2x; the last two
-at 420×880):
-
+Captured from a real, played session in `docs/shots/` (1440×940 @2x; `07`/`08` at
+420×880). The prose in them comes from the **dev-server scripted narrator**
+(`RAVI_MOCK=1`), not from a model: it is there so the layout, the thread and the
+sheets can be reviewed. The game itself has no such narrator.
 | File | What it shows |
 | --- | --- |
-| `01-origin-fa.png` | The five-question origin form, filled in, before the first turn |
+| `01-origin-fa.png` | The six-question origin form, filled in, before the first turn |
+| `01b-origin-blank-fa.png` | The bottom of that form: the blanks the narrator is allowed to fill |
 | `02-scene-fa.png` | The thread: narrator, adjudicated attempt, rail, cards |
 | `03-cards-fa.png` | A card's description open (keyboard focus — same panel as hover) |
 | `04-mind-fa.png` | Mindspace: rhythm chips and the scene graph |
 | `05-inventory-fa.png` | Inventory: prose states, an unchecked rifle, inspect buttons |
-| `05b-status-fa.png` | Status: a body in sentences, and the People tab (id, score /10, colour) |
+| `05b-status-fa.png` | Status: a body in sentences, and the People tab |
+| `05b2-competence-fa.png` | Competences 0–20 behind the scenes, described in words on screen |
 | `05c-places-fa.png` | Status → Places: where you have stood, the current one in green |
+| `05d-sessions-fa.png` | The session shelf: a second conversation, back to the first |
+| `05e-settings-fa.png` | Settings: route, live connection test, free-model catalogue, reset |
 | `06-scene-en.png` | The same session in English (LTR) |
 | `07-mobile-fa.png` | Phone layout — chat takes the full height |
 | `08-missions-mobile.png` | Phone layout, missions pulled up from the pill |
+| `09-standalone-file.png` | The single file opened from `file://` with the network cut: no narrator, no story |
+| `10-demo-fa.png` | `?demo=1`: one real turn, with `data-source` written on the page |
 
 Regenerate with `npm run shots` against a running `npm start`. The script drives a
 real browser (Puppeteer), fills the origin form, plays three turns and opens each
@@ -490,8 +505,10 @@ The status sheet carries two small tabs:
 - **The model never mutates state directly.** It proposes a `delta`; the reducer
   clamps, merges and ignores unknown ids. A hostile or broken reply costs a turn,
   never the save.
-- **A turn always lands.** Prose without JSON, a 429, or a dead socket falls back
-  to the offline narrator and leaves a visible reason.
+- **No narrator, no story.** Prose without JSON, a 429, a dead socket or an empty
+  answer all fail the turn loudly: the player's line stays unanswered, the reason
+  is on screen next to a retry, and nothing is written into the save. There is no
+  fallback prose to mistake for the model.
 - **Prompts are editorial assets.** `prompts/*.md` is the source of truth, imported
   as text at build time; the file structure mirrors DeepSeek Harness's sectioned
   system prompt, and the derivation is documented in `docs/prompts.md`.

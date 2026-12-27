@@ -52,20 +52,26 @@ describe('<App />', () => {
     expect(withTrade).toContain('کار سازه')
   })
 
-  it('renders the narrator thread with the opening scene', () => {
+  it('opens on an empty page with the narrator’s situation, not a scripted scene', () => {
     expect(appHtml).toContain('class="thread"')
-    expect(appHtml).toContain('turn--narrator')
-    expect(appHtml).toContain(resolveLoc(composed.log[0]!.place, 'fa'))
-    expect(appHtml).toContain(composed.log[0]!.text.fa.slice(0, 40))
+    // Nothing was written by the build: no prose, no narrator turn.
+    expect(composed.log).toHaveLength(0)
+    expect(appHtml).not.toContain('turn--narrator')
+    // The place and the hour the seed drew are still on the page, because that is
+    // what the narrator is being asked to write from.
+    expect(appHtml).toContain(resolveLoc(composed.scene.place, 'fa'))
+    expect(appHtml).toContain(composed.scene.time)
   })
 
   it('starts where the seed says, not where every other run starts', () => {
-    // Two different seeds must not open on the same paragraph — that was the
-    // complaint: a session that reads identical because the text is a script.
+    // Two different seeds must not open in the same place at the same hour: the
+    // situation varies even though the paragraph is written fresh each time.
     const other = freshState('fa', 97531)
+    expect(other.opening === composed.opening && other.scene.place.fa === composed.scene.place.fa).toBe(
+      false,
+    )
     const otherHtml = renderToString(<App seed={97531} />)
-    expect(otherHtml).toContain(resolveLoc(other.log[0]!.place, 'fa'))
-    expect(otherHtml).not.toContain(composed.log[0]!.text.fa.slice(0, 40))
+    expect(otherHtml).toContain(resolveLoc(other.scene.place, 'fa'))
   })
 
   it('renders the mission rail with both groups and every seed thread', () => {
@@ -90,7 +96,8 @@ describe('<App />', () => {
     expect(appHtml).toContain(fa.inventory)
     expect(appHtml).toContain(fa.status)
     expect(appHtml).toContain(fa.mindButton)
-    expect(appHtml).toContain('composer__model')
+    // The model's state lives in one place (the sidebar foot), not twice.
+    expect(appHtml.match(/sidebar__model/g)?.length).toBe(1)
   })
 
   it('renders the scene header right-to-left with the scene chips', () => {

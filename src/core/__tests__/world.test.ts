@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { seedState } from '../content.ts'
 import { ageRipples, consequences, settleAttention, stir, sourceOf } from '../ripple.ts'
 import { assessAttempt } from '../resolve.ts'
-import { runTurn } from '../turn.ts'
 import { beatDue, worldPulse } from '../worldbeat.ts'
+import { play } from '../../test/play.ts'
 
 const base = () => seedState('fa', 11)
 
@@ -94,7 +94,7 @@ describe('the player is a disturbance, not the centre', () => {
 
   it('a played shot raises attention and shows up in the world digest', async () => {
     const state = base()
-    const { state: after, result } = await runTurn(state, 'به سمت آسمان شلیک می‌کنم.')
+    const { state: after, result } = await play(state, 'به سمت آسمان شلیک می‌کنم.')
     expect(after.world.attention).toBeGreaterThan(0)
     expect(after.world.ripples.length).toBeGreaterThan(0)
     expect(result.reply.narration.length).toBeGreaterThan(40)
@@ -105,7 +105,7 @@ describe('the player is a disturbance, not the centre', () => {
   it('a shot can cost the player their quiet: threat climbs', async () => {
     let state = base()
     for (let index = 0; index < 3; index += 1) {
-      const outcome = await runTurn(state, 'شلیک می‌کنم و دوباره شلیک می‌کنم.')
+      const outcome = await play(state, 'شلیک می‌کنم و دوباره شلیک می‌کنم.')
       state = outcome.state
     }
     expect(state.world.attention).toBeGreaterThan(35)
@@ -121,7 +121,7 @@ describe('the player is a disturbance, not the centre', () => {
     expect(ask.odds).toBeLessThan(0.4)
 
     // The prose answers with the absence, not with an obedient NPC.
-    const { result } = await runTurn(state, `رو به ${name} می‌گویم سهمیه‌ام را پس بدهد.`)
+    const { result } = await play(state, `رو به ${name} می‌گویم سهمیه‌ام را پس بدهد.`)
     expect(result.reply.narration).not.toMatch(new RegExp(`${name} (می‌گوید|جواب)`))
     expect(result.reply.narration.length).toBeGreaterThan(40)
   })
@@ -152,7 +152,7 @@ describe('the player is a disturbance, not the centre', () => {
     expect(cleanShot.modifiers.some((modifier) => modifier.label.fa.includes('تمیز'))).toBe(true)
 
     // And the prose matches the mechanism: one round, bolt stuck.
-    const { result } = await runTurn(failing, 'شلیک می‌کنم.')
+    const { result } = await play(failing, 'شلیک می‌کنم.')
     expect(result.reply.narration).toContain('گلنگدن')
     expect(result.reply.narration).toContain('فشنگ بعدی در نمی‌آید')
   })
@@ -161,7 +161,7 @@ describe('the player is a disturbance, not the centre', () => {
     const state = base()
     const before = state.inventory.find((item) => item.id === 'g3')!
     expect(before.seen).toBeUndefined()
-    const { state: after, result } = await runTurn(state, 'می‌خواهم تفنگ ژ۳ را باز کنم و ببینم چه وضعی دارد.')
+    const { state: after, result } = await play(state, 'می‌خواهم تفنگ ژ۳ را باز کنم و ببینم چه وضعی دارد.')
     const rifle = after.inventory.find((item) => item.id === 'g3')!
     expect(rifle.seen).toBeDefined()
     expect(result.reply.narration).toMatch(/ژ۳|تفنگ/)

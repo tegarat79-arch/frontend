@@ -15,8 +15,8 @@ import { applyOrigin, makeOrigin } from '../origin.ts'
 import { levelOf, practise, readTask, skillsDigest, skillsFromOrigin } from '../skills.ts'
 import { MAX_LEVEL, TRAITS, bandOf, bandProse, exertionOf, trainedBy } from '../traits.ts'
 import { buildSystemPrompt } from '../prompt.ts'
-import { runTurn } from '../turn.ts'
 import type { GameState } from '../types.ts'
+import { play } from '../../test/play.ts'
 
 const state = (): GameState => seedState('fa', 61)
 const withPast = (past: string): GameState =>
@@ -56,7 +56,7 @@ describe('a new session is a new body', () => {
     // Play the first session hard…
     let played = first
     for (let index = 0; index < 6; index += 1) {
-      played = (await runTurn(played, 'زخم را بخیه می‌زنم و پانسمان می‌کنم.')).state
+      played = (await play(played, 'زخم را بخیه می‌زنم و پانسمان می‌کنم.')).state
     }
     // …then start again. The second body must be the plain baseline.
     const second = seedState('fa', 813)
@@ -168,7 +168,7 @@ describe('effort has general consequences', () => {
     let draft = state()
     const soreTurns: string[] = []
     for (let index = 0; index < 12; index += 1) {
-      draft = (await runTurn(draft, 'بشکه‌های آب را بلند می‌کنم و تا انبار حمل می‌کنم.')).state
+      draft = (await play(draft, 'بشکه‌های آب را بلند می‌کنم و تا انبار حمل می‌کنم.')).state
       if (draft.player.conditions.some((condition) => condition.id === 'sore-body')) soreTurns.push('sore')
     }
     expect(soreTurns.length).toBeGreaterThan(0)

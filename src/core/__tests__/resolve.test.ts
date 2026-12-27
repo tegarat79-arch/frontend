@@ -11,9 +11,9 @@ import { describe, expect, it } from 'vitest'
 import { seedState } from '../content.ts'
 import { buildSystemPrompt } from '../prompt.ts'
 import { assessAttempt, attemptLine, checkDirective, classify } from '../resolve.ts'
-import { offlineTurn } from '../offline.ts'
-import { runTurn } from '../turn.ts'
+import { scriptedReply } from '../../test/mockNarrator.ts'
 import type { ActionCard, GameState } from '../types.ts'
+import { play } from '../../test/play.ts'
 
 const state = (mutate?: (draft: GameState) => void): GameState => {
   const base = seedState('fa', 777)
@@ -171,7 +171,7 @@ describe('the world charges, whatever the prose says', () => {
       .find((entry) => entry.judged.outcome === 'failure')
     expect(refusing).toBeDefined()
 
-    const { state: next } = await runTurn(base, refusing!.input, undefined, {
+    const { state: next } = await play(base, refusing!.input, undefined, {
       // The narrator lies and writes a clean success.
       transport: async () => ({
         raw: JSON.stringify({ narration: 'در باز می‌شود و تو بیرون می‌آیی.' }),
@@ -195,7 +195,7 @@ describe('the world charges, whatever the prose says', () => {
       .find((entry) => entry.judged.outcome === 'failure')
     expect(refusing).toBeDefined()
 
-    const { state: next } = await runTurn(base, refusing!.input)
+    const { state: next } = await play(base, refusing!.input)
     const price = refusing!.judged.cost
     const staminaSpent = refusing!.judged.cost.vitals.stamina ?? 0
 
@@ -219,7 +219,7 @@ describe('the world charges, whatever the prose says', () => {
       draft.player.vitals = { health: 15, mind: 15, stamina: 10, hunger: 90, thirst: 90 }
     })
     const judged = assessAttempt(base, 'در انبار را با شانه‌ام می‌شکنم.')
-    const reply = offlineTurn({
+    const reply = scriptedReply({
       state: base,
       input: judged.input,
       attempt: { ...judged, outcome: 'failure' },

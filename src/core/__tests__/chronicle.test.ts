@@ -17,17 +17,17 @@ import { describe, expect, it } from 'vitest'
 import { seedState } from '../content.ts'
 import { CHRONICLE_KEEP, OPENING_LINES, chronicleDigest, rememberTurn } from '../chronicle.ts'
 import { PROMPT_TOTAL_CAP, buildSystemPrompt, promptCachePrefix, promptReport } from '../prompt.ts'
-import { runTurn } from '../turn.ts'
 import type { NarratorTransport } from '../transport.ts'
 import type { GameState } from '../types.ts'
+import { play } from '../../test/play.ts'
 
 const OPENING = 'در دروازهٔ ترمینال را با شانه‌ام باز می‌کنم.'
 
 async function playTurns(count: number, opening = OPENING): Promise<GameState> {
   let draft = seedState('fa', 909)
-  draft = (await runTurn(draft, opening, undefined, { now: () => 1 })).state
+  draft = (await play(draft, opening, undefined, { now: () => 1 })).state
   for (let index = 1; index < count; index += 1) {
-    draft = (await runTurn(draft, `نوبت ${index} — گوش می‌دهم و کمی راه می‌روم.`, undefined, { now: () => 2 + index })).state
+    draft = (await play(draft, `نوبت ${index} — گوش می‌دهم و کمی راه می‌روم.`, undefined, { now: () => 2 + index })).state
   }
   return draft
 }
@@ -44,7 +44,7 @@ describe('the calendar', () => {
     let draft = seedState('fa', 404)
     draft = { ...draft, scene: { ...draft.scene, time: '22:40' } }
     for (let index = 0; index < 24; index += 1) {
-      draft = (await runTurn(draft, 'بشکه‌ها را حمل می‌کنم و راه می‌روم.', undefined, { now: () => 900 + index })).state
+      draft = (await play(draft, 'بشکه‌ها را حمل می‌کنم و راه می‌روم.', undefined, { now: () => 900 + index })).state
     }
     expect(draft.scene.day).toBeGreaterThan(1)
     // And the dead-line on the wall clock can actually be missed now.
@@ -79,13 +79,13 @@ describe('the chronicle', () => {
         source: 'model',
       }) as unknown as Awaited<ReturnType<NarratorTransport>>
 
-    const written = await runTurn(seedState('fa', 2), 'در را باز می‌کنم.', undefined, {
+    const written = await play(seedState('fa', 2), 'در را باز می‌کنم.', undefined, {
       transport,
       now: () => 5,
     })
     expect(written.state.chronicle?.at(-1)?.text.fa).toBe('در ترمینال باز شد و بادِ سردی داخل آمد.')
 
-    const auto = await runTurn(seedState('fa', 3), 'به دیوار تکیه می‌دهم.', undefined, { now: () => 6 })
+    const auto = await play(seedState('fa', 3), 'به دیوار تکیه می‌دهم.', undefined, { now: () => 6 })
     expect(auto.state.chronicle?.at(-1)?.text.fa).toContain('به دیوار تکیه می‌دهم')
   })
 })
@@ -116,7 +116,7 @@ describe('two hundred turns later', () => {
   it('stays inside its own section budget, and never says the same thing twice', async () => {
     let draft = seedState('fa', 9091)
     for (let index = 0; index < 60; index += 1) {
-      draft = (await runTurn(draft, index % 3 === 0 ? 'بشکه‌ها را حمل می‌کنم.' : 'با میرا حرف می‌زنم.')).state
+      draft = (await play(draft, index % 3 === 0 ? 'بشکه‌ها را حمل می‌کنم.' : 'با میرا حرف می‌زنم.')).state
     }
     const report = promptReport(draft, 'scene')
     const over = report.sections.filter((section) => section.over).map((section) => `${section.id}:${section.chars}`)
