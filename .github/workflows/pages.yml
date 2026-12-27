@@ -46,6 +46,10 @@ jobs:
         run: |
           mkdir -p deploy
           cp site/index.html deploy/index.html
+          # Not part of the game: a page that makes the same gateway request the
+          # game makes, so a reader can tell "no network here" from "the build is
+          # stale". It has to ship, or it cannot answer that question.
+          cp site/check.html deploy/check.html
           cp docs/shots/02-scene-fa.png deploy/screenshot.png || true
       # enablement: true lets the workflow itself turn Pages on (source: Actions),
       # so a fresh clone of this repo needs no manual setting to go live.
