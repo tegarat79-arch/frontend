@@ -261,17 +261,25 @@ describe('the live catalogue', () => {
     )
   })
 
-  it('would pick the model that was measured to write clean Persian', () => {
+  it('would pick the model this build ships as the narrator', () => {
     // The catalogue as the gateway listed it on 2026-12-26, abridged.
     const live = [
-      { id: 'kilo-auto/free', isFree: true },
-      { id: 'upstage/solar-mini-4-5-free', isFree: true },
       { id: 'nvidia/nemotron-3.5-super-vl:free', isFree: true },
+      { id: 'upstage/solar-mini-4-5-free', isFree: true },
+      { id: 'kilo-auto/free', isFree: true },
       { id: 'anthropic/claude-opus-5.6', isFree: false },
     ]
-    expect(pickModel(live)).toBe('upstage/solar-mini-4-5-free')
+    expect(pickModel(live)).toBe('nvidia/nemotron-3.5-super-vl:free')
     // A remembered id that has since been retired must not survive the probe.
-    expect(pickModel(live, 'google/gemma-3-27b-it:free')).toBe('upstage/solar-mini-4-5-free')
+    expect(pickModel(live, 'google/gemma-3-27b-it:free')).toBe('nvidia/nemotron-3.5-super-vl:free')
+    // Nor does the auto router get in front of it when the save asks for it.
+    expect(pickModel(live, 'kilo-auto/free')).toBe('nvidia/nemotron-3.5-super-vl:free')
+  })
+
+  it('falls back to the next known model when the default has vanished', () => {
+    expect(pickModel([{ id: 'upstage/solar-mini-4-5-free', isFree: true }])).toBe(
+      'upstage/solar-mini-4-5-free',
+    )
   })
 })
 

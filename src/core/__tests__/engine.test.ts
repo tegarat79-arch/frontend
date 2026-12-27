@@ -193,11 +193,13 @@ describe('gateway endpoints', () => {
     expect(modelsEndpoint('https://host/v1/models')).toBe('https://host/v1/models')
   })
 
-  it('ships the model whose Persian came back clean as the default narrator', () => {
-    // Measured against the live gateway: Solar Mini answered in 1.5 s with clean
-    // Persian; Nemotron mixed Latin and Cyrillic into the same sentence, and the
-    // auto-router spent its whole budget on reasoning and returned no prose.
-    expect(DEFAULT_MODEL).toBe('upstage/solar-mini-4-5-free')
+  it('ships Nemotron 3.5 Super VL as the narrator', () => {
+    // The player asked for this model by name. Its 1M context is the reason the full
+    // prompt fits without the compact fallback; the caveat (its Persian sometimes
+    // mixes in a foreign word) is written on the model's own row, not hidden here.
+    // Solar Mini stays next in line, and the auto-router last.
+    expect(DEFAULT_MODEL).toBe('nvidia/nemotron-3.5-super-vl:free')
+    expect(FREE_MODELS[0]?.id).toBe(DEFAULT_MODEL)
     expect(FREE_MODELS.some((model) => model.id === DEFAULT_MODEL)).toBe(true)
     expect(KILO_BASE_URL).toBe('https://api.kilo.ai/api/gateway')
   })

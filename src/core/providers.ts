@@ -33,10 +33,10 @@ export const PROVIDERS: ProviderRoute[] = [
     id: 'kilo',
     label: 'Kilo Gateway',
     baseUrl: 'https://api.kilo.ai/api/gateway',
-    model: 'upstage/solar-mini-4-5-free',
+    model: 'nvidia/nemotron-3.5-super-vl:free',
     keyless: true,
     note: {
-      fa: 'دروازهٔ رایگانِ کیلو؛ فارسی‌اش تمیز است. اگر شبکه یا مرورگر جلوی این دامنه را بگیرد، این جاده بسته است.',
+      fa: 'دروازهٔ رایگانِ کیلو با مدلِ نموترون ۳٫۵ سوپر وی‌ال؛ اگر شبکه یا مرورگر جلوی این دامنه را بگیرد، این جاده بسته است.',
       en: 'Kilo’s free gateway; its Persian is clean. If the network or the browser blocks this host, the road is closed.',
     },
   },
