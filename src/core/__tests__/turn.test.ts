@@ -128,3 +128,32 @@ describe('runTurn', () => {
     expect(next.player.vitals.hunger).toBeGreaterThan(state.player.vitals.hunger)
   })
 })
+
+describe('who wrote the turn', () => {
+  it('labels model prose as the model’s and local prose as local', async () => {
+    const state = seedState('fa', 21)
+
+    const withModel = await runTurn(state, 'گوش می‌دهم', undefined, { transport, now: () => 1_000 })
+    const modelEntry = withModel.state.log.filter((entry) => entry.role === 'narrator').at(-1)
+    expect(modelEntry?.source).toBe('model')
+
+    const local = await runTurn(state, 'گوش می‌دهم', undefined, { now: () => 1_000 })
+    const localEntry = local.state.log.filter((entry) => entry.role === 'narrator').at(-1)
+    expect(localEntry?.source).toBe('offline')
+  })
+
+  it('labels a turn local when the transport fails, and keeps the reason', async () => {
+    const state = seedState('fa', 22)
+    const broken: NarratorTransport = async () => {
+      throw new Error('the model answered but sent no prose')
+    }
+    const { state: next, result } = await runTurn(state, 'گوش می‌دهم', undefined, {
+      transport: broken,
+      now: () => 1_000,
+    })
+    expect(result.source).toBe('offline')
+    expect(result.fallbackReason).toContain('no prose')
+    const entry = next.log.filter((row) => row.role === 'narrator').at(-1)
+    expect(entry?.source).toBe('offline')
+  })
+})

@@ -309,6 +309,7 @@ export async function runTurn(
       channel,
       text: { fa: reply.narration, en: reply.narration },
       place,
+      source,
     },
     seed + 1,
   )
