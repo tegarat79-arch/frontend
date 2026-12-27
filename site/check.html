@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>آزمون اتصال به گیت‌وی — Ravi connection check</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #101114;
+        --card: #171a1f;
+        --line: #2a2e36;
+        --ink: #e8e6e1;
+        --dim: #9aa0a8;
+        --ok: #6ddba0;
+        --bad: #ff8b7a;
+        --wait: #e6c46a;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+        background: radial-gradient(120% 80% at 50% 0, #1a1d23 0, var(--bg) 60%);
+        color: var(--ink);
+        font: 15px/1.7 system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif;
+      }
+      main {
+        width: min(680px, 100%);
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        padding: 22px;
+        box-shadow: 0 24px 60px -40px #000;
+      }
+      h1 { font-size: 1.05rem; margin: 0 0 4px; font-weight: 600; }
+      p { color: var(--dim); margin: 0 0 16px; font-size: 0.86rem; }
+      .row {
+        display: flex;
+        gap: 10px;
+        align-items: baseline;
+        justify-content: space-between;
+        padding: 9px 0;
+        border-top: 1px solid var(--line);
+        font-size: 0.84rem;
+      }
+      .row span:first-child { color: var(--dim); flex: none; }
+      .row span:last-child { text-align: left; overflow-wrap: anywhere; }
+      .state { font-variant-numeric: tabular-nums; }
+      .state--ok { color: var(--ok); }
+      .state--bad { color: var(--bad); }
+      .state--wait { color: var(--wait); }
+      pre {
+        margin: 16px 0 0;
+        padding: 12px;
+        background: #0d0e11;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        color: #cfd4da;
+        font: 0.8rem/1.75 ui-monospace, Menlo, monospace;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        min-height: 3.4em;
+        direction: rtl;
+      }
+      button {
+        margin-top: 16px;
+        padding: 9px 16px;
+        border-radius: 999px;
+        border: 1px solid #3b4250;
+        background: #22262e;
+        color: var(--ink);
+        font: inherit;
+        font-size: 0.84rem;
+        cursor: pointer;
+      }
+      button:hover { background: #2a2f39; }
+      a { color: #9cc4ff; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>آیا این صفحه می‌تواند به گیت‌وی OpenKilo برسد؟</h1>
+      <p>
+        همین درخواستی را می‌زند که بازی در نوبت اول می‌زند:
+        <code>GET /models</code> با <code>Bearer anonymous</code>، از همین مرورگر و همین مبدأ.
+        اگر این‌جا سبز شد و بازی هنوز «آفلاین» است، اشکال از شبکهٔ شما یا از نسخهٔ کهنهٔ بازی است، نه از گیت‌وی.
+      </p>
+
+      <div class="row"><span>آدرس</span><span id="base">https://api.kilo.ai/api/gateway</span></div>
+      <div class="row"><span>فهرست مدل‌ها</span><span id="models" class="state state--wait">در حال پرسیدن…</span></div>
+      <div class="row"><span>مدل انتخابی</span><span id="picked">—</span></div>
+      <div class="row"><span>مدت</span><span id="time">—</span></div>
+      <div class="row"><span>روایت واقعی</span><span id="narrate" class="state">امتحان نشده</span></div>
+
+      <pre id="out">یک نوبت واقعی هم می‌توانی بگیری؛ دکمه زیر یک جمله برای مدل می‌فرستد و جوابش را نشان می‌دهد.</pre>
+      <button id="go" type="button">یک نوبت واقعی بگیر</button>
+      <p style="margin-top: 18px">
+        <a href="./">بازگشت به بازی</a>
+      </p>
+    </main>
+
+    <script type="module">
+      const BASE = 'https://api.kilo.ai/api/gateway'
+      const TOKEN = 'anonymous'
+      const $ = (id) => document.getElementById(id)
+
+      // Same order the game uses: a listed id, never a remembered one.
+      const PREFERRED = [
+        'nvidia/nemotron-3.5-super-vl:free',
+        'z-ai/glm-5:free',
+        'upstage/solar-mini-4-5-free',
+        'deepseek/deepseek-r1-0528:free',
+        'meta-llama/llama-3.3-70b-instruct:free',
+      ]
+
+      function pick(rows) {
+        const ids = rows.map((row) => row?.id).filter((id) => typeof id === 'string' && id)
+        const known = PREFERRED.find((id) => ids.includes(id))
+        if (known) return known
+        const free = rows.find((row) => row?.id && row.isFree === true && !row.id.startsWith('kilo-auto/'))
+        return free?.id ?? (ids.includes('kilo-auto/free') ? 'kilo-auto/free' : ids[0])
+      }
+
+      let model
+
+      const started = performance.now()
+      fetch(`${BASE}/models`, { headers: { authorization: `Bearer ${TOKEN}` } })
+        .then(async (response) => {
+          $('time').textContent = `${Math.round(performance.now() - started)} ms`
+          if (!response.ok) {
+            $('models').textContent = `HTTP ${response.status}`
+            $('models').className = 'state state--bad'
+            $('out').textContent = (await response.text()).slice(0, 400)
+            return
+          }
+          const payload = await response.json()
+          const rows = Array.isArray(payload?.data) ? payload.data : []
+          $('models').textContent = `✓ ${rows.length} مدل`
+          $('models').className = 'state state--ok'
+          model = pick(rows)
+          $('picked').textContent = model ?? '—'
+          $('out').textContent = 'اتصال برقرار است. اگر می‌خواهی، یک نوبت واقعی بگیر.'
+        })
+        .catch((error) => {
+          $('time').textContent = `${Math.round(performance.now() - started)} ms`
+          $('models').textContent = '✗ نشد'
+          $('models').className = 'state state--bad'
+          $('out').textContent = `fetch شکست خورد: ${error?.message ?? error}\n\nاین تقریباً همیشه یعنی مرورگر اجازهٔ خواندن پاسخ را نگرفت (CORS) یا شبکه بسته است.`
+        })
+
+      $('go').addEventListener('click', async () => {
+        if (!model) return
+        const state = $('narrate')
+        state.textContent = 'در حال فرستادن…'
+        state.className = 'state state--wait'
+        const at = performance.now()
+        try {
+          const response = await fetch(`${BASE}/chat/completions`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json', authorization: `Bearer ${TOKEN}` },
+            body: JSON.stringify({
+              model,
+              temperature: 0.85,
+              max_tokens: 220,
+              messages: [
+                {
+                  role: 'system',
+                  content:
+                    'تو راوی یک بازی متنی فارسی هستی. کوتاه، ملموس و در زمان حال بنویس. از کلیشه پرهیز کن.',
+                },
+                {
+                  role: 'user',
+                  content:
+                    'سردخانهٔ شهر، نیمه‌شب. راوی سه جمله بنویس که بازیکن با چراغقوه وارد می‌شود؛ چیزی که ببیند باید بوی واقعی داشته باشد.',
+                },
+              ],
+            }),
+          })
+          const text = await response.text()
+          state.textContent = response.ok ? `✓ ${Math.round(performance.now() - at)} ms` : `✗ HTTP ${response.status}`
+          state.className = response.ok ? 'state state--ok' : 'state state--bad'
+          if (!response.ok) {
+            $('out').textContent = text.slice(0, 600)
+            return
+          }
+          const payload = JSON.parse(text)
+          $('out').textContent = payload?.choices?.[0]?.message?.content ?? text.slice(0, 600)
+          $('picked').textContent = `${model}${payload?.model && payload.model !== model ? ` → ${payload.model}` : ''}`
+        } catch (error) {
+          state.textContent = '✗ نشد'
+          state.className = 'state state--bad'
+          $('out').textContent = `fetch شکست خورد: ${error?.message ?? error}`
+        }
+      })
+    </script>
+  </body>
+</html>
