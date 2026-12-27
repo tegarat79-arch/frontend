@@ -9,6 +9,7 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createDirectTransport, probeDirect } from '../transport.ts'
+import { capFromMessage } from '../prompt.ts'
 import { defaultSettings, saveSettings } from '../persistence.ts'
 import { freeCatalogueFrom, modelsEndpoint, pickModel } from '../freeModels.ts'
 
@@ -271,5 +272,22 @@ describe('the live catalogue', () => {
     expect(pickModel(live)).toBe('upstage/solar-mini-4-5-free')
     // A remembered id that has since been retired must not survive the probe.
     expect(pickModel(live, 'google/gemma-3-27b-it:free')).toBe('upstage/solar-mini-4-5-free')
+  })
+})
+
+describe('a provider with a smaller prompt budget', () => {
+  it('reads the ceiling out of the refusal', () => {
+    expect(
+      capFromMessage(
+        'provider rejected the request (413) {"status":413,"success":false,"error":{"code":"PAYLOAD_TOO_LARGE","message":"Prompt too long for the free Classic API: 16,000 characters max (about 4,000 tokens), counting messages and tools."}}',
+      ),
+    ).toBe(16_000)
+    expect(capFromMessage('model not found')).toBeUndefined()
+  })
+
+  it('prefers a concrete free model over the auto router', () => {
+    const catalogue = [{ id: 'kilo-auto/free', isFree: true }, { id: 'upstage/solar-mini-4-5-free', isFree: true }]
+    expect(pickModel(catalogue, 'kilo-auto/free')).toBe('upstage/solar-mini-4-5-free')
+    expect(pickModel([{ id: 'kilo-auto/free', isFree: true }], 'kilo-auto/free')).toBe('kilo-auto/free')
   })
 })

@@ -11,6 +11,7 @@
  */
 
 // Imported as text: prompts are editorial content, not code.
+import compactMd from '../../prompts/ravi.compact.md?raw'
 import contractMd from '../../prompts/narrator.contract.md?raw'
 import mindMd from '../../prompts/narrator.mind.md?raw'
 import systemMd from '../../prompts/ravi.system.md?raw'
@@ -107,13 +108,13 @@ function stateBlock(state: GameState, lang: Lang): string {
 - turn: ${state.turn}`
 }
 
-function recentThread(state: GameState, lang: Lang, channel: Channel): string {
+function recentThread(state: GameState, lang: Lang, channel: Channel, limit = 6): string {
   const tail = state.log
     .filter((entry) => (entry.channel ?? 'scene') === channel)
     // In the mind channel the character cannot recall what they never saw: the
     // offscreen bars stay out of the head, exactly like the beats themselves.
     .filter((entry) => channel !== 'mind' || !entry.tags?.includes('offscreen'))
-    .slice(-6)
+    .slice(-limit)
   if (!tail.length) return '(this channel has no history yet)'
   return tail
     .map((entry) => {
@@ -270,6 +271,87 @@ export function promptReport(
   return { sections, total: sections.reduce((sum, section) => sum + section.chars, 0) }
 }
 
+/**
+ * A ceiling some free tiers impose on the *whole request*, in characters.
+ *
+ * Kilo's anonymous catalogue answered a 36 000-character prompt with
+ * `413 PAYLOAD_TOO_LARGE — Prompt too long for the free Classic API: 16,000
+ * characters max`. The engine does not argue with that: it remembers the number for
+ * the rest of the session and sends the compact narrator instead.
+ */
+let knownCap: number | undefined
+
+export function notePromptCap(chars: number | undefined): void {
+  if (chars && chars > 2_000) knownCap = chars
+}
+
+export function promptCap(): number | undefined {
+  return knownCap
+}
+
+/**
+ * The ceiling a provider just quoted, if it quoted one.
+ *
+ * `Prompt too long for the free Classic API: 16,000 characters max (about 4,000
+ * tokens)` — the number is the answer to the failure, so it is read out of the text
+ * rather than guessed, and the retry is built to fit it.
+ */
+export function capFromMessage(message: string): number | undefined {
+  const chars = /(\d{1,3}(?:[,\s]\d{3})+|\d{4,7})\s*(?:characters|chars)/i.exec(message)
+  if (chars?.[1]) {
+    const value = Number(chars[1].replace(/[,\s]/g, ''))
+    if (Number.isFinite(value) && value >= 2_000) return value
+  }
+  // Some tiers quote tokens instead. About four characters to a token, and the
+  // answer should be smaller than the door, not exactly its width.
+  const tokens = /(\d{1,3}(?:[,\s]\d{3})+|\d{3,7})\s*tokens/i.exec(message)
+  if (tokens?.[1]) {
+    const value = Number(tokens[1].replace(/[,\s]/g, '')) * 4
+    if (Number.isFinite(value) && value >= 2_000) return value
+  }
+  return undefined
+}
+
+/**
+ * The prompt a small prompt budget can afford.
+ *
+ * One self-contained file replaces identity + rules + style + contract, then only the
+ * live state that a turn cannot do without: the scene, the body, who is in the room,
+ * what is in the bag, and what the ledgers say. Optional digests are added while they
+ * fit, in the order they are missed when they are gone.
+ */
+function compactPrompt(state: GameState, channel: Channel, maxChars: number, input: string): string {
+  const lang = state.lang
+  const parts = [compactMd.trim().replaceAll('{{LANG}}', langName(lang)), CHANNEL_PREFIX[channel]]
+  const must = [
+    stateBlock(state, lang),
+    skillsDigest(state, lang),
+    originDigest(state, lang),
+  ]
+  const optional = [
+    castDigest(state, lang),
+    gearDigest(state, lang),
+    worldDigest(state, lang),
+    chronicleDigest(state, lang),
+    factDigest(state, lang),
+    improvSection(state, input),
+  ]
+  let total = parts.concat(must).join('\n\n---\n\n').length
+  for (const section of must) {
+    if (!section) continue
+    total += section.length
+  }
+  const kept: string[] = [...must]
+  for (const section of optional) {
+    if (!section) continue
+    if (total + section.length > maxChars) continue
+    kept.push(section)
+    total += section.length
+  }
+  const joined = [...parts, ...kept].filter(Boolean).join('\n\n---\n\n')
+  return joined.length <= maxChars ? joined : joined.slice(0, maxChars)
+}
+
 export function buildSystemPrompt(
   state: GameState,
   channel: Channel = 'scene',
@@ -278,10 +360,22 @@ export function buildSystemPrompt(
   input = '',
   /** The engine's answer when the player handled a piece of gear this turn. */
   inspection?: Inspection,
+  /** A ceiling for this request; when the full prompt would not fit, go compact. */
+  options: { maxChars?: number } = {},
 ): string {
-  return promptSections(state, channel, attempt, input, inspection)
-    .map((section) => section.text)
-    .join('\n\n---\n\n')
+  const sections = promptSections(state, channel, attempt, input, inspection)
+  const full = sections.map((section) => section.text).join('\n\n---\n\n')
+  const cap = options.maxChars ?? knownCap
+  if (!cap || full.length <= cap) return full
+  // The verdict and the inspection are engine answers, not atmosphere: they survive
+  // the cut even though they are not part of the static half.
+  const extra = [
+    channel === 'scene' && attempt ? checkDirective(attempt) : '',
+    channel === 'scene' && inspection ? inspectionDirective(inspection, state.lang) : '',
+  ]
+  const compact = compactPrompt(state, channel, cap, input)
+  const withExtras = [...extra.filter(Boolean), compact].join('\n\n---\n\n')
+  return withExtras.length <= cap ? withExtras : compact.slice(0, cap)
 }
 
 export function buildPromptBundle(
@@ -290,12 +384,24 @@ export function buildPromptBundle(
   channel: Channel = 'scene',
   attempt?: Attempt,
   inspection?: Inspection,
+  options: { maxChars?: number } = {},
 ): PromptBundle {
   const lang = state.lang
+  const system = buildSystemPrompt(state, channel, attempt, input, inspection, options)
+  // A compact prompt is a small request from end to end: the thread is the other half
+  // of what the provider counts, so it is cut to the last three beats as well.
+  const compacting = system.length < promptSections(state, channel, attempt, input, inspection).reduce((sum, s) => sum + s.chars, 0)
+  const cap = options.maxChars
+  const threadRaw = recentThread(state, lang, channel, compacting ? 3 : 6)
+  // The provider counts the messages as well as the system prompt, so the room left
+  // over is the thread's budget — a compact prompt with a full history in front of it
+  // is still a 413.
+  const room = cap ? Math.max(400, cap - system.length - 120) : Infinity
+  const thread = threadRaw.length > room ? `${threadRaw.slice(0, room)}…` : threadRaw
   return {
-    system: buildSystemPrompt(state, channel, attempt, input, inspection),
+    system,
     messages: [
-      { role: 'user', content: `RECENT THREAD (${channel})\n${recentThread(state, lang, channel)}` },
+      { role: 'user', content: `RECENT THREAD (${channel})\n${thread}` },
       { role: 'assistant', content: 'Understood. Continue.' },
       { role: 'user', content: `PLAYER ACTION (${channel}): ${input}` },
     ],

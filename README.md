@@ -87,11 +87,19 @@ appear, one command answers *why* from any machine with a network:
 npm run probe:live     # same probe, same opening prompt, same parser as the page
 ```
 
-That script is how the worst bug in this area was found: the gateway answered inside
-a ```json fence and the reply was cut off by the token budget, so the parser threw the
-paragraph away and the page reported an empty scene. The parser now salvages a
-narration out of an unfinished object, the opening asks for room, and a turn cut by
-`finish_reason: "length"` is retried once.
+That script is how the two worst bugs in this area were found:
+
+- the gateway answered inside a ```json fence and the reply was cut off by the token
+  budget, so the parser threw the paragraph away and the page reported an empty scene.
+  The parser now salvages a narration out of an unfinished object, the opening asks for
+  room, and a turn cut by `finish_reason: "length"` is retried once;
+- one free upstream imposes a **16 000-character ceiling on the whole request**
+  (`413 PAYLOAD_TOO_LARGE — Prompt too long for the free Classic API`) while the full
+  prompt is ~36 000. The ceiling is now read out of the refusal, `prompts/ravi.compact.md`
+  builds a narrator that fits (identity + rules + style + contract in one file, plus the
+  live state that a turn cannot do without), and the same turn is sent again — the
+  remembered ceiling then applies to the rest of the session. The auto router, whose
+  upstream changes per request, is no longer chosen over a concrete free model.
 
 ## Quick start
 

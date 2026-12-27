@@ -13,8 +13,15 @@ import { defaultSettings } from '../src/core/persistence.ts'
 import { openScene } from '../src/core/opening.ts'
 import { applyOrigin, makeOrigin } from '../src/core/origin.ts'
 import { parseReply } from '../src/core/parse.ts'
+import { promptCap } from '../src/core/prompt.ts'
 
-const settings = { ...defaultSettings }
+const settings = {
+  ...defaultSettings,
+  // `RAVI_MODEL=kilo-auto/free npm run probe:live` reproduces a small prompt budget:
+  // the auto router's upstream is the one that answered 413 with a 16 000-char cap.
+  ...(process.env.RAVI_MODEL ? { model: process.env.RAVI_MODEL } : {}),
+  ...(process.env.RAVI_BASE ? { baseUrl: process.env.RAVI_BASE } : {}),
+}
 console.log('=== PROBE ===')
 const probe = await probeDirect(settings, 15_000, fallbackRoutes(settings))
 console.log(JSON.stringify({ mode: probe.mode, provider: probe.provider, model: probe.model, baseUrl: probe.baseUrl, detail: probe.detail, steps: probe.steps }, null, 2))
@@ -25,8 +32,11 @@ if (probe.mode !== 'model') {
 }
 
 const baseUrl = probe.baseUrl ?? settings.baseUrl
-const model = probe.model ?? settings.model
-console.log('=== OPENING ===', baseUrl, model)
+// `RAVI_FORCE_MODEL=1` keeps the requested id even when the catalogue offers a better
+// one — the only way to reproduce a specific upstream's ceilings on purpose.
+const forced = process.env.RAVI_FORCE_MODEL === '1' && process.env.RAVI_MODEL
+const model = forced ? process.env.RAVI_MODEL! : (probe.model ?? settings.model)
+console.log('=== OPENING ===', baseUrl, model, 'cap:', promptCap() ?? 'unknown')
 
 const state = applyOrigin(
   freshState('fa', 3),
@@ -47,7 +57,7 @@ const transport = createDirectTransport({ baseUrl, model, timeoutMs: 60_000 })
 const started = Date.now()
 try {
   const next = await openScene(state, { transport })
-  console.log('OPENED IN', Date.now() - started, 'ms')
+  console.log('OPENED IN', Date.now() - started, 'ms', 'cap now:', promptCap() ?? 'unknown')
   console.log('PLACE', JSON.stringify(next.scene.place), 'TIME', next.scene.time, 'WEATHER', JSON.stringify(next.scene.weather))
   console.log('CAST', next.characters.map((c) => c.name.fa).join(' | '))
   console.log('ITEMS', next.inventory.map((i) => i.name.fa).join(' | '))

@@ -1,0 +1,31 @@
+name: Probe network
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm ci --no-audit --no-fund
+      - name: Default route
+        run: npx vite-node scripts/probe-live.mts > /tmp/a.txt 2>&1 || true
+      - name: Auto router (the 16k-capped upstream)
+        env:
+          RAVI_MODEL: kilo-auto/free
+          RAVI_FORCE_MODEL: '1'
+        run: npx vite-node scripts/probe-live.mts > /tmp/b.txt 2>&1 || true
+      - name: Publish
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          {
+            echo "== DEFAULT =="
+            cat /tmp/a.txt
+            echo "== AUTO ROUTER =="
+            cat /tmp/b.txt
+          } > /tmp/out.txt
+          gh issue create --repo "${{ github.repository }}" --title "net-probe" --body-file /tmp/out.txt || true

@@ -41,7 +41,7 @@ import { tickClock } from './missions.ts'
 import { parseReply } from './parse.ts'
 import { assessAttempt, attemptLine } from './resolve.ts'
 import type { Attempt } from './resolve.ts'
-import { buildPromptBundle } from './prompt.ts'
+import { buildPromptBundle, capFromMessage, notePromptCap } from './prompt.ts'
 import type {
   ActionCard,
   Channel,
@@ -196,23 +196,37 @@ export async function runTurn(
 
   const bundle = buildPromptBundle(staged, trimmed, channel, attempt, inspection)
 
+  const ask = async (system: string, messages: typeof bundle.messages) => {
+    const response = await options.transport({ system, messages, lang: staged.lang })
+    const parsed = parseReply(response.raw)
+    if (!parsed.narration.trim()) throw new Error('the model answered with an empty turn')
+    return parsed
+  }
+
   let reply: NarratorReply
   try {
-    const response = await options.transport({
-      system: bundle.system,
-      messages: bundle.messages,
-      lang: staged.lang,
-    })
-    reply = parseReply(response.raw)
-    if (!reply.narration.trim()) {
-      throw new Error('the model answered with an empty turn')
-    }
+    reply = await ask(bundle.system, bundle.messages)
   } catch (error) {
-    // No fallback. The player gets the reason, not fabricated prose.
-    throw new NarratorUnavailable(
-      error instanceof Error ? error.message : 'the narrator did not answer',
-      'failed',
-    )
+    // A free tier with a smaller prompt budget than ours is not a dead narrator: it
+    // quotes the ceiling, and the same turn is built again to fit it.
+    const cap = capFromMessage(error instanceof Error ? error.message : '')
+    if (!cap) {
+      throw new NarratorUnavailable(
+        error instanceof Error ? error.message : 'the narrator did not answer',
+        'failed',
+      )
+    }
+    notePromptCap(cap)
+    try {
+      const slim = buildPromptBundle(staged, trimmed, channel, attempt, inspection, { maxChars: cap })
+      reply = await ask(slim.system, slim.messages)
+    } catch (retry) {
+      // No fallback. The player gets the reason, not fabricated prose.
+      throw new NarratorUnavailable(
+        retry instanceof Error ? retry.message : 'the narrator did not answer',
+        'failed',
+      )
+    }
   }
   const source: TurnResult['source'] = 'model'
   const answeredBy = options.model
