@@ -278,6 +278,11 @@ export interface NarrativeEntry {
   place: Loc
   /** Free-form tags used for filtering the thread later. */
   tags?: string[]
+  /**
+   * Who wrote it. Offline prose is labelled as such rather than passed off as the
+   * model's, which is also what a smoke test can assert on.
+   */
+  source?: 'model' | 'offline'
 }
 
 export interface Vitals {

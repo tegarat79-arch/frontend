@@ -366,6 +366,9 @@ export function appendEntry(
     time: entry.time ?? state.scene.time,
     place: entry.place ?? state.scene.place,
     ...(entry.tags ? { tags: entry.tags } : {}),
+    // Who wrote it survives the round trip through storage: offline prose has to
+    // stay labelled as offline.
+    ...(entry.source ? { source: entry.source } : {}),
   }
   return { ...state, log: [...state.log, full] }
 }

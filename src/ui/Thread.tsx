@@ -45,6 +45,7 @@ export function Thread({
           <article
             className="turn turn--narrator"
             data-channel={entry.channel === 'mind' ? 'mind' : 'scene'}
+            data-source={entry.source ?? 'offline'}
             key={entry.id}
           >
             <div className="turn__meta">

@@ -2492,3 +2492,21 @@ button:disabled {
 .origin__skip:hover {
   background: var(--dsh-bg-layer-2);
 }
+
+/* `?demo=1` — who wrote the last turn, in plain words. */
+.demo-verdict {
+  margin: 0 auto 8px;
+  max-inline-size: var(--measure, 720px);
+  font-size: 0.76rem;
+  color: var(--ink-soft);
+  opacity: 0.85;
+  text-align: center;
+}
+
+.demo-verdict[data-source='model'] {
+  color: var(--accent);
+}
+
+.demo-verdict[data-source='offline'] {
+  color: var(--warn, #e6c46a);
+}

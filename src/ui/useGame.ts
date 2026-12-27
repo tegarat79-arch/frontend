@@ -48,6 +48,10 @@ export interface GameApi {
   busy: boolean
   error?: string
   lastSource?: 'model' | 'offline'
+  /** How long the last turn took, wall clock. */
+  lastMs?: number
+  /** `?demo=1` is on: the UI shows where the last turn came from. */
+  demo: boolean
   lastFallback?: string
   health: Health
   settings: ProviderSettings
@@ -91,10 +95,22 @@ export function useGame(seed?: number): GameApi {
   const [sessionId, setSessionId] = useState(boot.id)
   const [sessions, setSessions] = useState<SessionMeta[]>(boot.sessions)
   const [state, setState] = useState<GameState>(boot.saved ?? freshGame(detectLang(), seed))
-  const [originOpen, setOriginOpen] = useState(() => !boot.saved)
+  /**
+   * `?demo=1` — one real turn, taken for you, on a fresh opening.
+   *
+   * It exists so the narration can be checked from outside: a screenshot, a
+   * preview, a person who does not want to read a form first. The action comes
+   * from a small pool, so five demos are not five copies of the same sentence.
+   */
+  const demo = useMemo(
+    () => typeof location !== 'undefined' && new URLSearchParams(location.search).get('demo') === '1',
+    [],
+  )
+  const [originOpen, setOriginOpen] = useState(() => (demo ? false : !boot.saved))
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | undefined>()
   const [lastSource, setLastSource] = useState<'model' | 'offline' | undefined>()
+  const [lastMs, setLastMs] = useState<number | undefined>()
   const [lastFallback, setLastFallback] = useState<string | undefined>()
   const [health, setHealth] = useState<Health>({ mode: 'offline' })
   const [settings, setSettings] = useState<ProviderSettings>(loadSettings)
@@ -206,6 +222,7 @@ export function useGame(seed?: number): GameApi {
         // rejected key) must not make the player wait out a 40-second timeout on
         // every turn: the fallback answers immediately and the badge explains why.
         const online = health.mode === 'model' || (settings.mode === 'direct' && !health.detail)
+        const startedAt = performance.now()
         const outcome = await runTurn(state, trimmed, card, {
           ...(online ? { transport } : {}),
           channel,
@@ -213,6 +230,7 @@ export function useGame(seed?: number): GameApi {
         })
         setState(outcome.state)
         setLastSource(outcome.result.source)
+        setLastMs(Math.round(performance.now() - startedAt))
         setLastFallback(outcome.result.fallbackReason)
         // A transport that failed mid-session is a fact about the gateway, not a
         // secret: the badge goes offline and the next probe may bring it back.
@@ -245,6 +263,22 @@ export function useGame(seed?: number): GameApi {
   )
 
   const skipOrigin = useCallback(() => setOriginOpen(false), [])
+
+  const demoTaken = useRef(false)
+  useEffect(() => {
+    if (!demo || demoTaken.current || busy || originOpen) return
+    if (state.log.some((entry) => entry.role === 'player')) return
+    demoTaken.current = true
+    const pool = [
+      'بی‌حرکت می‌مانم و گوش می‌دهم؛ بعد آرام دو قدم به سمت در برمی‌دارم.',
+      'آستینم را بالا می‌زنم و به آنچه جلوی دستم است دست می‌زنم: سرد است یا گرم؟',
+      'به کسی که آن‌جاست سلام می‌کنم و اسمم را می‌گویم، بی‌آنکه نزدیک شوم.',
+      'چراغ را کم می‌کنم و به سایه‌ها نگاه می‌کنم؛ چیزی که حرکت کرد کدام طرف رفت؟',
+      'دستم را در جیبم می‌برم و همان چیزی را که دیشب گذاشتم بیرون می‌آورم.',
+    ]
+    const action = pool[Math.abs(state.seed) % pool.length] as string
+    void send(action)
+  }, [demo, busy, originOpen, state.log, state.seed, send])
 
   // "New" is a new session, not an erasure: the old run stays on the shelf with
   // its own saves, which is the whole difference between a chat client and a toy.
@@ -333,6 +367,8 @@ export function useGame(seed?: number): GameApi {
     busy,
     ...(error ? { error } : {}),
     ...(lastSource ? { lastSource } : {}),
+    ...(lastMs ? { lastMs } : {}),
+    demo,
     ...(lastFallback ? { lastFallback } : {}),
     health,
     settings,

@@ -83,6 +83,17 @@ export function App({ seed }: { seed?: number } = {}) {
 
         <main className="col col--thread">
           <Header state={state} lang={lang} />
+          {game.demo ? (
+            // `?demo=1`: say who wrote the turn, in the page, where a screenshot
+            // or a reader can see it. An empty spinner is not evidence.
+            <p className="demo-verdict" data-source={game.lastSource ?? 'pending'} dir="auto">
+              {game.lastSource === 'model'
+                ? `این نوبت را مدل نوشت — ${game.health.model ?? 'model'} · ${game.lastMs ?? 0} ms`
+                : game.lastSource === 'offline'
+                  ? `این نوبت را موتور محلی نوشت${game.lastFallback ? ` — ${game.lastFallback}` : ''}`
+                  : 'یک نوبت واقعی در راه است…'}
+            </p>
+          ) : null}
           <Thread state={state} lang={lang} busy={game.busy} />
 
           {game.error ? (

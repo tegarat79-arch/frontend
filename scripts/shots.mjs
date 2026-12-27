@@ -173,6 +173,22 @@ try {
   })
   await new Promise((resolve) => setTimeout(resolve, 700))
   await shoot(page, '05e-settings-fa')
+
+  // 5f — `?demo=1`: one real turn, taken for the screenshot, with the source of
+  // that turn written on the page instead of hidden in a tooltip.
+  const demo = await browser.newPage()
+  await demo.setViewport({ width: 1440, height: 940, deviceScaleFactor: 1 })
+  await demo.goto(`${BASE}?demo=1`, { waitUntil: 'load' })
+  await demo
+    .waitForFunction(() => {
+      const node = document.querySelector('.demo-verdict')
+      return node && node.getAttribute('data-source') !== 'pending'
+    }, { timeout: 30_000 })
+    .catch(() => console.warn('! demo turn did not settle in time'))
+  await new Promise((resolve) => setTimeout(resolve, 600))
+  await demo.screenshot({ path: `${OUT}/10-demo-fa.png` })
+  console.log('✓ 10-demo-fa')
+  await demo.close()
   await page.keyboard.press('Escape')
   await new Promise((resolve) => setTimeout(resolve, 300))
 
