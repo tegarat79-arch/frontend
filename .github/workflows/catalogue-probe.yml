@@ -1,6 +1,8 @@
 name: Catalogue
 on:
   workflow_dispatch:
+  push:
+    branches: [arena/0e1dca00-frontend]
 permissions:
   issues: write
 jobs:
