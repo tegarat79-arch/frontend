@@ -10,7 +10,7 @@
  */
 
 import { describe, expect, it } from 'vitest'
-import { seedState } from '../content.ts'
+import { seedState } from '../../test/fixture.ts'
 import { applyOrigin, makeOrigin } from '../origin.ts'
 import { levelOf, practise, readTask, skillsDigest, skillsFromOrigin } from '../skills.ts'
 import { MAX_LEVEL, TRAITS, bandOf, bandProse, exertionOf, trainedBy } from '../traits.ts'

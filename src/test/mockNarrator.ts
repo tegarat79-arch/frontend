@@ -899,10 +899,10 @@ export function scriptedReply({
   // nothing to drink in the bag — not because a modulo said so.
   const water = state.inventory.some((item) => /water|آب/i.test(`${item.id} ${item.name.fa}`))
   const waterOpen = state.missions.some(
-    (mission) => mission.id === 'water-first' && (mission.status === 'active' || mission.status === 'open'),
+    (mission) => mission.id === 'water' && (mission.status === 'active' || mission.status === 'open'),
   )
   if (!waterOpen && !water && state.player.vitals.thirst >= 65) {
-    delta.missions = [{ id: 'water-first', urgency: 3, status: 'active' }]
+    delta.missions = [{ id: 'water', urgency: 3, status: 'active' }]
   }
 
   // The drag marks belong to the street, so they only appear when the player is

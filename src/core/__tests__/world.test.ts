@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { seedState } from '../content.ts'
+import { seedState } from '../../test/fixture.ts'
 import { ageRipples, consequences, settleAttention, stir, sourceOf } from '../ripple.ts'
 import { assessAttempt } from '../resolve.ts'
 import { beatDue, worldPulse } from '../worldbeat.ts'

@@ -17,7 +17,7 @@
 
 import { describe, expect, it } from 'vitest'
 import { tickAgendas, visibleCast } from '../agents.ts'
-import { seedState } from '../content.ts'
+import { seedState } from '../../test/fixture.ts'
 import { makeDecision, recordDecisions, relationshipLine } from '../decisions.ts'
 import { applyDelta } from '../engine.ts'
 import { buildSystemPrompt } from '../prompt.ts'

@@ -90,3 +90,35 @@ describe('parseReply', () => {
     expect(reply.aside?.en).toBe('Hunger')
   })
 })
+
+describe('a payload glued to the end of the prose', () => {
+  /**
+   * What the player saw: the paragraph, then «دلتا» and a few lines of scrambled
+   * keys. Small free models start the delta and never close it, and the old
+   * fallback kept the whole reply because none of it parsed.
+   */
+  it('cuts an unclosed delta block off the paragraph', () => {
+    const reply = parseReply(
+      'سقف چکه می‌کند و بوی گازوئیل تازه است.\n\nدلتا:\n  vitals: { health: -2, mind:',
+    )
+    expect(reply.narration).toBe('سقف چکه می‌کند و بوی گازوئیل تازه است.')
+    expect(reply.narration).not.toContain('دلتا')
+  })
+
+  it('cuts a bare object of keys, fenced or not', () => {
+    const bare = parseReply('در را هل می‌دهی.\n"vitals": {"stamina": -3}\n"cards": [')
+    expect(bare.narration).toBe('در را هل می‌دهی.')
+    const fenced = parseReply('در را هل می‌دهی.\n```json\n{"delta": {"cards": [')
+    expect(fenced.narration).toBe('در را هل می‌دهی.')
+  })
+
+  it('leaves a clean paragraph alone', () => {
+    const reply = parseReply('می‌ایستی.\n\nهیچ‌کس نمی‌آید.')
+    expect(reply.narration).toBe('می‌ایستی.\n\nهیچ‌کس نمی‌آید.')
+  })
+
+  it('still takes narration out of a complete json answer', () => {
+    const reply = parseReply('```json\n{"narration":"می‌ایستی.","delta":{}}\n```')
+    expect(reply.narration).toBe('می‌ایستی.')
+  })
+})

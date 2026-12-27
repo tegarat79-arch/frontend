@@ -8,7 +8,7 @@
  */
 
 import { describe, expect, it } from 'vitest'
-import { seedState } from '../content.ts'
+import { seedState } from '../../test/fixture.ts'
 import { buildSystemPrompt } from '../prompt.ts'
 import { assessAttempt, attemptLine, checkDirective, classify } from '../resolve.ts'
 import { scriptedReply } from '../../test/mockNarrator.ts'

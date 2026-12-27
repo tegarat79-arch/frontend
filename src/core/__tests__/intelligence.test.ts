@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from 'vitest'
 import { castDigest, tickAgendas, visibleCast } from '../agents.ts'
-import { seedState } from '../content.ts'
+import { seedState } from '../../test/fixture.ts'
 import { applyDelta } from '../engine.ts'
 import {
   danglingFacts,
