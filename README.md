@@ -11,20 +11,15 @@ returns on every turn.
 > وضعیت: نسخهٔ اول کارا (v0.1). هستهٔ بازی، رابط دوزبانه و مسیر مدل کامل است.
 > بسته‌بندی به‌عنوان پلاگین DeepSeek Harness در حال تکمیل است — `docs/dsh-plugin.md`.
 
-**▶ بازی، بدون نصب:** <https://tegarat79-arch.github.io/frontend/> — همین صفحه
-همان فایل تک‌فایلی بازی است؛ همه‌چیز (فونت، داده، موتور) داخلش است و آفلاین هم
-اجرا می‌شود.
-
-اگر Pages هنوز روشن نیست، دو راه فوری:
+**▶ همین حالا بازی کن:** **<https://tegarat79-arch.github.io/frontend/>** — زنده،
+بدون نصب، روی موبایل هم. این صفحه همان فایل تک‌فایلی بازی است؛ همه‌چیز (فونت،
+داده، موتور) داخلش است.
 
 | راه | لینک |
 |---|---|
-| CDN (بدون تنظیم) | <https://cdn.jsdelivr.net/gh/tegarat79-arch/frontend@v0.1.2/site/index.html> |
-| دانلود | ریلیز [`v0.1.2`](https://github.com/tegarat79-arch/frontend/releases/tag/v0.1.2) → Source code (zip) → `site/index.html` |
-
-روشن‌کردن لینک رسمی، یک کلیک است: **Settings → Pages → Source: GitHub Actions**.
-بعد از آن، هر push روی `main` (یا `gh workflow run pages.yml`) سایت را به‌روز
-می‌کند.
+| بازی زنده (Pages) | <https://tegarat79-arch.github.io/frontend/> — با هر push روی `main` به‌روز می‌شود |
+| دانلود بسته | ریلیز [`v0.1.2`](https://github.com/tegarat79-arch/frontend/releases/tag/v0.1.2) → Source code (zip) → `site/index.html` |
+| آینهٔ CDN | <https://cdn.jsdelivr.net/gh/tegarat79-arch/frontend@v0.1.2/site/index.html> |
 
 ## Play it without installing anything
 
