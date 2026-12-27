@@ -42,14 +42,11 @@ jobs:
             -H 'Content-Type: application/json' \
             -d '{"model":"openai-fast","messages":[{"role":"user","content":"ping"}],"max_tokens":8}' | head -30 >> $OUT
           wc -c $OUT
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: npm
-      - run: npm ci
+      - run: node -v && npm -v && npm ci --no-audit --no-fund
       - name: One real turn through the app's own code
         run: npx vite-node scripts/probe-live.mts > /tmp/live.txt 2>&1 || true
       - name: Publish
+        if: always()
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
