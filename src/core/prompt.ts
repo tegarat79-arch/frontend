@@ -66,7 +66,7 @@ function stateBlock(state: GameState, lang: Lang): string {
   // The bag is described once, in GEAR — with wear, handling and what the player
   // has actually verified. Listing it here as well cost about a thousand
   // characters a turn and told the model the same thing twice.
-  const inventory = `${state.inventory.length} item(s) held — see GEAR for what is in the bag and how worn it is`
+  const inventory = `${state.inventory.length} item(s) held — see BAG for what is in the bag and how worn it is`
   // Only the relations that carry a decision: a stance still at zero and a trust
   // still at fifty say nothing the model can use about a stranger.
   const relations = state.relations
@@ -133,7 +133,9 @@ function recentThread(state: GameState, lang: Lang, channel: Channel): string {
  * answer, what is true this second, and then everything the character knows.
  */
 export const PROMPT_CAPS = {
-  identity: 11_500,
+  // +900 for «the world starts empty, and it is yours»: the rule that replaced the
+  // authored scenario. It is the first thing the narrator has to know now.
+  identity: 12_400,
   channel: 400,
   rules: 5_800,
   style: 7_600,

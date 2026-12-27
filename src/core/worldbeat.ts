@@ -24,7 +24,6 @@
 import { draw, fnv1a } from './hash.ts'
 import { resolveLoc } from './loc.ts'
 import { makeFact } from './memory.ts'
-import { collision, suggestPlace } from './names.ts'
 import type { Character, GameState, Loc, OffscreenBeat } from './types.ts'
 
 type Need = 'water' | 'power' | 'shelter' | 'medicine' | 'trade' | 'revenge' | 'fear' | 'noise'
@@ -85,10 +84,10 @@ function placeFor(state: GameState, seed: number, lang: 'fa' | 'en'): string {
     .map((place) => resolveLoc(place.name, lang))
   if (names.length) return names[Math.abs(seed) % names.length]!
 
-  // No register yet: name the district through the pool rather than inventing a
-  // label that will collide later.
-  const generated = suggestPlace(state, seed)
-  return collision(state, generated.fa) ? resolveLoc(generated, lang) : resolveLoc(generated, lang)
+  // Nothing else has been named yet: the world moves where the player already is
+  // rather than inventing a district out of a list. It never invents a name — that
+  // is the narrator's job, and its names are the ones the story has recorded.
+  return resolveLoc(state.scene.place, lang)
 }
 
 function actorFor(state: GameState): { id?: string; text: Loc } {

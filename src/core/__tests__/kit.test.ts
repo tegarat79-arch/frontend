@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { seedState } from '../../test/fixture.ts'
 import {
-  GEAR,
   describeItem,
   inspectItem,
   inspectionTarget,
@@ -9,6 +8,7 @@ import {
   weatherWear,
 } from '../kit.ts'
 import type { Item } from '../types.ts'
+import * as kit from '../kit.ts'
 
 const rifle = (state = seedState('fa', 7)) => state.inventory.find((item) => item.id === 'g3')!
 
@@ -24,16 +24,15 @@ describe('gear knowledge', () => {
     expect(described.headline).not.toMatch(/\d/)
   })
 
-  it('never renders a wear figure for any catalogue item in any band', () => {
+  it('never renders a wear figure, in any band, for anything', () => {
     for (const lang of ['fa', 'en'] as const) {
-      for (const model of Object.keys(GEAR)) {
+      for (const category of ['weapon', 'tool', 'food', 'med', 'misc'] as const) {
         for (const wear of [0, 25, 55, 90]) {
           const item: Item = {
             id: 'x',
             name: { fa: 'چیز', en: 'thing' },
             qty: 1,
-            category: 'weapon',
-            model,
+            category,
             wear,
             seen: { wear, day: 1, time: '03:00' },
           }
@@ -56,12 +55,13 @@ describe('gear knowledge', () => {
     expect(describeItem(worn, 'fa').known).toBe(false)
   })
 
-  it('answers an inspection with a hidden fault, and only then is it knowledge', () => {
+  it('answers an inspection with what the object is like, and only then is it knowledge', () => {
     const state = seedState('fa', 7)
     const item: Item = { ...rifle(state), wear: 62 }
     const found = inspectItem(item, state)
-    expect(found.wasHidden).toBe(true)
-    expect(found.finding.fa).toContain('گلنگدن')
+    // Nothing is hidden behind a catalogue: the wear band is the finding, stated.
+    expect(found.wasHidden).toBe(false)
+    expect(found.finding.fa).toBeTruthy()
     expect(found.item.seen?.wear).toBe(62)
     expect(describeItem(found.item, 'fa').known).toBe(true)
     expect(describeItem(found.item, 'fa').band).toBe('failing')
@@ -75,18 +75,20 @@ describe('gear knowledge', () => {
     expect(inspectionTarget('I strip the G3 rifle and check it.', state.inventory, 'en')?.id).toBe('g3')
   })
 
-  it('gives every catalogue entry the real trade-offs, not flavour text', () => {
-    // A G3 is a 7.62×51 rifle with a 20-round magazine and real mass.
-    expect(GEAR.g3!.behaviour.fa).toContain('۷.۶۲×۵۱')
-    expect(GEAR.g3!.behaviour.fa).toContain('بیست')
-    expect(GEAR.g3!.failure.fa).toContain('گلنگدن')
-    expect(GEAR.g3!.coldSensitive).toBe(true)
-    // The Makarov's weakness is its stopping power, not a made-up stat.
-    expect(GEAR.makarov!.behaviour.en.toLowerCase()).toContain('short')
-    for (const model of Object.values(GEAR)) {
-      expect(model.behaviour.fa.length).toBeGreaterThan(40)
-      expect(model.behaviour.en.length).toBeGreaterThan(40)
+  it('ships no catalogue: an object is only the note the narrator gave it', () => {
+    // The build knows the mechanics of wear and nothing about the things themselves.
+    expect('GEAR' in kit).toBe(false)
+    const thing: Item = {
+      id: 'invented',
+      name: { fa: 'قوطی', en: 'tin' },
+      qty: 1,
+      category: 'misc',
+      wear: 30,
+      seen: { wear: 30, day: 1, time: '03:00' },
+      note: { fa: 'لبه‌اش خم شده.', en: 'Its rim is bent.' },
     }
+    // The note is the only description that exists, and it survives to the sheet.
+    expect(describeItem(thing, 'fa').detail).toBe('لبه‌اش خم شده.')
   })
 
   it('bands wear monotonically so the prose and the simulation agree', () => {

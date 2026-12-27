@@ -58,41 +58,37 @@ describe('<App />', () => {
     // Nothing was written by the build: no prose, no narrator turn.
     expect(composed.log).toHaveLength(0)
     expect(appHtml).not.toContain('turn--narrator')
-    // The place and the hour the seed drew are still on the page, because that is
-    // what the narrator is being asked to write from.
-    expect(appHtml).toContain(resolveLoc(composed.scene.place, 'fa'))
-    expect(appHtml).toContain(composed.scene.time)
+    // Nothing about the city is on the page either: it has not been invented yet.
+    expect(composed.scene.place.fa).toBe('')
+    expect(appHtml).toContain(fa.events)
   })
 
-  it('starts where the seed says, not where every other run starts', () => {
-    // Two different seeds must not open in the same place at the same hour: the
-    // situation varies even though the paragraph is written fresh each time.
-    const other = freshState('fa', 97531)
-    expect(other.opening === composed.opening && other.scene.place.fa === composed.scene.place.fa).toBe(
-      false,
-    )
-    const otherHtml = renderToString(<App seed={97531} />)
-    expect(otherHtml).toContain(resolveLoc(other.scene.place, 'fa'))
+  it('starts with nothing authored: no cast, no bag, no place, no incident', () => {
+    for (const seed of [1, 97531, 424242]) {
+      const state = freshState('fa', seed)
+      expect(state.characters).toEqual([])
+      expect(state.inventory).toEqual([])
+      expect(state.missions).toEqual([])
+      expect(state.facts).toEqual([])
+      expect(state.relations).toEqual([])
+      expect(state.world.places).toEqual([])
+      expect(state.scene.place.fa).toBe('')
+      expect(state.scene.time).toBe('')
+      expect(state.cards).toEqual([])
+    }
   })
 
-  it('renders the rail as one list of events, with no objectives section', () => {
-    // The quest list is gone on purpose: the world runs its own events and the
-    // player is not handed a to-do list.
+  it('renders the rail as one list of events, empty until the world makes some', () => {
     expect(appHtml).not.toContain(fa.missions)
     expect(appHtml).toContain(fa.events)
-    for (const event of composed.missions) {
-      expect(event.kind).toBe('event')
-      expect(appHtml).toContain(resolveLoc(event.title, 'fa'))
-    }
-    expect(appHtml.match(/class="urgency"/g)?.length).toBe(composed.missions.length)
+    expect(appHtml).toContain(fa.eventsEmpty)
   })
 
-  it('renders the action cards above the composer, one per card', () => {
-    expect(appHtml).toContain('class="actions__row"')
-    for (const card of composed.cards) {
-      expect(appHtml).toContain(resolveLoc(card.title, 'fa'))
-    }
-    expect(appHtml.match(/class="action" /g)?.length).toBe(composed.cards.length)
+  it('renders the action row only when the scene has offered something', () => {
+    // No cards before the first turn: they are the situation's, and there is no
+    // situation yet.
+    expect(composed.cards).toEqual([])
+    expect(appHtml).not.toContain('class="actions__row"')
   })
 
   it('renders the inventory, status and mind entries below the composer', () => {
@@ -104,11 +100,10 @@ describe('<App />', () => {
     expect(appHtml.match(/sidebar__model/g)?.length).toBe(1)
   })
 
-  it('renders the scene header right-to-left with the scene chips', () => {
+  it('renders the scene header right-to-left, with an unstated scene', () => {
     expect(appHtml).toContain('dir="rtl"')
     expect(appHtml).toContain(fa.day)
     expect(appHtml).toContain(fa.threat)
-    expect(appHtml).toContain(composed.scene.time)
   })
 })
 

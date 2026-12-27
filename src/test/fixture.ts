@@ -9,7 +9,6 @@
  */
 
 import { composeCards } from '../core/cards.ts'
-import { openingById, type Opening, type OpeningId } from '../core/openings.ts'
 import { STARTING_SKILLS } from '../core/skills.ts'
 import type {
   GraphEdge,
@@ -64,10 +63,18 @@ export function fixtureState(
    * `freshState` draws an opening from the seed, which is what makes two runs
    * start in different places.
    */
-  openingId?: OpeningId | 'ashfall',
+  openingId?: string,
 ): GameState {
   // 'ashfall' is the name the canonical opening has always had; keep it working.
-  const opening: Opening = openingById(openingId === 'ashfall' ? 'terminal' : (openingId as OpeningId | undefined))
+  // The fixture brings its own fixed start; it is not the game's.
+  const opening = {
+    id: (openingId ?? 'ashfall') as string,
+    place: { fa: 'ترمینال متروک', en: 'Dead terminal' },
+    weather: { fa: 'خاکسترِ نمناک', en: 'Damp ash' },
+    time: '03:40',
+    threat: 1,
+    condition: undefined as 'wet' | 'cold' | undefined,
+  }
   const conditions: Condition[] = [
     {
       id: 'dehydrated',

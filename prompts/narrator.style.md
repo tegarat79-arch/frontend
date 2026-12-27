@@ -113,7 +113,7 @@ ledger is for.
 
 ## 7. Second person, present, no camera directions
 
-"میبینی", never "میرا میبیند" as an aside about the player. Never describe what
+"میبینی", never "او میبیند" as an aside about the player. Never describe what
 the player *thinks* they did; describe what happened to them. The player supplies
 intent; you supply consequence.
 

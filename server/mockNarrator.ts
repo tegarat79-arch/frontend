@@ -6,21 +6,80 @@
  * like one — on the server, where it is clearly a fixture and never ships inside
  * the single-file build the player downloads.
  *
- * The prose is deliberately ordinary: it exists to fill a screenshot, and nothing
- * here should ever be mistaken for the model's writing.
+ * It has one job the real model also has on turn one: invent a city. The game ships
+ * no cast, no place and no event, so the fixture invents its own — and records them
+ * in the delta exactly as the model is told to. The prose is deliberately ordinary:
+ * it exists to fill a screenshot, and nothing here should be mistaken for writing.
  */
 
-const OPENINGS: string[] = [
-  'بوی گازوئیل اول می‌آید، بعد سنگینی چیزی که روی سینه‌ات نشسته است. سقف نیمه‌فرو‌ریخته و از شکافش آسمان خاکستری است. کنار تو کسی نشسته و به چیزی در دستش خیره است. سه ساعت تا روشن‌شدن هوا مانده و آب نداری.',
-  'روی نیمکت چوبی بیدار می‌شوی، جایی که بخار سقف را چکه‌چکه می‌کند. دو دیگ هنوز روی آتش است و کسی که باید مراقبشان باشد نیست. آن‌طرف، پشت دفتر سهمیه، کسی با انگشت روی اسمی می‌کشد که خط خورده است.',
-  'صدای باد از لای حلبی می‌آید و تو با کتت روی کابل‌ها خوابیده‌ای. دستت روی دستگیرهٔ دستگاه است، همان‌جا که دیشب گذاشتی‌اش. بیرون، پایین خط‌الرأس، یک موتور سه بار روشن می‌شود و هر بار خفه می‌شود.',
-]
+interface Payload {
+  narration: string
+  delta: Record<string, unknown>
+}
+
+const PLACE = { fa: 'چهارراهِ سیم‌کشی', en: 'The wiring crossroads' }
+const WEATHER = { fa: 'بارانِ ریزِ خاک‌آلود', en: 'thin muddy rain' }
+
+const OPENING: Payload = {
+  narration:
+    'بارانِ ریزِ خاک‌آلود روی صورتت می‌نشیند و تو تازه می‌فهمی که ایستاده‌ای. اینجا خالی است، جز مردی که پشت به تو، سرِ کابلِ بریده زانو زده و با چاقو لاستیکش را می‌تراشد. صدای برق در ستون چراغ یک بار خفه می‌شود، مثل کسی که گلویش را صاف می‌کند. مرد بدون اینکه برگردد می‌گوید: «دیر کردی. تا روشن شود، این‌جا مالِ من است.»',
+  delta: {
+    scene: { day: 1, time: '02:40', place: PLACE, weather: WEATHER, threat: 2 },
+    addCharacters: [
+      {
+        id: 'cable-man',
+        name: { fa: 'یونس بهرامی', en: 'Younes Bahrami' },
+        surname: { fa: 'بهرامی', en: 'Bahrami' },
+        role: { fa: 'سیم‌کشِ محله', en: 'the district’s wireman' },
+        speech: { fa: 'کوتاه، بی‌تعارف', en: 'short, no ceremony' },
+        drives: {
+          want: { fa: 'شب را روشن بگذراند', en: 'to get through the night lit' },
+          fear: { fa: 'که کابل مالِ کسِ دیگری باشد', en: 'that the cable is somebody else’s' },
+        },
+        agenda: {
+          id: 'agenda-cable-man',
+          title: { fa: 'کابل را به خانهٔ خودش برساند', en: 'run the cable to his own house' },
+          progress: 12,
+          onComplete: { fa: 'خانه‌اش روشن می‌شود', en: 'his house lights up' },
+          targetId: 'cable-cut',
+        },
+        presence: 'present',
+        pull: 55,
+      },
+    ],
+    addItems: [
+      {
+        id: 'cut-key',
+        name: { fa: 'کلیدی که قفلش را ندارد', en: 'a key without its lock' },
+        qty: 1,
+        category: 'misc',
+        note: {
+          fa: 'در جیبت بود وقتی بیدار شدی؛ یادت نیست از کجا.',
+          en: 'It was in your pocket when you woke; you do not remember from where.',
+        },
+      },
+    ],
+    addMissions: [
+      {
+        id: 'cable-cut',
+        kind: 'event',
+        title: { fa: 'کابلِ بریده', en: 'The cut cable' },
+        summary: {
+          fa: 'کسی کابلِ ستون چراغ را بریده و یونس سرِ آن معامله می‌کند.',
+          en: 'Someone cut the lamp post’s cable, and Younes is bargaining over it.',
+        },
+        status: 'open',
+        urgency: 2,
+      },
+    ],
+  },
+}
 
 const TURNS: string[] = [
   'دو قدم جلوتر می‌روی و کف دستت را روی دیوار می‌گذاری: سرد است و نمناک. صدایی که شنیدی از این‌طرف نبود.',
-  'سرت را برمی‌گردانی. کسی که آن‌جا ایستاده بود حالا نیست، ولی جای پایش روی خاک مانده است.',
+  'سرت را برمی‌گردانی. یونس سرش را بلند نمی‌کند، ولی دستش یک لحظه روی کابل می‌ایستد — یعنی شنید.',
   'دستت به چیزی می‌خورد که نباید آن‌جا باشد: پارچه‌ای خیس، پیچیده دور یک چیز سخت. بازش نمی‌کنی، فقط وزنش را می‌سنجی.',
-  'هوا بوی فلز می‌دهد. یک ردیف بشکه خالی، و یکی که خالی نیست؛ با نوک پا به آن می‌زنی و صدا از ته می‌آید.',
+  'هوا بوی فلز می‌دهد. یک ردیف بشکهٔ خالی، و یکی که خالی نیست؛ با نوک پا به آن می‌زنی و صدا از ته می‌آید.',
 ]
 
 const CARDS = [
@@ -42,8 +101,8 @@ const CARDS = [
     id: 'mock-ask',
     kind: 'say',
     title: { fa: 'پرسیدن', en: 'Ask' },
-    description: { fa: 'از کسی که آن‌جاست بپرس', en: 'Ask whoever is there' },
-    prompt: { fa: 'می‌پرسم دیشب کجا بودی.', en: 'I ask where you were last night.' },
+    description: { fa: 'از یونس بپرس', en: 'Ask Younes' },
+    prompt: { fa: 'می‌پرسم کابل را چه کسی بریده.', en: 'I ask who cut the cable.' },
   },
 ]
 
@@ -55,21 +114,11 @@ export function mockCompletion(body: {
 }): string {
   // The opening prompt is the one that carries the OPENING section.
   const isOpening = /\bOPENING\b/.test(body.system ?? '')
-  // The opening mock repeats the brief it was given, so a screenshot of the yard
-  // is a screenshot of the yard rather than of a terminal that is not on screen.
-  const brief = body.messages?.[0]?.content ?? ''
-  const narration = isOpening
-    ? [brief.split('\n').slice(0, 2).join(' '), OPENINGS[count % OPENINGS.length]!].join('\n\n')
-    : TURNS[count % TURNS.length]!
+  const payload: Payload = isOpening
+    ? OPENING
+    : { narration: TURNS[count % TURNS.length]!, delta: { scene: { time: '05:22' } } }
   count += 1
-  const payload = {
-    narration,
-    delta: {
-      scene: isOpening ? undefined : { time: '05:22' },
-      cards: CARDS,
-    },
-  }
   // `/api/narrate` returns the *message*, not the envelope: same shape the real
   // gateway's `choices[0].message.content` produces.
-  return JSON.stringify(payload)
+  return JSON.stringify({ ...payload, delta: { ...payload.delta, cards: CARDS } })
 }
