@@ -34,16 +34,15 @@ jobs:
         run: npm run build:single
       - name: Verify the single file runs offline from file://
         run: node scripts/verify-standalone.mjs
+      - name: Check the committed site build is current
+        run: |
+          cmp site/index.html dist/ravi-standalone.html \
+            || { echo "::error::site/index.html is stale — rebuild and commit it"; exit 1; }
       - name: Lay out the site
         run: |
-          mkdir -p site
-          cp dist/ravi-standalone.html site/index.html
-          cp dist/ravi-standalone.html site/play.html
-          cp docs/shots/02-scene-fa.png site/screenshot.png || true
-          cat > site/README.txt <<'TXT'
-          Ravi (راوی) — this folder is the whole game: index.html is a single
-          self-contained file. Open it, or serve it with any static server.
-          TXT
+          mkdir -p deploy
+          cp site/index.html deploy/index.html
+          cp docs/shots/02-scene-fa.png deploy/screenshot.png || true
       # enablement: true lets the workflow itself turn Pages on (source: Actions),
       # so a fresh clone of this repo needs no manual setting to go live.
       - uses: actions/configure-pages@v5
@@ -51,7 +50,7 @@ jobs:
           enablement: true
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: site
+          path: deploy
   deploy:
     needs: build
     runs-on: ubuntu-latest

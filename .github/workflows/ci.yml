@@ -22,3 +22,10 @@ jobs:
         run: npm run build:single
       - name: Verify the single file really runs offline, from file://
         run: node scripts/verify-standalone.mjs
+      # `site/index.html` is committed so the repo is downloadable-and-playable
+      # without a build. A committed artifact is only trustworthy if it is the
+      # build — so if the source moved and the artifact did not, this fails.
+      - name: The committed site build matches the source
+        run: |
+          cmp site/index.html dist/ravi-standalone.html \
+            || { echo "::error::site/index.html is stale — run: npm run build:single && cp dist/ravi-standalone.html site/index.html"; exit 1; }
