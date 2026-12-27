@@ -441,6 +441,7 @@ export function seedState(
     lang,
     seed,
     turn: 0,
+    opening: opening.id,
     scene: {
       day: 1,
       time: opening.time,
@@ -490,16 +491,14 @@ export function seedState(
         },
       ],
     },
-    log: [
-      {
-        id: 'e0',
-        role: 'narrator',
-        day: 1,
-        time: opening.time,
-        place: opening.place,
-        text: opening.wake,
-      },
-    ],
+    // No opening paragraph ships with the game.
+    //
+    // It used to: five authored scenes, one per seed, printed before the narrator
+    // had said a word. Read once they look like atmosphere; read twice they are a
+    // hard-coded story, and a player whose gateway was down got a whole game made
+    // of them. The situation below still picks the place, hour, company and
+    // deadline — the prose is the narrator's, or there is none.
+    log: [],
   }
 
   // Every session owns its data.

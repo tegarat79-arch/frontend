@@ -32,7 +32,6 @@ export function Header({
 
       {/* Language and settings live in the sidebar's footer, where a chat client
           keeps them: the header is only about this scene. */}
-      <span className="topbar__controls" aria-hidden="true" />
     </header>
   )
 }

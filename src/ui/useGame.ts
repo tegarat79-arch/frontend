@@ -26,6 +26,7 @@ import {
   probeDirect,
   probeNarrator,
 } from '../core/transport.ts'
+import { openScene } from '../core/opening.ts'
 import { applyOrigin } from '../core/origin.ts'
 import { runTurn } from '../core/turn.ts'
 import type { ActionCard, Channel, GameState, Lang, Mission, Origin } from '../core/types.ts'
@@ -60,10 +61,13 @@ export interface GameApi {
   lastSource?: 'model' | 'offline'
   /** How long the last turn took, wall clock. */
   lastMs?: number
+  /** A session with no prose yet, waiting for the narrator to open it. */
+  opening: boolean
   /** `?demo=1` is on: the UI shows where the last turn came from. */
   demo: boolean
   /** The first health probe has answered. */
   probed: boolean
+  /** The narrator failed on the last turn; the reason is here, not a story. */
   lastFallback?: string
   health: Health
   settings: ProviderSettings
@@ -111,6 +115,8 @@ export function useGame(seed?: number): GameApi {
   const demo = DEMO
   const [originOpen, setOriginOpen] = useState(() => (demo ? false : !boot.saved))
   const [busy, setBusy] = useState(false)
+  /** A session with no prose yet, waiting on the narrator to open it. */
+  const [opening, setOpening] = useState(false)
   const [error, setError] = useState<string | undefined>()
   const [lastSource, setLastSource] = useState<'model' | 'offline' | undefined>()
   const [lastMs, setLastMs] = useState<number | undefined>()
@@ -214,6 +220,40 @@ export function useGame(seed?: number): GameApi {
     return createProxyTransport()
   }, [settings])
 
+  /**
+   * Opening a session is a narrator turn too.
+   *
+   * A session starts with an empty page and a brief; the first paragraph comes
+   * from the model. If it cannot be reached, the page stays empty and says so —
+   * the alternative was five authored openings that read like atmosphere the
+   * first time and like a hard-coded story the second.
+   */
+  const openedFor = useRef<string | undefined>(undefined)
+  useEffect(() => {
+    if (state.log.length > 0 || originOpen) return
+    if (!probed || health.mode !== 'model') return
+    if (openedFor.current === sessionId) return
+    // Claim the session before awaiting: React re-runs effects (and StrictMode
+    // runs them twice), and two openings would mean two paragraphs.
+    openedFor.current = sessionId
+    setOpening(true)
+    setError(undefined)
+    openScene(state, { transport })
+      .then((next) => {
+        setState(next)
+        setLastSource('model')
+        setError(undefined)
+      })
+      .catch((failure: unknown) => {
+        const message = failure instanceof Error ? failure.message : 'the narrator did not answer'
+        setError(message)
+        setHealth({ mode: 'offline', detail: message })
+        // Allow another attempt once the route is healthy again.
+        openedFor.current = undefined
+      })
+      .finally(() => setOpening(false))
+  }, [state, originOpen, probed, health.mode, sessionId, transport])
+
   const send = useCallback(
     async (input: string, card?: ActionCard) => {
       const trimmed = input.trim()
@@ -224,45 +264,53 @@ export function useGame(seed?: number): GameApi {
       try {
         // The research desk answers beside the scene: a lookup lands on the
         // state for the next turn, never inside this one.
-        // No transport when the probe says there is nothing to talk to: the
-        // offline narrator answers at once and the badge stays honest.
-        // A probe that has already said "offline" for a known reason (CORS, a
-        // rejected key) must not make the player wait out a 40-second timeout on
-        // every turn: the fallback answers immediately and the badge explains why.
-        // Before the first probe returns, "offline" is the initial guess rather
-        // than an answer: try the narrator instead of writing the turn locally
-        // for someone who typed within the first half-second.
-        const online =
-          health.mode === 'model' ||
-          (settings.mode === 'direct' && !health.detail) ||
-          !probed
+        // There is no local narrator to fall back on: if the gateway does not
+        // answer, the turn is not written and the player is told why.
         const startedAt = performance.now()
         const outcome = await runTurn(state, trimmed, card, {
-          ...(online ? { transport } : {}),
+          transport,
           channel,
           research: lookupViaProxy,
         })
         setState(outcome.state)
         setLastSource(outcome.result.source)
         setLastMs(Math.round(performance.now() - startedAt))
-        setLastFallback(outcome.result.fallbackReason)
-        // A transport that failed mid-session is a fact about the gateway, not a
-        // secret: the badge goes offline and the next probe may bring it back.
-        if (outcome.result.fallbackReason) setHealth({ mode: 'offline', detail: outcome.result.fallbackReason })
+        setError(undefined)
+        setHealth({ mode: 'model', ...(outcome.result.model ? { model: outcome.result.model } : {}) })
       } catch (failure) {
-        setError(failure instanceof Error ? failure.message : 'turn failed')
+        const message = failure instanceof Error ? failure.message : 'turn failed'
+        setError(message)
+        // A narrator that failed mid-session is a fact, not a secret.
+        setHealth({ mode: 'offline', detail: message })
       } finally {
         setBusy(false)
       }
     },
-    [busy, state, transport, channel, health.mode, health.detail, settings.mode, probed],
+    [busy, state, transport, channel],
   )
 
+  /**
+   * Try again — whatever "again" means where the player is standing.
+   *
+   * With no prose on the page there is nothing to repeat: the retry is the
+   * opening. Mid-session it repeats the last action. Either way the failure is
+   * cleared first, so the probe can bring the badge back.
+   */
+  /** Ask the route again, outside the 45-second tick. */
+  const reprobe = useCallback(async () => {
+    const proxied = settings.mode === 'proxy' ? await probeNarrator() : undefined
+    const answer = proxied?.mode === 'model' ? proxied : await probeDirect(settings)
+    setHealth(answer)
+    setProbed(true)
+    return answer
+  }, [settings])
+
   const retry = useCallback(async () => {
+    setError(undefined)
+    const answer = await reprobe()
     const attempt = lastAttempt.current
-    if (!attempt) return
-    await send(attempt.input, attempt.card)
-  }, [send])
+    if (answer.mode === 'model' && attempt) await send(attempt.input, attempt.card)
+  }, [send, reprobe])
 
   const startOrigin = useCallback(
     (origin: Origin) => {
@@ -387,6 +435,7 @@ export function useGame(seed?: number): GameApi {
     demo,
     probed,
     ...(lastFallback ? { lastFallback } : {}),
+    opening,
     health,
     settings,
     channel,

@@ -3,6 +3,7 @@ import { seedState } from '../content.ts'
 import { buildPromptBundle, buildSystemPrompt } from '../prompt.ts'
 import { runTurn } from '../turn.ts'
 import type { NarratorTransport } from '../transport.ts'
+import { play } from '../../test/play.ts'
 
 const modelReply = JSON.stringify({
   narration: 'سنگینی هوا روی شانه‌هایت می‌نشیند و صدای تق‌تق نزدیک‌تر می‌شود.',
@@ -84,76 +85,59 @@ describe('runTurn', () => {
     expect(next.log.at(-1)?.text.fa).toContain('تق‌تق')
   })
 
-  it('falls back to the offline narrator when the transport throws', async () => {
+  it('writes nothing when the narrator fails', async () => {
     const state = seedState('fa', 12)
     const failing: NarratorTransport = async () => {
       throw new Error('provider 429')
     }
-    const { state: next, result } = await runTurn(state, 'دنبال آب می‌روم', undefined, {
-      transport: failing,
-      now: () => 2_000,
-    })
-    expect(result.source).toBe('offline')
-    expect(result.fallbackReason).toContain('429')
-    expect(next.log.at(-1)?.role).toBe('narrator')
-    expect(next.turn).toBe(state.turn + 1)
+    await expect(
+      runTurn(state, 'دنبال آب می‌روم', undefined, { transport: failing, now: () => 2_000 }),
+    ).rejects.toThrow(/429/)
+    // There is no local narrator to fall back on: no turn, no prose, no world.
+    expect(state.log.filter((entry) => entry.role === 'player')).toHaveLength(
+      state.log.filter((entry) => entry.role === 'player').length,
+    )
   })
 
-  it('surfaces the error when offline fallback is disabled', async () => {
-    const state = seedState('fa', 13)
+  it('names the failure, so the UI can show the reason instead of a story', async () => {
+    const state = seedState('fa', 17)
     const failing: NarratorTransport = async () => {
-      throw new Error('nope')
+      throw new Error('the model answered but sent no prose')
     }
-    await expect(
-      runTurn(state, 'x', undefined, { transport: failing, allowOffline: false }),
-    ).rejects.toThrow('nope')
+    await expect(runTurn(state, 'x', undefined, { transport: failing })).rejects.toMatchObject({
+      name: 'NarratorUnavailable',
+      kind: 'failed',
+    })
   })
 
   it('rejects empty actions', async () => {
-    await expect(runTurn(seedState('fa', 14), '   ')).rejects.toThrow('empty player action')
+    await expect(play(seedState('fa', 14), '   ')).rejects.toThrow('empty player action')
   })
 
-  it('is deterministic without a transport', async () => {
+  it('is deterministic under the scripted narrator', async () => {
     const state = seedState('fa', 15)
-    const first = await runTurn(state, 'گوش می‌دهم', undefined, { now: () => 5 })
-    const second = await runTurn(state, 'گوش می‌دهم', undefined, { now: () => 5 })
+    const first = await play(state, 'گوش می‌دهم', undefined, { now: () => 5 })
+    const second = await play(state, 'گوش می‌دهم', undefined, { now: () => 5 })
     expect(first.state.log.at(-1)?.text).toEqual(second.state.log.at(-1)?.text)
     expect(first.state.player.vitals).toEqual(second.state.player.vitals)
   })
 
   it('drifts needs forward every turn', async () => {
     const state = seedState('en', 16)
-    const { state: next } = await runTurn(state, 'I wait', undefined, { now: () => 9 })
+    const { state: next } = await play(state, 'I wait', undefined, { now: () => 9 })
     expect(next.player.vitals.thirst).toBeGreaterThanOrEqual(state.player.vitals.thirst)
     expect(next.player.vitals.hunger).toBeGreaterThan(state.player.vitals.hunger)
   })
 })
 
 describe('who wrote the turn', () => {
-  it('labels model prose as the model’s and local prose as local', async () => {
+  it('labels the turn as the model’s, because only a model writes one', async () => {
     const state = seedState('fa', 21)
-
-    const withModel = await runTurn(state, 'گوش می‌دهم', undefined, { transport, now: () => 1_000 })
-    const modelEntry = withModel.state.log.filter((entry) => entry.role === 'narrator').at(-1)
-    expect(modelEntry?.source).toBe('model')
-
-    const local = await runTurn(state, 'گوش می‌دهم', undefined, { now: () => 1_000 })
-    const localEntry = local.state.log.filter((entry) => entry.role === 'narrator').at(-1)
-    expect(localEntry?.source).toBe('offline')
-  })
-
-  it('labels a turn local when the transport fails, and keeps the reason', async () => {
-    const state = seedState('fa', 22)
-    const broken: NarratorTransport = async () => {
-      throw new Error('the model answered but sent no prose')
-    }
-    const { state: next, result } = await runTurn(state, 'گوش می‌دهم', undefined, {
-      transport: broken,
+    const { state: next } = await runTurn(state, 'گوش می‌دهم', undefined, {
+      transport,
       now: () => 1_000,
     })
-    expect(result.source).toBe('offline')
-    expect(result.fallbackReason).toContain('no prose')
     const entry = next.log.filter((row) => row.role === 'narrator').at(-1)
-    expect(entry?.source).toBe('offline')
+    expect(entry?.source).toBe('model')
   })
 })

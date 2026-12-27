@@ -47,10 +47,12 @@ describe('seed content', () => {
     }
   })
 
-  it('opens with a narrator entry in the starting language', () => {
+  it('opens with an empty page: the first paragraph is the narrator’s', () => {
     const state = seedState('fa', 1)
-    expect(state.log).toHaveLength(1)
-    expect(state.log[0]?.role).toBe('narrator')
-    expect(state.log[0]?.text.fa.length).toBeGreaterThan(200)
+    expect(state.log).toHaveLength(0)
+    // Everything the opening needs to be written from is already in the seed.
+    expect(state.scene.place.fa.length).toBeGreaterThan(2)
+    expect(state.scene.time).toMatch(/^\d{2}:\d{2}$/)
+    expect(state.opening).toBe('terminal')
   })
 })

@@ -1,23 +1,27 @@
 /**
- * The offline narrator.
+ * The scripted narrator — a *test fixture*, not part of the game.
  *
- * Two jobs: it keeps the game playable when no model is reachable (sandboxes,
- * offline machines, a missing key), and it is the fixture the turn pipeline is
- * tested against, because it is deterministic for a given seed.
+ * It used to ship as the "offline narrator": when the gateway was unreachable the
+ * app wrote the story from this file. That was wrong twice over. It produced prose
+ * the player had no way to tell from the model's, and it meant the game kept
+ * talking while its narrator was absent — hard-coded scenes dressed as a story.
+ *
+ * Now it lives here, outside the app bundle, with one job: give the turn pipeline
+ * something deterministic to run against in tests.
  */
 
-import { makeDecision } from './decisions.ts'
-import { fnv1a } from './hash.ts'
-import { unknownReferences } from './improv.ts'
-import { tickClock } from './missions.ts'
-import { makeFact } from './memory.ts'
-import { analyseRhythm } from './rhythm.ts'
-import type { Beat } from './rhythm.ts'
-import { GEAR, wearBand } from './kit.ts'
-import type { Inspection } from './kit.ts'
-import { consequences, sourceOf } from './ripple.ts'
-import type { Attempt } from './resolve.ts'
-import type { ActionCard, Channel, DecisionKind, GameState, Loc, NarratorReply } from './types.ts'
+import { makeDecision } from '../core/decisions.ts'
+import { fnv1a } from '../core/hash.ts'
+import { unknownReferences } from '../core/improv.ts'
+import { tickClock } from '../core/missions.ts'
+import { makeFact } from '../core/memory.ts'
+import { analyseRhythm } from '../core/rhythm.ts'
+import type { Beat } from '../core/rhythm.ts'
+import { GEAR, wearBand } from '../core/kit.ts'
+import type { Inspection } from '../core/kit.ts'
+import { consequences, sourceOf } from '../core/ripple.ts'
+import type { Attempt } from '../core/resolve.ts'
+import type { ActionCard, Channel, DecisionKind, GameState, Loc, NarratorReply } from '../core/types.ts'
 
 const PLACES = {
   terminal: { fa: 'ترمینال متروک', en: 'Dead terminal' },
@@ -647,7 +651,7 @@ function mindVoice(state: GameState, lastText = ''): Line {
   return shapes[0]!
 }
 
-export function offlineTurn({
+export function scriptedReply({
   state,
   input,
   card,

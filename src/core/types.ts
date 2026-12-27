@@ -279,10 +279,10 @@ export interface NarrativeEntry {
   /** Free-form tags used for filtering the thread later. */
   tags?: string[]
   /**
-   * Who wrote it. Offline prose is labelled as such rather than passed off as the
-   * model's, which is also what a smoke test can assert on.
+   * Who wrote it. There is only one writer now — kept as a field so a stored
+   * session can never quietly carry prose of unknown origin.
    */
-  source?: 'model' | 'offline'
+  source?: 'model'
 }
 
 export interface Vitals {
@@ -360,7 +360,9 @@ export interface GameState {
   log: NarrativeEntry[]
   /** Completed narrator exchanges; drives pacing and fatigue. */
   turn: number
-  /** Seed for the offline narrator so a session is reproducible. */
+  /** Which seed this run began from — the narrator's opening brief hangs off it. */
+  opening?: 'terminal' | 'cistern' | 'laundry' | 'relay' | 'yard'
+  /** Reproducibility: the same seed builds the same city. */
   seed: number
   /** The living world: attention, consequences in flight, offscreen beats. */
   world: WorldState
@@ -518,8 +520,8 @@ export interface TurnRequest {
 
 export interface TurnResult {
   reply: NarratorReply
-  /** 'model' when the narrator answered, 'offline' for the deterministic engine. */
-  source: 'model' | 'offline'
-  /** Set when a model transport failed and the offline narrator took over. */
-  fallbackReason?: string
+  /** Only a model writes prose; there is nothing else it could be. */
+  source: 'model'
+  /** Which model answered, when the transport knows. */
+  model?: string
 }

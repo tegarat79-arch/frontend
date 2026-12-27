@@ -27,8 +27,13 @@ export interface Opening {
   time: string
   /** 0..3 */
   threat: number
-  /** The paragraph the session starts on. Second person, concrete, no exposition. */
-  wake: Loc
+  /**
+   * Where the session begins, in the words the *narrator* is given — not words
+   * the player is shown. Nothing here is printed as the opening paragraph: the
+   * model writes that. This is the situation, the hour and the company, so five
+   * sessions do not open in the same yard at the same minute.
+   */
+  brief: Loc
   /** Who is with the player at the start. Everyone else is offstage. */
   present: Array<'mira' | 'sgt-karim' | 'nesa'>
   /** The thread that is already running out. */
@@ -45,7 +50,7 @@ const OPENINGS: Opening[] = [
     weather: { fa: 'خاکسترِ نمناک', en: 'Damp ash' },
     time: '03:40',
     threat: 1,
-    wake: {
+    brief: {
       fa: 'چشم که باز می‌کنی، اول بوی گازوئیل است و بعد سنگینی چیزی که روی سینه‌ات نشسته. سقف ترمینال نیمه‌فرو‌ریخته و آسمان از شکافش خاکستری است. کنار تو، میرا نشسته و به چیزی خیره شده که در دستش است. سه ساعت تا روشن‌شدن هوا مانده و آب نداری.\n\nبلند می‌شوی. صدای خِرخِر فلزی از انتهای سالن می‌آید؛ سه بار، مثل همیشه.',
       en: 'You open your eyes to diesel first, then the weight of something sitting on your chest. The terminal roof is half-collapsed and the sky through the break is grey. Beside you Mira sits, staring at whatever is in her hands. Three hours until light, and you have no water.\n\nYou get up. A metallic cough comes from the far end of the hall — three times, as always.',
     },
@@ -59,7 +64,7 @@ const OPENINGS: Opening[] = [
     weather: { fa: 'بخار بشکه', en: 'Barrel steam' },
     time: '05:10',
     threat: 2,
-    wake: {
+    brief: {
       fa: 'پلهٔ بتنی مخزن را نشسته‌ای و پاهایت در دو بند انگشت آب است. لامپ کاربید بالای سرت به بشکه‌ای می‌تابد که کسی تازه جابه‌جایش کرده؛ جای خالی‌اش هنوز روی زمین مرطوب است. آن بالا، کریم با دفترش ایستاده و آرام دو بشکه را می‌شمارد، نه سه تا را.\n\nشمردنش که تمام شود، نوبت توست که توضیح بدهی چرا اینجایی.',
       en: 'You are sitting on the concrete stair of the reservoir with your feet two inches deep in water. The carbide lamp above you lights a barrel somebody has just moved; the empty ring it left on the wet floor is still dark. Up there Karim stands with his ledger, quietly counting two barrels, not three.\n\nWhen he finishes counting, it is your turn to explain why you are here.',
     },
@@ -74,7 +79,7 @@ const OPENINGS: Opening[] = [
     weather: { fa: 'بخار و دودارهٔ زغال', en: 'Steam and coal grit' },
     time: '23:20',
     threat: 1,
-    wake: {
+    brief: {
       fa: 'روی نیمکت چوبی رختشوی‌خانه بیدار می‌شوی، جایی که بخار، سقف را چکه‌چکه می‌کند. دو دیگ هنوز روی آتش است و کسی که باید مراقبشان باشد نیست. ننه‌نسا آن طرف، پشت دفتر سهمیه نشسته و با انگشت روی اسمی می‌کشد که خط خورده؛ اسمی که پسرش نیست.\n\nوقتی سرش را بلند می‌کند، می‌گوید: «دیشب یکی اینجا دنبال تو بود.»',
       en: 'You wake on the wooden bench of the laundry, where the steam drips off the ceiling in a slow rhythm. Two pots are still on the fire and whoever should be watching them is not here. Across the room Naneh Nesa sits behind the ration book, tracing a name that has been struck through — a name that is not her son’s.\n\nWhen she looks up she says: "Someone was here last night, asking for you."',
     },
@@ -89,7 +94,7 @@ const OPENINGS: Opening[] = [
     weather: { fa: 'باد با خاکستر', en: 'Wind carrying ash' },
     time: '04:50',
     threat: 2,
-    wake: {
+    brief: {
       fa: 'سقف حلبی اتاق رله با هر باد صدا می‌دهد و تو با کتت روی کابل‌ها خوابیده‌ای. دستت روی دستگیرهٔ دستگاه است، همان‌جا که دیشب گذاشتیش. بیرون، پایین خط‌الرأس، یک موتور سه بار روشن می‌شود و هر بار خفه می‌شود؛ کسی زیر آسمان‌خراش دارد چیزی را امتحان می‌کند.\n\nاین‌جا کسی با تو نیست. این خوب است، تا وقتی که آن موتور چهارمین بار روشن شود.',
       en: 'The tin roof of the relay shed complains with every gust and you have been sleeping on the cables with your coat over you. Your hand is still on the set’s handle, exactly where you left it last night. Below the ridge a truck engine catches three times and dies each time; someone under the tower is testing something.\n\nNobody is up here with you. That is fine — until the engine catches a fourth time.',
     },
@@ -104,7 +109,7 @@ const OPENINGS: Opening[] = [
     weather: { fa: 'سرد و بی‌باد', en: 'Cold, and no wind at all' },
     time: '06:30',
     threat: 2,
-    wake: {
+    brief: {
       fa: 'پشت فنس انبار، لای دو بشکهٔ خالی، به خودت آمده‌ای. هوا سرد است و باد نیست، و همین سکوت است که بیدارت کرده. میرا نزدیک درِ آهنی ایستاده و با تو حرف نمی‌زند. کریم آن طرف حیاط، با کلیدی در دست، همان‌طور که به تو نگاه می‌کند به میرا هم نگاه می‌کند.\n\nصف سهمیه تا سر کوچه است، و تو هنوز در فهرست نیستی.',
       en: 'You come to behind the depot fence between two empty barrels. It is cold and there is no wind at all, and it is that silence that woke you. Mira stands by the steel door and does not speak to you. Across the yard Karim holds a key, and looks at Mira the same way he looks at you.\n\nThe ration queue runs to the end of the street, and your name is not on the list yet.',
     },

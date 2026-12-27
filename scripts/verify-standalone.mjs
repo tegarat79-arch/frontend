@@ -8,9 +8,11 @@
  * network cut off at the browser level. If the game needs a server, a fetch or a
  * CDN to open its eyes, this fails — and that is exactly what it is for.
  *
- * It also asserts the two promises that are easy to break in a refactor:
- *   · the narrator answers without any model (the labelled offline narrator),
- *   · the status sheet shows competences as prose, with no figure anywhere.
+ * It also asserts the promise this build rests on:
+ *   · **no narrator, no story.** With the gateway unreachable the page must not
+ *     print a scene, a paragraph or a "local voice". It says the narrator is not
+ *     connected, offers to try again, and stays empty — anything else is the
+ *     hard-coded fallback coming back in through a window.
  *
  * One request is *expected*: the boot probe to the gateway's `/models`, because
  * the app is supposed to try the model before it settles for the offline voice.
@@ -38,12 +40,6 @@ const origin = {
   past: 'کارگر بارانداز بودم؛ کیسه و بشکه جابه‌جا می‌کردم.',
   looks: 'لاغر، جای سوختگی روی ساعد راست.',
 }
-
-const turns = [
-  'بشکه‌های آب را روی شانه بلند می‌کنم و تا انبار حمل می‌کنم.',
-  'به سمت مخزن شرقی می‌روم و راه را نگاه می‌کنم.',
-  'با میرا حرف می‌زنم و می‌پرسم دیشب کجا بود.',
-]
 
 const fail = (message) => {
   console.error(`✗ ${message}`)
@@ -88,8 +84,7 @@ try {
   await page.type('.origin__field[data-field="looks"] textarea', origin.looks)
   await page.click('.origin__start')
   await page.waitForSelector('.composer__field textarea', { timeout: 20_000 })
-  await page.waitForSelector('.thread .turn--narrator', { timeout: 20_000 })
-  console.log('✓ a session starts and the narrator speaks')
+  console.log('✓ a session opens')
 
   // The probe was cut, so the app must say so — not sit on a spinner, and not
   // claim the model is answering.
@@ -104,26 +99,35 @@ try {
       title: node?.getAttribute('title') ?? '',
     }
   })
-  if (badge.mode === 'offline' && /آفلاین|offline/i.test(badge.text)) {
+  if (badge.mode === 'offline' && /وصل نیست|not connected|offline/i.test(badge.text)) {
     console.log(`✓ the badge is honest after the cut probe: ${badge.text}`)
     console.log(`  (${badge.title})`)
   } else {
     fail(`the badge claims a model after a failed probe: ${badge.mode} / ${badge.text}`)
   }
 
-  for (const [index, text] of turns.entries()) {
-    const before = await page.$$eval('.thread .turn--narrator', (nodes) => nodes.length)
-    await page.click('.composer__field textarea')
-    await page.type('.composer__field textarea', text, { delay: 1 })
-    await page.keyboard.press('Enter')
-    await page.waitForFunction(
-      (count) => document.querySelectorAll('.thread .turn--narrator').length > count,
-      { timeout: 25_000 },
-      before,
-    )
-    await new Promise((resolve) => setTimeout(resolve, 250))
-    console.log(`✓ turn ${index + 1} lands offline`)
-  }
+  // The dead end: a reason and two buttons, not a paragraph of invention.
+  await page.waitForFunction(() => Boolean(document.querySelector('.notice--offline')), { timeout: 20_000 })
+  const deadEnd = await page.evaluate(() => ({
+    notice: document.querySelector('.notice--offline')?.textContent?.replace(/\s+/g, ' ').trim() ?? '',
+    narrators: document.querySelectorAll('.thread .turn--narrator').length,
+    thread: document.querySelector('.thread')?.textContent?.replace(/\s+/g, ' ').trim() ?? '',
+  }))
+  if (deadEnd.narrators > 0) fail(`a scene was printed with no narrator: ${deadEnd.thread.slice(0, 140)}`)
+  else console.log('✓ no scene was written without a narrator')
+  if (!/اتصال|narrator|راوی/i.test(deadEnd.notice)) fail('the page did not explain that the narrator is unreachable')
+  else console.log('✓ it says the narrator is not connected')
+  if (!(await page.$('.notice--offline .button'))) fail('no way to try again from the dead end')
+  else console.log('✓ there is a retry button')
+
+  // And a typed action must not become prose either.
+  await page.click('.composer__field textarea')
+  await page.type('.composer__field textarea', 'به اطراف نگاه می‌کنم.', { delay: 1 })
+  await page.keyboard.press('Enter')
+  await new Promise((resolve) => setTimeout(resolve, 1500))
+  const typed = await page.$$eval('.thread .turn--narrator', (nodes) => nodes.length)
+  if (typed > 0) fail('a typed action produced prose without a narrator')
+  else console.log('✓ a typed action writes nothing while the narrator is down')
 
   // The typeface has to come from inside the file. A `/fonts/…` path resolves to
   // file:///fonts/… from disk, fails silently and leaves the page in a fallback

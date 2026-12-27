@@ -169,7 +169,7 @@ try {
 
   // 5e — the settings sheet: route, connection test, key handling
   await page.evaluate(() => {
-    document.querySelector('.sidebar .iconbutton')?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    document.querySelector('.sidebar [data-settings]')?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
   })
   await new Promise((resolve) => setTimeout(resolve, 700))
   await shoot(page, '05e-settings-fa')

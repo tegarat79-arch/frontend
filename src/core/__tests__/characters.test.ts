@@ -21,8 +21,8 @@ import { seedState } from '../content.ts'
 import { makeDecision, recordDecisions, relationshipLine } from '../decisions.ts'
 import { applyDelta } from '../engine.ts'
 import { buildSystemPrompt } from '../prompt.ts'
-import { runTurn } from '../turn.ts'
 import type { Character, GameState } from '../types.ts'
+import { play } from '../../test/play.ts'
 
 const state = (): GameState => seedState('fa', 31)
 
@@ -207,7 +207,7 @@ describe('a played session keeps them alive', () => {
   it('talking to a person trains reading and nerve, and the status shows it', async () => {
     let draft = state()
     for (let index = 0; index < 4; index += 1) {
-      draft = (await runTurn(draft, 'به میرا نگاه می‌کنم و می‌پرسم دیشب کجا بود.')).state
+      draft = (await play(draft, 'به میرا نگاه می‌کنم و می‌پرسم دیشب کجا بود.')).state
     }
     const reading = draft.player.skills.find((skill) => skill.id === 'reading')!
     expect(reading.level + reading.practice / 100).toBeGreaterThan(2)

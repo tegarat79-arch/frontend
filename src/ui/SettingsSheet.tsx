@@ -8,7 +8,7 @@ import {
 } from '../core/freeModels.ts'
 import { probeDirect } from '../core/transport.ts'
 import { t } from '../core/i18n.ts'
-import type { ProviderSettings } from '../core/persistence.ts'
+import { defaultSettings, type ProviderSettings } from '../core/persistence.ts'
 import type { Health } from './useGame.ts'
 import type { Lang } from '../core/types.ts'
 
@@ -86,7 +86,9 @@ export function SettingsSheet({
       <section className="settings__section">
         <h3>
           {t(lang, 'modelSettings')}
-          <span className="tag tag--ok">{t(lang, 'noKeyNeeded')}</span>
+          <span className="settings__state" data-state="ok">
+            {t(lang, 'noKeyNeeded')}
+          </span>
         </h3>
         <p className="settings__hint">
           {health.mode === 'model' ? t(lang, 'modelBadge') : t(lang, 'offlineHint')}
@@ -185,6 +187,22 @@ export function SettingsSheet({
             onChange={(event) => onUpdate({ ...settings, model: event.target.value })}
           />
         </label>
+
+        <div className="settings__row settings__row--reset">
+          <button
+            type="button"
+            className="button button--small button--quiet"
+            onClick={() => {
+              // A base URL or model id remembered from an older build is the most
+              // common reason a working gateway produces nothing: one click puts
+              // the route and the model back to what was measured to work.
+              setKey('')
+              onUpdate({ ...defaultSettings })
+            }}
+          >
+            {t(lang, 'resetProvider')}
+          </button>
+        </div>
 
         <div className="settings__catalog">
           <div className="settings__catalog-head">

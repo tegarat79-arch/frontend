@@ -13,8 +13,6 @@ export function Composer({
   onOpenMind,
   onOpenMissions,
   channel,
-  modelBadge,
-  modelTitle,
 }: {
   lang: Lang
   busy: boolean
@@ -26,8 +24,6 @@ export function Composer({
   onOpenMind: () => void
   onOpenMissions?: () => void
   channel: Channel
-  modelBadge: string
-  modelTitle: string
 }) {
   const areaRef = useRef<HTMLTextAreaElement | null>(null)
 
@@ -118,9 +114,7 @@ export function Composer({
             </button>
           ) : null}
         </div>
-        <span className="composer__model" title={modelTitle}>
-          {modelBadge}
-        </span>
+
       </div>
     </div>
   )

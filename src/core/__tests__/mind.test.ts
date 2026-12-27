@@ -6,8 +6,8 @@ import { levelOf } from '../skills.ts'
 import { buildSystemPrompt } from '../prompt.ts'
 import { assessAttempt } from '../resolve.ts'
 import { readTask, skillsFromOrigin } from '../skills.ts'
-import { runTurn } from '../turn.ts'
 import type { Character, GameState } from '../types.ts'
+import { play } from '../../test/play.ts'
 
 const base = () => seedState('fa', 21)
 
@@ -72,7 +72,7 @@ describe('competence is earned, not declared', () => {
     const before = state.player.skills.find((skill) => skill.id === 'technical')!
     let next: GameState = state
     for (let index = 0; index < 6; index += 1) {
-      next = (await runTurn(next, 'ستون‌های سقف انبار را حساب می‌کنم تا بالا بروم.')).state
+      next = (await play(next, 'ستون‌های سقف انبار را حساب می‌کنم تا بالا بروم.')).state
     }
     const after = next.player.skills.find((skill) => skill.id === 'technical')!
     expect(after.level + after.practice / 100).toBeGreaterThan(before.level + before.practice / 100)
@@ -89,7 +89,7 @@ describe('competence is earned, not declared', () => {
 describe('the mind channel only knows what the head contains', () => {
   it('receives the character, the trade and the facts — not the offscreen world', async () => {
     const state = engineer()
-    const played = (await runTurn(state, 'به صداها گوش می‌دهم.')).state
+    const played = (await play(state, 'به صداها گوش می‌دهم.')).state
     const mind = buildSystemPrompt(played, 'mind')
     expect(mind).toContain('INNER VOICE')
     expect(mind).toContain('WHAT THEY DO NOT KNOW')
@@ -102,7 +102,7 @@ describe('the mind channel only knows what the head contains', () => {
 
   it('answers in the player’s own words, not as a fortune teller', async () => {
     const state = engineer()
-    const { result } = await runTurn(state, 'چرا نمی‌توانم تصمیم بگیرم؟', undefined, { channel: 'mind' })
+    const { result } = await play(state, 'چرا نمی‌توانم تصمیم بگیرم؟', undefined, { channel: 'mind' })
     const text = result.reply.narration
     expect(text.length).toBeGreaterThan(40)
     // It may quote the character's own past or the scored facts, never a scene event.
@@ -178,7 +178,7 @@ describe('the directory', () => {
 
     let next = state
     for (let index = 0; index < 4; index += 1) {
-      next = (await runTurn(next, 'راه می‌افتم سمت مخزن شرقی.')).state
+      next = (await play(next, 'راه می‌افتم سمت مخزن شرقی.')).state
     }
     next = rememberPlace({ ...next, scene: { ...next.scene, place: { fa: 'بازار سوخته', en: 'Burnt market' } } })
     const after = directoryPlaces(next)
@@ -189,7 +189,7 @@ describe('the directory', () => {
 
   it('puts a stranger the player turned to into the people list', async () => {
     const state = base()
-    const { state: after } = await runTurn(state, 'به آن مرد که کنار بشکه ایستاده نگاه می‌کنم.')
+    const { state: after } = await play(state, 'به آن مرد که کنار بشکه ایستاده نگاه می‌کنم.')
     const people = directoryPeople(after, 'fa')
     const stranger = people.find((person) => person.key.startsWith('stranger-'))
     expect(stranger).toBeDefined()

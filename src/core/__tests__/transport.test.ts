@@ -105,6 +105,18 @@ describe('pickModel', () => {
     expect(pickModel(catalogue, 'z-ai/glm-5:free')).toBe('upstage/solar-mini-4-5-free')
   })
 
+  it('does not let a remembered exotic id outrank a model known to answer', () => {
+    // The failure this pins: a session saved with an old default keeps asking for
+    // it, the gateway accepts the id, and every turn comes back empty. A model we
+    // measured wins unless the player picked one of ours on purpose.
+    const live = [
+      { id: 'upstage/solar-mini-4-5-free', isFree: true },
+      { id: 'someone/experimental-7b:free', isFree: true },
+    ]
+    expect(pickModel(live, 'someone/experimental-7b:free')).toBe('upstage/solar-mini-4-5-free')
+    expect(pickModel(live, 'nvidia/nemotron-3.5-super-vl:free')).toBe('upstage/solar-mini-4-5-free')
+  })
+
   it('prefers a concrete free model over the auto-router', () => {
     expect(pickModel(catalogue)).toBe('upstage/solar-mini-4-5-free')
   })

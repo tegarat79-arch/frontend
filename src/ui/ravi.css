@@ -469,12 +469,6 @@ button:disabled {
   background: color-mix(in srgb, var(--bad) 8%, transparent);
 }
 
-.topbar__controls {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
 .langtoggle {
   display: inline-flex;
   border: 1px solid var(--line);
@@ -1855,6 +1849,25 @@ button:disabled {
   background: color-mix(in srgb, var(--good) 10%, transparent);
 }
 
+.settings__state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-inline-start: 10px;
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--dsh-label-quaternary);
+  vertical-align: middle;
+}
+
+.settings__state::before {
+  content: '';
+  inline-size: 6px;
+  block-size: 6px;
+  border-radius: 50%;
+  background: var(--good);
+}
+
 .settings__catalog {
   margin-block: 4px 16px;
   padding: 11px 12px;
@@ -2509,4 +2522,345 @@ button:disabled {
 
 .demo-verdict[data-source='offline'] {
   color: var(--warn, #e6c46a);
+}
+
+/* ================================================================== *
+ * Layout: two columns you can size, and both you can close
+ * ================================================================== */
+
+.shell {
+  gap: 0;
+}
+
+[data-sidebar] .sidebar,
+.sidebar {
+  inline-size: var(--sidebar-w, 268px);
+  flex: 0 0 var(--sidebar-w, 268px);
+}
+
+.col--rail,
+[dir='rtl'] .col--rail {
+  inline-size: var(--rail-w, 300px);
+  flex: 0 0 var(--rail-w, 300px);
+}
+
+/* The handle is 6px of hit area around a 1px hairline: enough to grab, thin
+   enough that the eye reads it as a border and not as furniture. */
+.splitter {
+  flex: 0 0 6px;
+  inline-size: 6px;
+  cursor: col-resize;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  position: relative;
+  touch-action: none;
+}
+
+.splitter::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 50%;
+  inline-size: 1px;
+  background: var(--line);
+  transition: background 120ms ease, inline-size 120ms ease;
+}
+
+.splitter:hover::before,
+.splitter:focus-visible::before {
+  inline-size: 2px;
+  background: var(--dsh-brand-500);
+}
+
+.splitter:focus-visible {
+  outline: none;
+}
+
+/* Closing a column leaves a sliver to reopen it, the way a chat client does. */
+.rail-reopen,
+.sidebar-reopen {
+  position: absolute;
+  inset-block-start: 10px;
+  z-index: 6;
+}
+
+.sidebar-reopen {
+  inset-inline-start: 10px;
+}
+
+.rail-reopen {
+  inset-inline-end: 10px;
+}
+
+.col__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 14px 6px;
+}
+
+.col__title {
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.iconbutton--small {
+  inline-size: 26px;
+  block-size: 26px;
+  font-size: 0.9rem;
+  line-height: 1;
+}
+
+.sidebar__collapse {
+  margin-inline-start: auto;
+}
+
+/* ================================================================== *
+ * Chrome: closer to the chat client this is modelled on
+ *
+ * DeepSeek's client is a flat page — one hairline between regions, a plain
+ * session list, no pill outlines around status, and an input box that is the only
+ * raised object on the screen. The ornaments Ra'vi had (outlined chips, a
+ * gradient rail, accent-tinted rows) are the "made by hand" look that makes an
+ * app read as a game panel instead of a writing tool.
+ * ================================================================== */
+
+.topbar {
+  gap: 14px;
+  padding: 10px 22px;
+  background: color-mix(in srgb, var(--bg) 92%, transparent);
+}
+
+.topbar__mark {
+  inline-size: 28px;
+  block-size: 28px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--bg-elev);
+  color: var(--text-dim);
+  font-size: 0.8rem;
+}
+
+.topbar__titles strong {
+  font-size: 0.9rem;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.topbar__titles small {
+  font-size: 0.68rem;
+  opacity: 0.75;
+}
+
+/* Status reads as text with a separator, not as a row of outlined pills. */
+.topbar__scene {
+  gap: 4px;
+  justify-content: flex-end;
+  flex-wrap: nowrap;
+  overflow: hidden;
+}
+
+.chiplet {
+  border: 0;
+  background: transparent;
+  padding: 2px 6px;
+  font-size: 0.73rem;
+  color: var(--dsh-label-tertiary);
+}
+
+.chiplet + .chiplet::before {
+  content: '·';
+  margin-inline-end: 8px;
+  color: var(--dsh-label-quaternary);
+}
+
+.chiplet--threat[data-level] {
+  border: 0;
+}
+
+.sidebar {
+  padding: 12px 8px 8px;
+  gap: 6px;
+  background: var(--bg);
+}
+
+.sidebar__brand {
+  padding: 4px 6px 10px;
+  gap: 8px;
+}
+
+.sidebar__new {
+  justify-content: flex-start;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--dsh-radius-md);
+  background: var(--bg-elev);
+  font-size: 0.8rem;
+  color: var(--text-dim);
+}
+
+.sidebar__new:hover {
+  background: var(--bg-elev-2);
+  border-color: var(--dsh-border-l3);
+  color: var(--text);
+}
+
+.sidebar__label {
+  padding: 10px 8px 4px;
+  font-family: inherit;
+  font-size: 0.68rem;
+  letter-spacing: 0.04em;
+  color: var(--dsh-label-quaternary);
+}
+
+.session {
+  padding: 7px 9px;
+  border: 0;
+  border-radius: var(--dsh-radius-sm);
+  gap: 1px;
+}
+
+.session__title {
+  font-size: 0.79rem;
+  color: var(--dsh-label-secondary);
+}
+
+.session[data-active='true'] {
+  background: var(--bg-elev-2);
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.session[data-active='true'] .session__title {
+  color: var(--dsh-label-primary);
+}
+
+.session__meta {
+  font-size: 0.66rem;
+  color: var(--dsh-label-quaternary);
+}
+
+.col--rail {
+  background: var(--bg);
+}
+
+/* The empty page: a quiet line, not a spinner. */
+.thread__empty {
+  margin: 18vh auto 0;
+  max-inline-size: 34rem;
+  text-align: center;
+  font-size: 0.86rem;
+  color: var(--dsh-label-quaternary);
+}
+
+.thread__empty[data-state='empty'] {
+  color: var(--dsh-red-400);
+}
+
+/* The narrator is gone: say what happened, offer the two useful buttons. */
+.notice--offline {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0 auto 10px;
+  max-inline-size: var(--measure, 760px);
+  padding: 14px 16px;
+  border: 1px solid color-mix(in srgb, var(--dsh-red-400) 34%, transparent);
+  border-radius: var(--dsh-radius-md);
+  background: color-mix(in srgb, var(--dsh-red-400) 7%, var(--bg-elev));
+}
+
+.notice__body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-inline-size: 0;
+}
+
+.notice__body strong {
+  font-size: 0.86rem;
+}
+
+.notice__body p {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.7;
+  color: var(--dsh-label-tertiary);
+}
+
+.notice__detail {
+  font-family: var(--font-mono);
+  font-size: 0.72rem !important;
+  color: var(--dsh-label-quaternary) !important;
+  overflow-wrap: anywhere;
+}
+
+.notice__actions {
+  display: flex;
+  gap: 6px;
+  flex: none;
+}
+
+.button--quiet {
+  background: transparent;
+  border-color: var(--line);
+  color: var(--text-dim);
+}
+
+@media (max-width: 980px) {
+  .splitter,
+  .col__head .iconbutton {
+    display: none;
+  }
+}
+
+/* The two collapse controls: quiet icons in the corner, not floating pills. */
+.iconbutton--small,
+.sidebar__collapse {
+  inline-size: 22px;
+  block-size: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--dsh-label-quaternary);
+  font-size: 0.95rem;
+  display: grid;
+  place-items: center;
+}
+
+.iconbutton--small:hover,
+.sidebar__collapse:hover {
+  background: var(--bg-elev-2);
+  color: var(--dsh-label-secondary);
+}
+
+.col__head {
+  padding: 8px 12px 0;
+  justify-content: flex-end;
+}
+
+/* The rail sits on the right in both directions, so its collapse control goes to
+   the outer edge (the right) — the mirror of the sidebar's in RTL. */
+[dir='rtl'] .col__head {
+  justify-content: flex-start;
+}
+
+/* The player's own words: a plain filled bubble, no outline, the way a chat
+   client draws the person on the other side of the table. */
+.turn--player .turn__bubble {
+  border: 0;
+  background: var(--bg-elev-2);
+  color: var(--dsh-label-primary);
+  border-radius: var(--dsh-radius-lg);
+  padding: 9px 14px;
+}
+
+/* The composer is the only raised surface on the page. */
+.composer__field textarea {
+  border-radius: var(--dsh-radius-md);
 }
