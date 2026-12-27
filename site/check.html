@@ -195,17 +195,26 @@
         report(sync)
       }
 
-      $('go').addEventListener('click', async () => {
-        if (!model) return
+      /**
+       * One real narration turn.
+       *
+       * The same system prompt shape the game sends, the same endpoint, the same
+       * token — so what lands here is what the game would get. `?narrate=1`
+       * runs it during load (blocking, like the probe) because a promise of
+       * prose that a reader has to click to see is still a promise.
+       */
+      function narrate() {
         const state = $('narrate')
         state.textContent = 'در حال فرستادن…'
         state.className = 'state state--wait'
         const at = performance.now()
         try {
-          const response = await fetch(`${BASE}/chat/completions`, {
-            method: 'POST',
-            headers: { 'content-type': 'application/json', authorization: `Bearer ${TOKEN}` },
-            body: JSON.stringify({
+          const xhr = new XMLHttpRequest()
+          xhr.open('POST', `${BASE}/chat/completions`, false)
+          xhr.setRequestHeader('content-type', 'application/json')
+          xhr.setRequestHeader('authorization', `Bearer ${TOKEN}`)
+          xhr.send(
+            JSON.stringify({
               model,
               temperature: 0.85,
               max_tokens: 220,
@@ -213,32 +222,38 @@
                 {
                   role: 'system',
                   content:
-                    'تو راوی یک بازی متنی فارسی هستی. کوتاه، ملموس و در زمان حال بنویس. از کلیشه پرهیز کن.',
+                    'تو راوی یک بازی متنی فارسی هستی. کوتاه، ملموس و در زمان حال بنویس؛ از کلیشه پرهیز کن.',
                 },
                 {
                   role: 'user',
                   content:
-                    'سردخانهٔ شهر، نیمه‌شب. راوی سه جمله بنویس که بازیکن با چراغقوه وارد می‌شود؛ چیزی که ببیند باید بوی واقعی داشته باشد.',
+                    'سردخانهٔ شهر، نیمه‌شب. سه جمله بنویس که بازیکن با چراغ‌قوه وارد می‌شود؛ چیزی که می‌بیند باید بوی واقعی داشته باشد.',
                 },
               ],
             }),
-          })
-          const text = await response.text()
-          state.textContent = response.ok ? `✓ ${Math.round(performance.now() - at)} ms` : `✗ HTTP ${response.status}`
-          state.className = response.ok ? 'state state--ok' : 'state state--bad'
-          if (!response.ok) {
-            $('out').textContent = text.slice(0, 600)
+          )
+          const ms = Math.round(performance.now() - at)
+          if (xhr.status < 200 || xhr.status >= 300) {
+            state.textContent = `✗ HTTP ${xhr.status}`
+            state.className = 'state state--bad'
+            $('out').textContent = String(xhr.responseText).slice(0, 600)
             return
           }
-          const payload = JSON.parse(text)
-          $('out').textContent = payload?.choices?.[0]?.message?.content ?? text.slice(0, 600)
-          $('picked').textContent = `${model}${payload?.model && payload.model !== model ? ` → ${payload.model}` : ''}`
+          const payload = JSON.parse(xhr.responseText)
+          state.textContent = `✓ ${ms} ms`
+          state.className = 'state state--ok'
+          $('out').textContent = payload?.choices?.[0]?.message?.content ?? xhr.responseText.slice(0, 600)
+          if (payload?.model) $('picked').textContent = `${model}${payload.model !== model ? ` → ${payload.model}` : ''}`
         } catch (error) {
           state.textContent = '✗ نشد'
           state.className = 'state state--bad'
-          $('out').textContent = `fetch شکست خورد: ${error?.message ?? error}`
+          $('out').textContent = `درخواست شکست خورد: ${error?.message ?? error}`
         }
-      })
+      }
+
+      $('go').addEventListener('click', narrate)
+
+      if (new URLSearchParams(location.search).get('narrate') === '1' && model) narrate()
     </script>
   </body>
 </html>
