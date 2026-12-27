@@ -37,6 +37,16 @@ export type Health = {
   detail?: string
 }
 
+/**
+ * `?demo=1` — one real turn, taken for you, on a fresh opening.
+ *
+ * It exists so the narration can be checked from outside: a screenshot, a
+ * preview, a person who does not want to read a form first. It always starts a
+ * new session: a demo that resumes someone's saved run, or that skips itself
+ * because that run already has a player turn, demos nothing.
+ */
+const DEMO = typeof location !== 'undefined' && new URLSearchParams(location.search).get('demo') === '1'
+
 function detectLang(): Lang {
   if (typeof navigator === 'undefined') return 'fa'
   return navigator.language?.toLowerCase().startsWith('fa') ? 'fa' : 'fa'
@@ -88,6 +98,7 @@ export function useGame(seed?: number): GameApi {
   const boot = useMemo(() => {
     const lang = detectLang()
     const rescued = adoptLegacySave(lang)
+    if (DEMO) return { id: newSessionId(), saved: undefined, sessions: loadIndex() }
     if (rescued) return { id: rescued.id, saved: rescued.state, sessions: loadIndex() }
     const last = lastSessionId()
     const saved = last ? readSession(last, lang) : undefined
@@ -97,17 +108,7 @@ export function useGame(seed?: number): GameApi {
   const [sessionId, setSessionId] = useState(boot.id)
   const [sessions, setSessions] = useState<SessionMeta[]>(boot.sessions)
   const [state, setState] = useState<GameState>(boot.saved ?? freshGame(detectLang(), seed))
-  /**
-   * `?demo=1` — one real turn, taken for you, on a fresh opening.
-   *
-   * It exists so the narration can be checked from outside: a screenshot, a
-   * preview, a person who does not want to read a form first. The action comes
-   * from a small pool, so five demos are not five copies of the same sentence.
-   */
-  const demo = useMemo(
-    () => typeof location !== 'undefined' && new URLSearchParams(location.search).get('demo') === '1',
-    [],
-  )
+  const demo = DEMO
   const [originOpen, setOriginOpen] = useState(() => (demo ? false : !boot.saved))
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | undefined>()
@@ -202,6 +203,8 @@ export function useGame(seed?: number): GameApi {
   // Every turn writes the session it belongs to, and refreshes the shelf entry so
   // the sidebar can say where that run currently is.
   useEffect(() => {
+    // A demo is a visit, not a run: it does not belong on the player's shelf.
+    if (DEMO) return
     writeSession(sessionId, { ...state, lang })
     setSessions(loadIndex())
   }, [state, lang, sessionId])
@@ -279,7 +282,7 @@ export function useGame(seed?: number): GameApi {
   useEffect(() => {
     // Wait for the probe: the demo exists to show what the narrator does, and a
     // turn taken before the route is known shows the wrong thing.
-    if (!demo || demoTaken.current || busy || originOpen || !probed) return
+    if (!demo || demoTaken.current || busy || !probed) return
     if (state.log.some((entry) => entry.role === 'player')) return
     demoTaken.current = true
     const pool = [
@@ -291,7 +294,7 @@ export function useGame(seed?: number): GameApi {
     ]
     const action = pool[Math.abs(state.seed) % pool.length] as string
     void send(action)
-  }, [demo, busy, originOpen, probed, state.log, state.seed, send])
+  }, [demo, busy, probed, state.log, state.seed, send])
 
   // "New" is a new session, not an erasure: the old run stays on the shelf with
   // its own saves, which is the whole difference between a chat client and a toy.
