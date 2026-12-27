@@ -110,6 +110,7 @@ export type Dict = {
   noNarratorTitle: string
   noNarratorBody: string
   openingNow: string
+  probingNow: string
   openFailed: string
   checkConnection: string
   openSettings: string
@@ -298,6 +299,7 @@ export const fa: Dict = {
   noNarratorBody:
     'این بازی متنش را خودِ مدل مینویسد؛ متن پیشساخته ندارد. تا وقتی راوی وصل نشود، صفحهای ساخته نمیشود. اتصال را یک بار دیگر امتحان کن، یا آدرس سرویس و مدل را در تنظیمات ببین.',
   openingNow: 'راوی دارد صحنه را مینویسد…',
+  probingNow: 'اتصال به راوی بررسی می‌شود…',
   openFailed: 'صحنه نوشته نشد',
   checkConnection: 'آزمایش اتصال',
   openSettings: 'تنظیمات',
@@ -487,6 +489,7 @@ export const en: Dict = {
   noNarratorBody:
     'This game writes its prose with the model itself; there is no pre-written text to fall back on. Nothing is written until the narrator answers. Try the connection again, or look at the service URL and the model in settings.',
   openingNow: 'The narrator is writing the scene…',
+  probingNow: 'Checking the connection to the narrator…',
   openFailed: 'The scene was not written',
   checkConnection: 'Test connection',
   openSettings: 'Settings',

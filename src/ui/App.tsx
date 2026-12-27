@@ -210,7 +210,13 @@ export function App({ seed }: { seed?: number } = {}) {
                   : 'یک نوبت واقعی در راه است…'}
             </p>
           ) : null}
-          <Thread state={state} lang={lang} busy={game.busy} opening={game.opening} />
+          <Thread
+            state={state}
+            lang={lang}
+            busy={game.busy}
+            opening={game.opening}
+            probing={!game.probed}
+          />
 
           {connectionIssue ? (
             <div className="notice notice--offline" role="alert">
