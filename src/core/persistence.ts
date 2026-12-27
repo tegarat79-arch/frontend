@@ -40,8 +40,21 @@ export interface ProviderSettings {
   baseUrl: string
   model: string
   temperature: number
-  /** Direct mode only. Never persisted: it lives in memory for this tab. */
+  /** Direct mode only. */
   apiKey?: string
+  /**
+   * Keep the key in localStorage on *this* device.
+   *
+   * Off by default: a pasted key that survives a reload is convenient and a
+   * liability, and the free catalogue needs no key at all. The setting is
+   * explicit and the key never leaves this browser either way.
+   */
+  rememberKey?: boolean
+  /**
+   * When the proxy is not there (a static host, the published build), try the
+   * gateway straight from the browser instead of falling back to prose.
+   */
+  autoDirect?: boolean
 }
 
 export const defaultSettings: ProviderSettings = {
@@ -49,6 +62,8 @@ export const defaultSettings: ProviderSettings = {
   baseUrl: KILO_BASE_URL,
   model: DEFAULT_MODEL,
   temperature: 0.85,
+  autoDirect: true,
+  rememberKey: false,
 }
 
 function storage(): Storage | undefined {
@@ -72,8 +87,10 @@ export function loadSettings(): ProviderSettings {
 }
 
 export function saveSettings(settings: ProviderSettings): void {
-  const { apiKey: _apiKey, ...rest } = settings
-  storage()?.setItem(SETTINGS_KEY, JSON.stringify(rest))
+  // The key is only written when the player asked for it to be.
+  const { apiKey, ...rest } = settings
+  const payload = settings.rememberKey && apiKey ? { ...rest, apiKey } : rest
+  storage()?.setItem(SETTINGS_KEY, JSON.stringify(payload))
 }
 
 /**

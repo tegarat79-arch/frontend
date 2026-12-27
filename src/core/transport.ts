@@ -39,7 +39,14 @@ export interface ProviderConfig {
   timeoutMs?: number
 }
 
-import { ANONYMOUS_TOKEN, DEFAULT_MODEL, KILO_BASE_URL, chatEndpoint } from './freeModels.ts'
+import {
+  ANONYMOUS_TOKEN,
+  type CatalogueEntry,
+  DEFAULT_MODEL,
+  KILO_BASE_URL,
+  chatEndpoint,
+  pickModel,
+} from './freeModels.ts'
 
 export class TransportError extends Error {
   readonly status?: number
@@ -56,7 +63,7 @@ export const KILO_DEFAULT_MODEL = DEFAULT_MODEL
 export function createProxyTransport(
   endpoint = '/api/narrate',
   /** A hung gateway must not hang the game: past this, the offline narrator takes over. */
-  timeoutMs = 40_000,
+  timeoutMs = 55_000,
 ): NarratorTransport {
   return async (request) => {
     let response: Response
@@ -109,7 +116,10 @@ export function createDirectTransport(config: ProviderConfig): NarratorTransport
         max_tokens: config.maxTokens ?? 900,
         messages: [{ role: 'system', content: request.system }, ...request.messages],
       }),
-      signal: AbortSignal.timeout(config.timeoutMs ?? 40_000),
+      // A reasoning `:free` model thinking through a long scene can sit quiet
+      // for half a minute; cutting at 40 s turned a working turn into an
+      // offline one, so give the gateway the room it actually uses.
+      signal: AbortSignal.timeout(config.timeoutMs ?? 55_000),
     })
 
     if (!response.ok) {
@@ -155,6 +165,58 @@ export async function lookupViaProxy(query: string, endpoint = '/api/research'):
     }
   } catch {
     return undefined
+  }
+}
+
+/**
+ * Can the browser reach the gateway directly?
+ *
+ * On a static host there is no `/api` to proxy through, so "offline" used to mean
+ * "nobody built a server for you" — the narrator fell back even though Kilo serves
+ * its free catalogue to a browser with the anonymous token. This probes `<base>/models`
+ * with the same authorization a turn would use, so the badge answers the question
+ * the player is actually asking: will a turn reach the model? A CORS rejection and
+ * a bad key produce different sentences, because they need different fixes.
+ */
+export async function probeDirect(
+  config: { baseUrl: string; model?: string; apiKey?: string },
+  timeoutMs = 9_000,
+): Promise<{ mode: 'model' | 'offline'; provider?: string; model?: string; detail?: string }> {
+  const base = config.baseUrl.trim().replace(/\/+$/, '')
+  const url = /\/models$/.test(base) ? base : `${base}/models`
+  try {
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: { authorization: `Bearer ${config.apiKey?.trim() || ANONYMOUS_TOKEN}` },
+      signal: AbortSignal.timeout(timeoutMs),
+    })
+    if (!response.ok) {
+      const detail = await response.text().catch(() => '')
+      return {
+        mode: 'offline',
+        detail: `gateway answered ${response.status} ${detail.slice(0, 160)}`.trim(),
+      }
+    }
+    const payload = (await response.json().catch(() => ({}))) as {
+      data?: CatalogueEntry[]
+    }
+    // Only claim a model the gateway listed a second ago.
+    const model = pickModel(payload.data, config.model)
+    return {
+      mode: 'model',
+      provider: new URL(url).host,
+      ...(model ? { model } : {}),
+    }
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'unreachable'
+    // A TypeError from fetch in a browser is almost always CORS: the gateway
+    // answered, the page was not allowed to read it.
+    return {
+      mode: 'offline',
+      detail: /failed to fetch|networkerror|load failed/i.test(message)
+        ? 'the browser could not reach the gateway, or was not allowed to read it (CORS / no network) — `npm run dev` serves a proxy that avoids both'
+        : message,
+    }
   }
 }
 

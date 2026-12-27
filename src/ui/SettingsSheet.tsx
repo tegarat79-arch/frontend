@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { FREE_MODELS } from '../core/freeModels.ts'
+import { probeDirect } from '../core/transport.ts'
 import { t } from '../core/i18n.ts'
 import type { ProviderSettings } from '../core/persistence.ts'
 import type { Health } from './useGame.ts'
@@ -26,6 +27,9 @@ export function SettingsSheet({
   const [confirmRestart, setConfirmRestart] = useState(false)
   const [key, setKey] = useState(settings.apiKey ?? '')
   const [catalog, setCatalog] = useState<CatalogState>({ status: 'idle', free: [] })
+  const [probe, setProbe] = useState<{ status: 'idle' | 'testing' | 'ok' | 'fail'; detail?: string }>({
+    status: 'idle',
+  })
 
   const fetchCatalog = async () => {
     setCatalog({ status: 'loading', free: [] })
@@ -60,6 +64,74 @@ export function SettingsSheet({
             </span>
           ) : null}
         </p>
+        {health.mode === 'offline' && health.detail ? (
+          <p className="settings__hint settings__hint--warn" dir="auto">
+            {health.detail}
+          </p>
+        ) : null}
+
+        <div className="field">
+          <span>{t(lang, 'mode')}</span>
+          <div className="segmented" role="group" aria-label={t(lang, 'mode')}>
+            <button
+              type="button"
+              aria-pressed={settings.mode === 'proxy'}
+              onClick={() => onUpdate({ ...settings, mode: 'proxy' })}
+            >
+              {t(lang, 'modeProxy')}
+            </button>
+            <button
+              type="button"
+              aria-pressed={settings.mode === 'direct'}
+              onClick={() => onUpdate({ ...settings, mode: 'direct' })}
+            >
+              {t(lang, 'modeDirect')}
+            </button>
+          </div>
+          <small>{t(lang, 'modeHint')}</small>
+        </div>
+
+        <div className="settings__row">
+          <button
+            type="button"
+            className="button button--small"
+            disabled={probe.status === 'testing'}
+            onClick={() => {
+              setProbe({ status: 'testing' })
+              void probeDirect(settings).then((result) =>
+                setProbe(
+                  result.mode === 'model'
+                    ? { status: 'ok', detail: [result.provider, result.model].filter(Boolean).join(' · ') }
+                    : { status: 'fail', detail: result.detail ?? 'no answer' },
+                ),
+              )
+            }}
+          >
+            {probe.status === 'testing' ? t(lang, 'testing') : t(lang, 'testConnection')}
+          </button>
+          {probe.status === 'ok' ? (
+            <span className="tag tag--ok">
+              {t(lang, 'testOk')}: {probe.detail}
+            </span>
+          ) : null}
+          {probe.status === 'fail' ? (
+            <span className="tag tag--warn" dir="auto">
+              {t(lang, 'testFail')}: {probe.detail?.slice(0, 140)}
+            </span>
+          ) : null}
+        </div>
+
+        <label className="field field--check">
+          <input
+            type="checkbox"
+            checked={settings.autoDirect !== false}
+            onChange={(event) => onUpdate({ ...settings, autoDirect: event.target.checked })}
+          />
+          <span>
+            {t(lang, 'autoDirect')}
+            <small>{t(lang, 'autoDirectHint')}</small>
+          </span>
+        </label>
 
         <label className="field">
           <span>{t(lang, 'baseUrl')}</span>
@@ -127,6 +199,18 @@ export function SettingsSheet({
             }}
           />
           <small>{t(lang, 'apiKeyHint')}</small>
+        </label>
+
+        <label className="field field--check">
+          <input
+            type="checkbox"
+            checked={Boolean(settings.rememberKey)}
+            onChange={(event) => onUpdate({ ...settings, rememberKey: event.target.checked })}
+          />
+          <span>
+            {t(lang, 'rememberKey')}
+            <small>{t(lang, 'rememberKeyHint')}</small>
+          </span>
         </label>
       </section>
 

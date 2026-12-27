@@ -660,18 +660,18 @@ button:disabled {
 }
 
 .actions__hint {
-  font-size: 0.68rem;
+  font-size: 0.64rem;
   color: var(--muted);
-  margin-block-end: 7px;
+  opacity: 0.75;
+  margin-block-end: 6px;
   padding-inline-start: 2px;
 }
 
 .actions__row {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 6px;
   overflow: visible;
-  padding-block-end: 4px;
 }
 
 .action {
@@ -680,26 +680,22 @@ button:disabled {
 }
 
 .action__button {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  grid-template-areas:
-    'glyph title'
-    'glyph label';
+  display: inline-flex;
   align-items: center;
-  gap: 0 8px;
-  padding: 9px 13px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--line);
-  background: var(--bg-elev);
+  gap: 7px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line-soft);
+  background: color-mix(in srgb, var(--bg-elev) 60%, transparent);
   text-align: start;
-  max-inline-size: 220px;
-  transition: border-color 140ms ease, background 140ms ease, transform 140ms ease;
+  max-inline-size: 260px;
+  transition: border-color 130ms ease, background 130ms ease, color 130ms ease;
 }
 
-.action__button:hover {
-  border-color: var(--dsh-bg-layer-3);
-  background: var(--bg-elev-2);
-  transform: translateY(-1px);
+.action__button:hover,
+.action__button:focus-visible {
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  background: color-mix(in srgb, var(--accent) 9%, var(--bg-elev));
 }
 
 .action[data-kind='say'] .action__kind {
@@ -723,25 +719,27 @@ button:disabled {
 }
 
 .action__kind {
-  grid-area: glyph;
-  font-size: 0.86rem;
-  opacity: 0.85;
+  font-size: 0.72rem;
+  opacity: 0.9;
 }
 
 .action__title {
-  grid-area: title;
-  font-size: 0.82rem;
+  font-size: 0.77rem;
   color: var(--text);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
+/* The kind is a word, not a second line: it belongs in the card's own tooltip and
+   in the accessible name, not in the height of the row. */
 .action__label {
-  grid-area: label;
-  font-size: 0.63rem;
-  color: var(--muted);
-  letter-spacing: 0.06em;
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* ---------------------------------------------------------------- reveal */
@@ -945,28 +943,32 @@ button:disabled {
 
 .thread-item {
   position: relative;
-  margin-block-end: 8px;
+  margin-block-end: 2px;
 }
 
+/* A thread is a line in a list, not a card: the rail is for scanning, and boxes
+   inside a box inside a column is three borders doing one job. */
 .thread-item__button {
   inline-size: 100%;
   display: grid;
-  gap: 4px;
-  padding: 11px 12px;
-  border-radius: 12px;
-  border: 1px solid var(--line);
-  background: var(--bg-elev);
+  gap: 3px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  border-inline-start: 2px solid transparent;
+  background: transparent;
   text-align: start;
-  transition: border-color 140ms ease, background 140ms ease;
+  transition: background 130ms ease, border-color 130ms ease;
 }
 
 .thread-item__button:hover {
   background: var(--bg-elev-2);
-  border-color: var(--dsh-bg-layer-3);
+  border-color: var(--line-soft);
 }
 
 .thread-item[data-status='active'] .thread-item__button {
-  border-inline-start: 2px solid var(--accent);
+  border-inline-start-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
 }
 
 .thread-item[data-status='done'] .thread-item__button,
@@ -982,7 +984,7 @@ button:disabled {
 }
 
 .thread-item__title {
-  font-size: 0.85rem;
+  font-size: 0.79rem;
   color: var(--text);
   line-height: 1.5;
 }
@@ -1803,6 +1805,48 @@ button:disabled {
   letter-spacing: 0.04em;
   text-transform: none;
   vertical-align: middle;
+}
+
+.tag--warn {
+  border-color: color-mix(in srgb, var(--warn) 45%, transparent);
+  color: var(--warn);
+}
+
+.segmented {
+  display: inline-flex;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--bg-elev);
+}
+
+.segmented button {
+  border: 0;
+  background: transparent;
+  padding: 6px 12px;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.segmented button[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: var(--text);
+}
+
+.field--check {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+}
+
+.field--check input[type='checkbox'] {
+  margin-block-start: 3px;
+  accent-color: var(--accent);
+}
+
+.field--check span {
+  display: grid;
+  gap: 2px;
 }
 
 .tag--ok {

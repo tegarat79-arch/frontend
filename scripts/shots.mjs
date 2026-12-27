@@ -167,6 +167,15 @@ try {
   await new Promise((resolve) => setTimeout(resolve, 900))
   await shoot(page, '05d-sessions-fa')
 
+  // 5e — the settings sheet: route, connection test, key handling
+  await page.evaluate(() => {
+    document.querySelector('.sidebar .iconbutton')?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+  })
+  await new Promise((resolve) => setTimeout(resolve, 700))
+  await shoot(page, '05e-settings-fa')
+  await page.keyboard.press('Escape')
+  await new Promise((resolve) => setTimeout(resolve, 300))
+
   // 6 — the same session in English
   await page.evaluate(() => {
     const toggle = [...document.querySelectorAll('.langtoggle button')].find((button) =>

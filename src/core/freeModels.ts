@@ -67,6 +67,45 @@ export const FREE_MODELS: FreeModel[] = [
 
 export const DEFAULT_MODEL = 'nvidia/nemotron-3.5-super-vl:free'
 
+/** One row of `<base>/models`, narrowed to what the picker needs. */
+export interface CatalogueEntry {
+  id?: string
+  isFree?: boolean
+}
+
+/**
+ * Choose a model that the gateway *says it has*.
+ *
+ * The catalogue moves under us: a `:free` id that worked last month can vanish,
+ * and a narration request against a vanished id comes back as a provider error in
+ * the middle of a scene. So the boot probe reads `/models` and this picks, in
+ * order: the configured model if it is still listed → any known free model that
+ * is listed → any listed model the gateway marks `isFree` (skipping the
+ * auto-router, whose upstream rotates per request and is harder to reason
+ * about) → the auto-router itself → the first listed id.
+ */
+export function pickModel(
+  entries: CatalogueEntry[] | undefined,
+  preferred?: string,
+): string | undefined {
+  const rows = Array.isArray(entries) ? entries : []
+  const ids = rows
+    .map((entry) => (typeof entry?.id === 'string' ? entry.id : ''))
+    .filter((id): id is string => id.length > 0)
+  const wanted = preferred?.trim()
+  if (wanted && ids.includes(wanted)) return wanted
+  const known = FREE_MODELS.map((model) => model.id).find((id) => ids.includes(id))
+  if (known) return known
+  const auto = ids.includes('kilo-auto/free') ? 'kilo-auto/free' : undefined
+  const free = rows.find(
+    (entry) =>
+      typeof entry?.id === 'string' &&
+      entry.isFree === true &&
+      !entry.id.startsWith('kilo-auto/'),
+  )
+  return free?.id ?? auto ?? ids[0]
+}
+
 /** `<base>/chat/completions`, tolerant of a base URL pasted with the path on it. */
 export function chatEndpoint(baseUrl: string): string {
   const trimmed = baseUrl.trim().replace(/\/+$/, '').replace(/\/chat\/completions$/i, '')

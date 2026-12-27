@@ -109,6 +109,18 @@ export type Dict = {
   modelBadge: string
   modelSettings: string
   baseUrl: string
+  mode: string
+  modeProxy: string
+  modeDirect: string
+  modeHint: string
+  testConnection: string
+  testing: string
+  testOk: string
+  testFail: string
+  rememberKey: string
+  rememberKeyHint: string
+  autoDirect: string
+  autoDirectHint: string
   modelName: string
   apiKey: string
   apiKeyHint: string
@@ -273,6 +285,20 @@ export const fa: Dict = {
   modelBadge: 'مدل متصل',
   modelSettings: 'تنظیمات مدل',
   baseUrl: 'آدرس سرویس (Base URL)',
+  mode: 'مسیر اتصال',
+  modeProxy: 'از سرور خودمان (/api)',
+  modeDirect: 'مستقیم از مرورگر',
+  modeHint:
+    'سرور خودمان کلید را از صفحه دور نگه می‌دارد و CORS ندارد، ولی فقط وقتی هست که پروژه را خودت اجرا کنی. روی نسخهٔ منتشرشده، مسیر مستقیم با توکن ناشناس با دروازه حرف می‌زند.',
+  testConnection: 'آزمایش اتصال',
+  testing: 'دارم امتحان می‌کنم…',
+  testOk: 'جواب داد',
+  testFail: 'جواب نداد',
+  rememberKey: 'کلید در همین مرورگر بماند',
+  rememberKeyHint: 'خاموش باشد، کلید فقط تا بستن تب می‌ماند؛ مدل‌های :free به کلید نیازی ندارند.',
+  autoDirect: 'اگر سروری نبود، مستقیم امتحان کن',
+  autoDirectHint:
+    'روی هاست ثابت (GitHub Pages، فایل لوکال) سروری وجود ندارد؛ این گزینه به‌جای روایت آفلاین، دروازه را مستقیم صدا می‌زند.',
   modelName: 'نام مدل',
   apiKey: 'کلید',
   apiKeyHint: 'کلید فقط در حافظهٔ همین مرورگر میماند و در فایل بازی ذخیره نمیشود.',
@@ -436,6 +462,19 @@ export const en: Dict = {
   modelBadge: 'Model connected',
   modelSettings: 'Model settings',
   baseUrl: 'Base URL',
+  mode: 'Route',
+  modeProxy: 'Through our server (/api)',
+  modeDirect: 'Straight from the browser',
+  modeHint:
+    'The local server keeps any key off the page and has no CORS problem, but it only exists when you run the project yourself. On the published build the direct route talks to the gateway with the anonymous token.',
+  testConnection: 'Test the connection',
+  testing: 'Testing…',
+  testOk: 'answered',
+  testFail: 'did not answer',
+  rememberKey: 'Keep the key in this browser',
+  rememberKeyHint: 'Off means the key lasts until the tab closes; the :free models need no key at all.',
+  autoDirect: 'If there is no server, try direct',
+  autoDirectHint: 'A static host (GitHub Pages, a local file) has no API. This asks the gateway directly instead of falling back to offline prose.',
   modelName: 'Model name',
   apiKey: 'Key',
   apiKeyHint: 'The key stays in this browser memory and never enters a save file.',

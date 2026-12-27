@@ -59,7 +59,7 @@ export function App({ seed }: { seed?: number } = {}) {
   const modelTitle =
     game.health.mode === 'model'
       ? [game.health.provider, game.health.model].filter(Boolean).join(' · ')
-      : t(lang, 'offlineHint')
+      : [t(lang, 'offlineHint'), game.health.detail].filter(Boolean).join(' — ')
 
   return (
     <div className="app" dir={dir(lang)}>

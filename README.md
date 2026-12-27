@@ -96,6 +96,28 @@ npm run typecheck
 npm run build
 ```
 
+## Making the narrator actually online
+
+Two routes, and the app now picks one honestly instead of giving up:
+
+| Route | When it works | What it costs |
+|---|---|---|
+| **proxy** (`/api/*`, the default) | when you run `npm run dev` — the Vite server forwards to the gateway | nothing: no key leaves the machine, no CORS |
+| **direct** (browser → gateway) | on a static host (Pages, `file://`) | the gateway must allow the origin; a key is only needed for the paid catalogue |
+
+On boot the app asks `/api/health`. If there is no server (any static host) and
+**Settings → "if there is no server, try direct"** is on, it asks the gateway
+itself with `Authorization: Bearer anonymous`, and stays there. If the gateway
+refuses the origin, the badge and the settings sheet say *that* — "the browser
+could not reach the gateway, or was not allowed to read it (CORS / no network)"
+— instead of pretending the model does not exist. **Test the connection** in the
+settings sheet prints the answer from the gateway, and the key field is optional
+in both routes; it is only written to `localStorage` if you tick the box.
+
+To be explicit: a static page cannot host the proxy. If the published build says
+offline, the honest fixes are (a) run it locally, or (b) put the ten-line
+`server/raviApi.ts` on any node host and point the base URL at it.
+
 ## The research desk (MCP)
 
 The narrator writes fiction about real things, and real things get believed or
