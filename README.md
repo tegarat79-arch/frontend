@@ -15,6 +15,17 @@ returns on every turn.
 همان فایل تک‌فایلی بازی است؛ همه‌چیز (فونت، داده، موتور) داخلش است و آفلاین هم
 اجرا می‌شود.
 
+اگر Pages هنوز روشن نیست، دو راه فوری:
+
+| راه | لینک |
+|---|---|
+| CDN (بدون تنظیم) | <https://cdn.jsdelivr.net/gh/tegarat79-arch/frontend@v0.1.2/site/index.html> |
+| دانلود | ریلیز [`v0.1.2`](https://github.com/tegarat79-arch/frontend/releases/tag/v0.1.2) → Source code (zip) → `site/index.html` |
+
+روشن‌کردن لینک رسمی، یک کلیک است: **Settings → Pages → Source: GitHub Actions**.
+بعد از آن، هر push روی `main` (یا `gh workflow run pages.yml`) سایت را به‌روز
+می‌کند.
+
 ## Play it without installing anything
 
 The whole game is **one self-contained HTML file**. The Pages workflow builds it
