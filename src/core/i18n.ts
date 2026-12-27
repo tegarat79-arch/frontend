@@ -150,6 +150,9 @@ export type Dict = {
   autoDirect: string
   autoDirectHint: string
   modelName: string
+  modelNameHint: string
+  modelNotListed: string
+  modelListed: string
   apiKey: string
   apiKeyHint: string
   noKeyNeeded: string
@@ -357,6 +360,10 @@ export const fa: Dict = {
   autoDirectHint:
     'روی هاست ثابت (GitHub Pages، فایل لوکال) سروری وجود ندارد؛ این گزینه به‌جای روایت آفلاین، دروازه را مستقیم صدا می‌زند.',
   modelName: 'نام مدل',
+  modelNameHint:
+    'هر شناسه‌ای که اینجا بنویسی، اگر سرویس همان را داشته باشد، دقیقاً همان استفاده می‌شود. اگر نداشته باشد، برنامه از فهرستِ رایگان خودش یکی برمی‌دارد.',
+  modelNotListed: 'این شناسه در فهرستِ سرویس نیست',
+  modelListed: 'در فهرستِ سرویس هست',
   apiKey: 'کلید',
   apiKeyHint: 'کلید فقط در حافظهٔ همین مرورگر میماند و در فایل بازی ذخیره نمیشود.',
   noKeyNeeded: 'بدون کلید کار می‌کند',
@@ -562,6 +569,10 @@ export const en: Dict = {
   autoDirect: 'If there is no server, try direct',
   autoDirectHint: 'A static host (GitHub Pages, a local file) has no API. This asks the gateway directly instead of falling back to offline prose.',
   modelName: 'Model name',
+  modelNameHint:
+    'Whatever id you write here is used exactly as written when the service lists it. If it does not, the app picks one from its own free list.',
+  modelNotListed: 'not in the service catalogue',
+  modelListed: 'in the service catalogue',
   apiKey: 'Key',
   apiKeyHint: 'The key stays in this browser memory and never enters a save file.',
   noKeyNeeded: 'Works without a key',

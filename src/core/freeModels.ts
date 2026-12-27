@@ -107,26 +107,14 @@ export function pickModel(
     .map((entry) => (typeof entry?.id === 'string' ? entry.id : ''))
     .filter((id): id is string => id.length > 0)
   const wanted = preferred?.trim()
-  // A model the player picked from *our* list is their call, and it is respected —
-  // except the auto router. Its upstream changes per request, and one of those
-  // upstreams imposes a 16 000-character prompt ceiling that rejected every scene
-  // this build sent it (`413 PAYLOAD_TOO_LARGE`, "free Classic API"). A concrete id
-  // is a promise; "auto" is a lottery with a different rulebook every draw.
-  if (
-    wanted &&
-    ids.includes(wanted) &&
-    !wanted.startsWith('kilo-auto/') &&
-    FREE_MODELS.some((model) => model.id === wanted)
-  ) {
-    return wanted
-  }
-  // Anything else that still lists is tried after the ones we know answer with
-  // prose. A remembered exotic id (an older default, a hand-typed one) must not
-  // get in front of a model that was measured to work — that is exactly how a
-  // working gateway produced empty turns.
+  // A model id the player typed in Settings is their call, and it is used as long as
+  // the gateway says it has it. The old rule ("only ids from our own list are
+  // honoured") silently replaced a hand-typed model with the default, which makes the
+  // field in Settings a decoration. An id that has been retired is a different thing:
+  // it is not in the catalogue, and `known` below takes over.
+  if (wanted && ids.includes(wanted)) return wanted
   const known = FREE_MODELS.map((model) => model.id).find((id) => ids.includes(id))
   if (known) return known
-  if (wanted && ids.includes(wanted)) return wanted
   const auto = ids.includes('kilo-auto/free') ? 'kilo-auto/free' : undefined
   const free = rows.find(
     (entry) =>

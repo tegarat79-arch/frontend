@@ -232,6 +232,18 @@ export function SettingsSheet({
             value={settings.model}
             onChange={(event) => onUpdate({ ...settings, model: event.target.value })}
           />
+          {catalog.status === 'ok' && settings.model.trim() ? (
+            // The catalogue is the ground truth for "does this id exist here", so
+            // the field says so instead of letting a typo fail in the middle of a
+            // scene. A model the catalogue does not list is not a scandal — it may
+            // belong to another host — hence a note, not an error.
+            <small data-state={catalog.free.includes(settings.model.trim()) ? 'ok' : 'warn'}>
+              {catalog.free.includes(settings.model.trim())
+                ? t(lang, 'modelListed')
+                : t(lang, 'modelNotListed')}
+            </small>
+          ) : null}
+          <small>{t(lang, 'modelNameHint')}</small>
         </label>
 
         <div className="settings__row settings__row--reset">
