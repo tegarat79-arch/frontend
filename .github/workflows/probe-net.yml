@@ -1,8 +1,6 @@
 name: Probe network
 on:
   workflow_dispatch:
-  push:
-    branches: [arena/0e1dca00-frontend]
 permissions:
   contents: read
   issues: write

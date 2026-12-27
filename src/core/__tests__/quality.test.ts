@@ -137,3 +137,16 @@ describe('the prose measured against itself', () => {
     expect(quality.cut).toBe(0)
   })
 })
+
+describe('an English field in a Persian scene', () => {
+  it('is dropped, not translated and not shown', async () => {
+    const { applyDelta } = await import('../engine.ts')
+    const state = seedState('fa', 21)
+    const before = state.scene.weather?.fa
+    const next = applyDelta(state, {
+      scene: { weather: { fa: 'Clear', en: 'Clear' }, place: { fa: 'the roof', en: 'the roof' } },
+    } as never)
+    expect(next.scene.weather?.fa).toBe(before)
+    expect(next.scene.place.fa).toBe(state.scene.place.fa)
+  })
+})
