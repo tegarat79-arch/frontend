@@ -4,38 +4,47 @@ on:
   workflow_dispatch:
   push:
     branches: [arena/0e1dca00-frontend]
+permissions:
+  contents: read
+  issues: write
 jobs:
   probe:
     runs-on: ubuntu-latest
     steps:
-      - name: Kilo preflight
+      - name: Collect
         run: |
-          echo "== OPTIONS =="
+          OUT=/tmp/out.txt
+          : > $OUT
+          say() { echo "$@" | tee -a $OUT; }
+          say "== KILO OPTIONS =="
           curl -s -i -X OPTIONS 'https://api.kilo.ai/api/gateway/chat/completions' \
             -H 'Origin: https://tegarat79-arch.github.io' \
             -H 'Access-Control-Request-Method: POST' \
-            -H 'Access-Control-Request-Headers: authorization,content-type' | head -30
-          echo "== GET models =="
+            -H 'Access-Control-Request-Headers: authorization,content-type' | head -25 >> $OUT
+          say "== KILO GET models =="
           curl -s -i 'https://api.kilo.ai/api/gateway/models' \
             -H 'Origin: https://tegarat79-arch.github.io' \
-            -H 'Authorization: Bearer anonymous' | head -25
-      - name: Kilo chat
-        run: |
+            -H 'Authorization: Bearer anonymous' | head -20 >> $OUT
+          say "== KILO POST chat =="
           curl -s -i -X POST 'https://api.kilo.ai/api/gateway/chat/completions' \
             -H 'Origin: https://tegarat79-arch.github.io' \
             -H 'Authorization: Bearer anonymous' \
             -H 'Content-Type: application/json' \
-            -d '{"model":"upstage/solar-mini-4-5-free","messages":[{"role":"user","content":"ping"}],"max_tokens":8,"reasoning":{"enabled":false}}' | head -40
-      - name: Pollinations preflight
-        run: |
-          echo "== OPTIONS =="
+            -d '{"model":"upstage/solar-mini-4-5-free","messages":[{"role":"user","content":"ping"}],"max_tokens":8,"reasoning":{"enabled":false}}' | head -30 >> $OUT
+          say "== POLLINATION OPTIONS =="
           curl -s -i -X OPTIONS 'https://text.pollinations.ai/openai' \
             -H 'Origin: https://tegarat79-arch.github.io' \
             -H 'Access-Control-Request-Method: POST' \
-            -H 'Access-Control-Request-Headers: content-type' | head -30
-      - name: Pollinations chat
-        run: |
+            -H 'Access-Control-Request-Headers: content-type' | head -25 >> $OUT
+          say "== POLLINATION POST chat =="
           curl -s -i -X POST 'https://text.pollinations.ai/openai' \
             -H 'Origin: https://tegarat79-arch.github.io' \
             -H 'Content-Type: application/json' \
-            -d '{"model":"openai-fast","messages":[{"role":"user","content":"ping"}],"max_tokens":8}' | head -40
+            -d '{"model":"openai-fast","messages":[{"role":"user","content":"ping"}],"max_tokens":8}' | head -30 >> $OUT
+          wc -c $OUT
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          BODY=$(jq -Rs . < /tmp/out.txt)
+          gh issue create --repo "${{ github.repository }}" --title "net-probe" --body-file /tmp/out.txt || true
