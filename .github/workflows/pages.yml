@@ -42,7 +42,11 @@ jobs:
           Ravi (راوی) — this folder is the whole game: index.html is a single
           self-contained file. Open it, or serve it with any static server.
           TXT
+      # enablement: true lets the workflow itself turn Pages on (source: Actions),
+      # so a fresh clone of this repo needs no manual setting to go live.
       - uses: actions/configure-pages@v5
+        with:
+          enablement: true
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
