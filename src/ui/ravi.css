@@ -2760,6 +2760,25 @@ button:disabled {
   color: var(--dsh-red-400);
 }
 
+/* Between asking and knowing: quiet, not a verdict. */
+.thread__empty[data-state='probing'],
+.thread__empty[data-state='writing'] {
+  color: var(--dsh-label-quaternary);
+  animation: thread-breathe 1.6s ease-in-out infinite;
+}
+
+@keyframes thread-breathe {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .thread__empty[data-state='probing'],
+  .thread__empty[data-state='writing'] {
+    animation: none;
+  }
+}
+
 /* The narrator is gone: say what happened, offer the two useful buttons. */
 .notice--offline {
   display: flex;

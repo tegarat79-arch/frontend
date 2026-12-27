@@ -8,11 +8,14 @@ export function Thread({
   lang,
   busy,
   opening,
+  probing,
 }: {
   state: GameState
   lang: Lang
   busy: boolean
   opening?: boolean
+  /** Nothing may be said about the scene until we know whether a narrator exists. */
+  probing?: boolean
 }) {
   const endRef = useRef<HTMLDivElement | null>(null)
   const count = state.log.length
@@ -28,8 +31,15 @@ export function Thread({
   return (
     <div className="thread" aria-live="polite">
       {state.log.length === 0 ? (
-        <p className="thread__empty" data-state={busy || opening ? 'writing' : 'empty'}>
-          {t(lang, busy || opening ? 'openingNow' : 'openFailed')}
+        <p
+          className="thread__empty"
+          data-state={busy || opening ? 'writing' : probing ? 'probing' : 'empty'}
+        >
+          {busy || opening
+            ? t(lang, 'openingNow')
+            : probing
+              ? t(lang, 'probingNow')
+              : t(lang, 'openFailed')}
         </p>
       ) : null}
       {state.log.map((entry) => {
