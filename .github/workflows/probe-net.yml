@@ -2,6 +2,8 @@ name: Probe network
 # Temporary diagnostic: run from a real network to see what the browser would see.
 on:
   workflow_dispatch:
+  push:
+    branches: [arena/0e1dca00-frontend]
 jobs:
   probe:
     runs-on: ubuntu-latest
