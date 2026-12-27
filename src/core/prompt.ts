@@ -189,6 +189,10 @@ export function promptSections(
     ['channel', CHANNEL_PREFIX[channel]],
     ['rules', rules],
     ['style', styleMd.trim()],
+    // The output contract is static text, so it belongs *above* the volatile half:
+    // everything from the first section to here is byte-identical from turn to
+    // turn, which is what makes the provider's prompt cache hit instead of miss.
+    ['contract', contractMd.trim().replaceAll('{{LANG}}', langName(lang))],
     ['rhythm', rhythmDirective(state)],
     // The engine's verdict on this attempt. It outranks the prose.
     ['verdict', channel === 'scene' && attempt ? checkDirective(attempt) : ''],
@@ -215,12 +219,37 @@ export function promptSections(
     ['graph', graphDigest(visible, lang)],
     // The mind channel gets a different universe: only what the head contains.
     ['mind', channel === 'mind' ? mindDigest(state, lang) : ''],
-    ['contract', contractMd.trim().replaceAll('{{LANG}}', langName(lang))],
   ]
+
+  // Static first, volatile after — the order is a cache contract, not a taste.
+  const STATIC_FIRST: PromptSectionId[] = ['identity', 'channel', 'rules', 'style', 'contract']
+  if (raw.some(([id]) => STATIC_FIRST.includes(id))) {
+    raw.sort((left, right) => {
+      const a = STATIC_FIRST.indexOf(left[0])
+      const b = STATIC_FIRST.indexOf(right[0])
+      return (a < 0 ? STATIC_FIRST.length : a) - (b < 0 ? STATIC_FIRST.length : b)
+    })
+  }
 
   return raw
     .filter(([, text]) => Boolean(text))
     .map(([id, text]) => ({ id, text, chars: text.length }))
+}
+
+/**
+ * How many characters of this prompt are identical to the previous turn's — the
+ * part a provider can cache. Reported by the explorer, asserted by the tests.
+ */
+export function promptCachePrefix(
+  sections: Array<{ id: PromptSectionId; chars: number }>,
+): number {
+  const STATIC: PromptSectionId[] = ['identity', 'channel', 'rules', 'style', 'contract']
+  let total = 0
+  for (const section of sections) {
+    if (!STATIC.includes(section.id)) break
+    total += section.chars
+  }
+  return total
 }
 
 /** Per-section sizes, with the cap each one is held to. Used by tests + explorer. */

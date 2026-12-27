@@ -16,7 +16,7 @@
 import { describe, expect, it } from 'vitest'
 import { seedState } from '../content.ts'
 import { CHRONICLE_KEEP, OPENING_LINES, chronicleDigest, rememberTurn } from '../chronicle.ts'
-import { PROMPT_TOTAL_CAP, buildSystemPrompt, promptReport } from '../prompt.ts'
+import { PROMPT_TOTAL_CAP, buildSystemPrompt, promptCachePrefix, promptReport } from '../prompt.ts'
 import { runTurn } from '../turn.ts'
 import type { NarratorTransport } from '../transport.ts'
 import type { GameState } from '../types.ts'
@@ -131,6 +131,12 @@ describe('two hundred turns later', () => {
         expect(b.text.includes(a.text.slice(0, 400)), `${a.id} inside ${b.id}`).toBe(false)
       }
     }
+    // The static half must come first and be contiguous, or the provider's prompt
+    // cache never hits and every turn pays for the whole instruction set again.
+    const order = report.sections.map((section) => section.id)
+    expect(order.slice(0, 5)).toEqual(['identity', 'channel', 'rules', 'style', 'contract'])
+    expect(promptCachePrefix(report.sections)).toBeGreaterThan(25_000)
+
     // The mind channel is a smaller universe: no gear, no world digest, no ledger
     // of favours, and no offscreen fact it never learned.
     const mind = promptReport(draft, 'mind')

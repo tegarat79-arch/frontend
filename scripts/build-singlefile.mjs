@@ -30,18 +30,24 @@ let out = html
   .replace(/\s*<script[^>]*src="[^"]*"[^>]*><\/script>/g, '')
   .replace(/\s*<link[^>]*rel="stylesheet"[^>]*>/g, '')
 
-out = out.replace(
-  '</head>',
-  `  <style>\n${css}\n  </style>\n  </head>`,
-)
-out = out.replace(
-  '</body>',
-  `  <script type="module">\n${safeJs}\n  </script>\n  </body>`,
-)
+// NOTE: a *function* replacer, not a string.
+//
+// A string replacement interprets `$&`, `$'` and friends. Minified React contains
+// `$&` (a variable called `$` inside a bitwise expression), so passing the bundle
+// as a replacement string silently injected `</body>` into the middle of the code
+// — five times — and the single file died on `Unexpected token '<'` while the dev
+// server was perfectly fine. The function form treats the text literally.
+out = out.replace('</head>', () => `  <style>\n${css}\n  </style>\n  </head>`)
+out = out.replace('</body>', () => `  <script type="module">\n${safeJs}\n  </script>\n  </body>`)
 out = out.replace(
   '<title>',
   '<!-- Single-file build of راوی. Open directly; the narrator runs offline here. -->\n    <title>',
 )
+
+// Post-condition: the only `</body>` in the file must be the real one at the end.
+if (out.indexOf('</body>') !== out.lastIndexOf('</body>')) {
+  throw new Error('the bundle contains a stray </body> — refusing to write a broken single file')
+}
 
 const target = new URL('ravi-standalone.html', DIST)
 await writeFile(target, out, 'utf8')
