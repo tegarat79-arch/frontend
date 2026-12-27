@@ -23,6 +23,7 @@ import {
   createDirectTransport,
   createProxyTransport,
   lookupViaProxy,
+  probeDirect,
   probeNarrator,
 } from '../core/transport.ts'
 import { applyOrigin } from '../core/origin.ts'
@@ -104,29 +105,78 @@ export function useGame(seed?: number): GameApi {
   // engine narrates offline immediately instead of holding the player for the
   // length of a request that is going to fail; the probe retries, so a gateway
   // that comes back is picked up without a reload.
+  /**
+   * Which door the narrator uses.
+   *
+   * 1. direct mode — ask the gateway itself;
+   * 2. proxy mode — ask our own /api/health, which is what the dev server offers;
+   * 3. if the proxy is not there (any static host: Pages, file://, a CDN) and
+   *    autoDirect is on, ask the gateway directly and *stay* there. The published
+   *    build has no server, and "offline" was the wrong answer to that.
+   */
   useEffect(() => {
     let cancelled = false
-    const probe = () => {
-      void probeNarrator()
-        .then((result) => {
-          if (cancelled) return
-          setHealth((previous) =>
-            previous.mode === 'model' && result.mode === 'offline' && !result.detail
-              ? previous
-              : (result as Health),
-          )
-        })
-        .catch(() => {
-          if (!cancelled) setHealth({ mode: 'offline' })
-        })
+
+    const settle = (result: Health) => {
+      if (cancelled) return
+      setHealth((previous) =>
+        previous.mode === 'model' && result.mode === 'offline' && !result.detail ? previous : result,
+      )
     }
-    probe()
-    const timer = setInterval(probe, 45_000)
+
+    /**
+     * Keep the settings that made a direct probe succeed: the route, and the
+     * model the gateway actually listed. Otherwise the next reload asks for a
+     * model id the catalogue may have dropped since.
+     */
+    const adopt = (result: Health) => {
+      if (result.mode !== 'model') return
+      if (settings.mode === 'direct' && (!result.model || result.model === settings.model)) return
+      setSettings((current) => {
+        const next: ProviderSettings = {
+          ...current,
+          mode: 'direct',
+          ...(result.model ? { model: result.model } : {}),
+        }
+        saveSettings(next)
+        return next
+      })
+    }
+
+    const probe = async () => {
+      if (settings.mode === 'direct') {
+        const direct = await probeDirect(settings)
+        adopt(direct)
+        settle(direct)
+        return
+      }
+      const proxied = await probeNarrator()
+      if (proxied.mode === 'model') {
+        settle(proxied)
+        return
+      }
+      if (settings.autoDirect !== false) {
+        const direct = await probeDirect(settings)
+        if (direct.mode === 'model') {
+          // Persist the switch: the next reload should not spend a round trip
+          // discovering that this host has no API.
+          adopt(direct)
+          settle(direct)
+          return
+        }
+        settle({ ...direct, detail: direct.detail ?? proxied.detail })
+        return
+      }
+      settle(proxied)
+    }
+
+    void probe()
+    const timer = setInterval(() => void probe(), 45_000)
     return () => {
       cancelled = true
       clearInterval(timer)
     }
-  }, [settings.mode, settings.baseUrl, settings.model])
+  }, [settings.mode, settings.baseUrl, settings.model, settings.apiKey, settings.autoDirect, settings])
 
   // Every turn writes the session it belongs to, and refreshes the shelf entry so
   // the sidebar can say where that run currently is.
@@ -152,7 +202,10 @@ export function useGame(seed?: number): GameApi {
         // state for the next turn, never inside this one.
         // No transport when the probe says there is nothing to talk to: the
         // offline narrator answers at once and the badge stays honest.
-        const online = settings.mode === 'direct' || health.mode === 'model'
+        // A probe that has already said "offline" for a known reason (CORS, a
+        // rejected key) must not make the player wait out a 40-second timeout on
+        // every turn: the fallback answers immediately and the badge explains why.
+        const online = health.mode === 'model' || (settings.mode === 'direct' && !health.detail)
         const outcome = await runTurn(state, trimmed, card, {
           ...(online ? { transport } : {}),
           channel,

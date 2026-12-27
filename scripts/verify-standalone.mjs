@@ -11,6 +11,11 @@
  * It also asserts the two promises that are easy to break in a refactor:
  *   · the narrator answers without any model (the labelled offline narrator),
  *   · the status sheet shows competences as prose, with no figure anywhere.
+ *
+ * One request is *expected*: the boot probe to the gateway's `/models`, because
+ * the app is supposed to try the model before it settles for the offline voice.
+ * That probe is aborted here, so this also proves the honest failure path — the
+ * badge says offline and the settings sheet says why, rather than hanging.
  */
 
 import { existsSync } from 'node:fs'
@@ -58,10 +63,14 @@ try {
   // The point of the exercise: no network at all.
   await page.setRequestInterception(true)
   const outside = []
+  const probes = []
+  const GATEWAY = 'https://api.kilo.ai/api/gateway/'
   page.on('request', (request) => {
     const url = request.url()
     const local = url.startsWith('file:') || url.startsWith('data:') || url.startsWith('blob:')
-    if (!local) outside.push(url)
+    if (url.startsWith(GATEWAY)) probes.push(url)
+    else if (!local) outside.push(url)
+    // Everything is cut, including the gateway: the point is the fallback.
     if (local) request.continue()
     else request.abort()
   })
@@ -71,6 +80,8 @@ try {
   await page.goto(pathToFileURL(FILE).href, { waitUntil: 'load' })
   await page.waitForSelector('.origin__panel', { timeout: 20_000 })
   console.log('✓ the form opens from file:// with no server')
+  if (probes.length) console.log(`✓ it asked the gateway first (${probes[0]})`)
+  else fail('the app never probed the gateway — it gave up before trying the model')
 
   await page.type('.origin__field[data-field="name"] input', origin.name)
   await page.type('.origin__field[data-field="past"] textarea', origin.past)
@@ -79,6 +90,26 @@ try {
   await page.waitForSelector('.composer__field textarea', { timeout: 20_000 })
   await page.waitForSelector('.thread .turn--narrator', { timeout: 20_000 })
   console.log('✓ a session starts and the narrator speaks')
+
+  // The probe was cut, so the app must say so — not sit on a spinner, and not
+  // claim the model is answering.
+  await page.waitForFunction(() => Boolean(document.querySelector('.sidebar__model[data-mode]')), {
+    timeout: 20_000,
+  })
+  const badge = await page.evaluate(() => {
+    const node = document.querySelector('.sidebar__model[data-mode]')
+    return {
+      mode: node?.getAttribute('data-mode') ?? '',
+      text: (node?.textContent ?? '').replace(/\s+/g, ' ').trim(),
+      title: node?.getAttribute('title') ?? '',
+    }
+  })
+  if (badge.mode === 'offline' && /آفلاین|offline/i.test(badge.text)) {
+    console.log(`✓ the badge is honest after the cut probe: ${badge.text}`)
+    console.log(`  (${badge.title})`)
+  } else {
+    fail(`the badge claims a model after a failed probe: ${badge.mode} / ${badge.text}`)
+  }
 
   for (const [index, text] of turns.entries()) {
     const before = await page.$$eval('.thread .turn--narrator', (nodes) => nodes.length)
@@ -132,9 +163,9 @@ try {
   console.log('✓ screenshot: docs/shots/09-standalone-file.png')
 
   if (outside.length) {
-    fail(`the page tried to reach the network: ${outside.slice(0, 3).join(', ')}`)
+    fail(`the page reached past the gateway: ${outside.slice(0, 3).join(', ')}`)
   } else {
-    console.log('✓ no request left the file — fonts, data and engine are all inside it')
+    console.log('✓ nothing but the gateway probe left the file — fonts, data and engine are inside it')
   }
   if (errors.length) fail(`page errors: ${errors.slice(0, 3).join(' | ')}`)
   else console.log('✓ no page errors')
