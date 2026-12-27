@@ -21,6 +21,7 @@ export type Dict = {
   status: string
   missions: string
   events: string
+  eventsEmpty: string
   missionsEmpty: string
   actions: string
   actionsHint: string
@@ -212,6 +213,7 @@ export const fa: Dict = {
   status: 'وضعیت',
   missions: 'ماموریت‌ها',
   events: 'رخدادها',
+  eventsEmpty: 'هنوز چیزی در جریان نیست — دنیا در حال راه‌انداختن خودش است.',
   missionsEmpty: 'هیچ نخی باز نیست؛ باید خودت یکی پیدا کنی.',
   actions: 'کارهای در دسترس',
   actionsHint: 'نگهداشتن انگشت یا بردن نشانگر روی هر کارت، توضیحش را باز میکند.',
@@ -290,7 +292,7 @@ export const fa: Dict = {
   steps: 'گامها',
   stake: 'اگر کوتاهی کنی',
   openThread: 'باز کن',
-  jumpTo: 'رفتن سراغش',
+  jumpTo: 'بروم ببینم چه خبر است',
   statusOpen: 'باز',
   active: 'در جریان',
   done: 'انجامشده',
@@ -405,6 +407,7 @@ export const en: Dict = {
   status: 'Status',
   missions: 'Missions',
   events: 'Events',
+  eventsEmpty: 'Nothing is in motion yet — the world is still winding itself up.',
   missionsEmpty: 'No open thread yet. You will have to find one.',
   actions: 'What you can do',
   actionsHint: 'Hover or press and hold a card to read what it costs.',
@@ -483,7 +486,7 @@ export const en: Dict = {
   steps: 'Steps',
   stake: 'If you do nothing',
   openThread: 'Open',
-  jumpTo: 'Go there',
+  jumpTo: 'Go and see',
   statusOpen: 'Open',
   active: 'Active',
   done: 'Done',
@@ -503,7 +506,7 @@ export const en: Dict = {
   collapseSidebar: 'Collapse sidebar',
   expandSidebar: 'Expand sidebar',
   expandRail: 'Show missions',
-  railSheet: 'Missions and events',
+  railSheet: 'Events',
   resizeHint: 'Drag to resize',
   resetWidths: 'Reset widths',
   resetProvider: 'Reset route and model',

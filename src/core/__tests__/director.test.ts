@@ -272,8 +272,7 @@ describe('turns under the director', () => {
         source: 'model',
       }),
     })
-    expect(next.cards.length).toBeGreaterThanOrEqual(3)
-    expect(next.cards.length).toBeLessThanOrEqual(5)
+    expect(next.cards).toHaveLength(3)
   })
 
   it('keeps the model cards when the model writes them', async () => {
@@ -290,7 +289,10 @@ describe('turns under the director', () => {
         source: 'model',
       }),
     })
-    expect(next.cards.map((entry) => entry.id)).toEqual(['custom'])
+    // The model's card leads the row; the compiler fills it to three from the
+    // state the turn produced, because the row is always three.
+    expect(next.cards[0]?.id).toBe('custom')
+    expect(next.cards).toHaveLength(3)
   })
 
   it('lets the offline narrator escalate or breathe with the beat', () => {

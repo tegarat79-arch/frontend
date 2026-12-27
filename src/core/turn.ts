@@ -119,6 +119,29 @@ function mindDrift(state: GameState): GameState {
   }
 }
 
+
+/**
+ * The action row is three cards, always.
+ *
+ * A row that grows to five pushes the prose off the screen; a row that shrinks to
+ * one hides an option the situation really offered. The model's cards come first
+ * because they were written for the scene it just wrote, and the compiler fills
+ * the rest from the state the turn actually produced — so the row is never empty,
+ * never longer than a line, and never the same twice by accident.
+ */
+function exactlyThree(preferred: ActionCard[] | undefined, state: GameState): ActionCard[] {
+  const chosen: ActionCard[] = []
+  const seen = new Set<string>()
+  for (const card of [...(preferred ?? []), ...composeCards(state)]) {
+    const key = `${card.kind}|${resolveLoc(card.title, 'fa')}`
+    if (seen.has(key)) continue
+    seen.add(key)
+    chosen.push(card)
+    if (chosen.length === 3) break
+  }
+  return chosen
+}
+
 export async function runTurn(
   state: GameState,
   input: string,
@@ -298,8 +321,8 @@ export async function runTurn(
     next = mindDrift({ ...next, turn: next.turn + 1 })
   }
 
-  // One compile, after the clock/cast/ledger have all moved.
-  next = { ...next, cards: modelCards ?? composeCards(next) }
+  // One compile, after the clock/cast/ledger have all moved, and always three.
+  next = { ...next, cards: exactlyThree(modelCards, next) }
 
   const place = next.scene.place
   next = appendEntry(

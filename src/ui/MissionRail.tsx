@@ -3,15 +3,6 @@ import { t } from '../core/i18n.ts'
 import type { Lang, Mission, MissionStatus } from '../core/types.ts'
 import { Reveal, RevealPanel } from './Reveal.tsx'
 
-const STATUS_KEY: Record<MissionStatus, keyof typeof import('../core/i18n.ts').fa> = {
-  active: 'active',
-  done: 'done',
-  failed: 'failed',
-  open: 'statusOpen',
-  merged: 'mergedInto',
-  expired: 'expired',
-}
-
 function Urgency({ level }: { level: number }) {
   return (
     <span className="urgency" aria-hidden="true" data-level={level}>
@@ -59,10 +50,9 @@ function ThreadItem({
               <Urgency level={mission.urgency} />
             </span>
             <span className="thread-item__preview">{resolveLoc(mission.summary, lang)}</span>
-            <span className="thread-item__place">
-              {resolveLoc(mission.place, lang) ||
-                t(lang, mission.kind === 'mission' ? 'missions' : 'events')}
-            </span>
+            {resolveLoc(mission.place, lang) ? (
+              <span className="thread-item__place">{resolveLoc(mission.place, lang)}</span>
+            ) : null}
             {mission.mergedInto ? (
               <span className="thread-item__merged">
                 ↳ {t(lang, 'mergedInto')}:{' '}
@@ -97,6 +87,14 @@ function ThreadItem({
   )
 }
 
+/**
+ * The rail is a log of what the world is doing, not a quest list.
+ *
+ * It used to have two sections — missions the player had accepted, and events. The
+ * missions were the reason the world felt like it was waiting: nothing happened
+ * until you picked a card. Now there is one list, it is written by the world, and
+ * the player reads it to catch up rather than to tick it off.
+ */
 export function MissionRail({
   missions,
   lang,
@@ -107,39 +105,20 @@ export function MissionRail({
   onJump: (mission: Mission) => void
 }) {
   const spent: MissionStatus[] = ['done', 'failed', 'merged', 'expired']
-  const byKind = (kind: Mission['kind']) =>
-    missions
-      .filter((mission) => mission.kind === kind)
-      .sort((a, b) => {
-        const rank = (mission: Mission) => (spent.includes(mission.status) ? 1 : 0)
-        if (rank(a) !== rank(b)) return rank(a) - rank(b)
-        return b.urgency - a.urgency
-      })
-  const missionList = byKind('mission')
-  const eventList = byKind('event')
+  const events = missions
+    .filter((mission) => mission.kind === 'event')
+    .sort((a, b) => {
+      const rank = (mission: Mission) => (spent.includes(mission.status) ? 1 : 0)
+      if (rank(a) !== rank(b)) return rank(a) - rank(b)
+      return b.urgency - a.urgency
+    })
 
   return (
     <div className="rail__body">
       <section className="rail__group">
-        <h2 className="rail__heading">{t(lang, 'missions')}</h2>
-        {missionList.length ? (
-          missionList.map((mission) => (
-            <ThreadItem
-              key={mission.id}
-              mission={mission}
-              missions={missions}
-              lang={lang}
-              onJump={onJump}
-            />
-          ))
-        ) : (
-          <p className="rail__empty">{t(lang, 'missionsEmpty')}</p>
-        )}
-      </section>
-      <section className="rail__group">
         <h2 className="rail__heading">{t(lang, 'events')}</h2>
-        {eventList.length ? (
-          eventList.map((mission) => (
+        {events.length ? (
+          events.map((mission) => (
             <ThreadItem
               key={mission.id}
               mission={mission}
@@ -149,17 +128,9 @@ export function MissionRail({
             />
           ))
         ) : (
-          <p className="rail__empty">{t(lang, 'missionsEmpty')}</p>
+          <p className="rail__empty">{t(lang, 'eventsEmpty')}</p>
         )}
       </section>
-      <p className="rail__legend">
-        {t(lang, 'holdHint')} · {t(lang, 'status')}:{' '}
-        {(['active', 'open', 'merged', 'expired'] as MissionStatus[]).map((status) => (
-          <span key={status} data-status={status} className="rail__legend-item">
-            {t(lang, STATUS_KEY[status])}
-          </span>
-        ))}
-      </p>
     </div>
   )
 }

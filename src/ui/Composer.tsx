@@ -12,7 +12,7 @@ export function Composer({
   onOpenInventory,
   onOpenStatus,
   onOpenMind,
-  onOpenMissions,
+  onOpenEvents,
   channel,
 }: {
   lang: Lang
@@ -23,7 +23,7 @@ export function Composer({
   onOpenInventory: () => void
   onOpenStatus: () => void
   onOpenMind: () => void
-  onOpenMissions?: () => void
+  onOpenEvents?: () => void
   channel: Channel
 }) {
   const areaRef = useRef<HTMLTextAreaElement | null>(null)
@@ -86,15 +86,15 @@ export function Composer({
               <IconSpark size={14} />
               {t(lang, 'mindButton')}
             </button>
-            {onOpenMissions ? (
+            {onOpenEvents ? (
               <button
                 type="button"
-                className="pill pill--missions"
-                data-pill="missions"
-                onClick={onOpenMissions}
+                className="pill pill--events"
+                data-pill="events"
+                onClick={onOpenEvents}
               >
                 <IconTarget size={14} />
-                {t(lang, 'missions')}
+                {t(lang, 'events')}
               </button>
             ) : null}
           </div>

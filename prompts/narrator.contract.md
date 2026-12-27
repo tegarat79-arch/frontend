@@ -17,8 +17,6 @@ Reply with **one** JSON object and nothing else, inside a ```json fence:
     ],
     "removeItems": [{ "id": "iodine", "qty": 1 }],
     "relations": [{ "id": "mira", "stance": 5, "trust": -10, "note": { "fa": "…", "en": "…" } }],
-    "missions": [{ "id": "water-first", "status": "active", "urgency": 3, "stepDone": ["reach"] }],
-    "mergeMissions": [{ "id": "the-bus", "mergedInto": "water-first" }],
     "facts": [
       {
         "id": "karim-quota",
@@ -100,10 +98,11 @@ are called: the player's declared intent, the band (`sure`, `likely`, `risky`,
   stance and trust are then recomputed from the ledger, so a decision you did not
   earn will contradict the numbers. A character's own `drives` decide how hard an
   act lands; you do not need to compute that.
-- `cards` **replaces** the whole action row. Always return 3–5 cards that fit the
-  situation you just wrote, in the player's language, each one a thing a person
-  could actually do in the next ten minutes. Never reuse an id for a different
-  action.
+- `cards` **replaces** the whole action row. Return exactly **three** cards that
+  fit the situation you just wrote — the situation after this turn, not before it —
+  in the player's language, each one a thing a person could actually do in the next
+  ten minutes. Never reuse an id for a different action, never repeat the action the
+  player just took, and never spend a card on a summary of the scene.
 - Patch only ids that exist in STATE. Everything new goes in `addItems`,
   `addMissions` or `addConditions`.
 - Every `{ "fa": …, "en": … }` pair must carry the same meaning in both
@@ -117,11 +116,13 @@ are called: the player's declared intent, the band (`sure`, `likely`, `risky`,
   two or three things the whole story stands on.
 - `resolveFacts` closes entries the scene has spent. Do not resolve something that
   is still pulling.
-- `mergeMissions` absorbs one thread into another when the story makes them one
-  thing ("the bus" becomes part of "water before noon"). The absorbed thread is
-  not deleted: it keeps a pointer to its host and stays visible in the rail. Use
-  it instead of silently dropping a thread, and prefer it over opening a thread
-  that is really the same thread with a new name.
+- **There are no objectives.** The player is not given a quest log and nothing in
+  the interface is theirs to complete. `addMissions` with `kind: "event"` is how you
+  record something *the world* is doing — a pump being cut, a bus running, a queue
+  forming, a man asking after a name — with no owner and no reward. Write events in
+  the third person about the world, never as instructions to the player, and let
+  them change while the player is elsewhere. `missions` patches (status/urgency)
+  apply to those events only.
 - `characters` lets the cast act on its own: move someone `offstage`, let them
   arrive (`present`), change how hard they are pushing toward the player (`pull`),
   or move their private clock (`agendaProgress`). Never rewrite their drives; you

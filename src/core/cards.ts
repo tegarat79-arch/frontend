@@ -14,6 +14,11 @@ import { resolveLoc } from './loc.ts'
 import { isSpent } from './missions.ts'
 import type { ActionCard, GameState, Loc } from './types.ts'
 
+/**
+ * The compiler may hold five candidates; the row above the composer shows three.
+ * Five lets the ranking do its job (a body-need card can outrank a weaker
+ * conversational one), and `exactlyThree` in `turn.ts` is what the player sees.
+ */
 const MAX_CARDS = 5
 
 const t = (fa: string, en: string): Loc => ({ fa, en })

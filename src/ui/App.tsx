@@ -27,7 +27,7 @@ import { StatusPanel } from './StatusPanel.tsx'
 import { Thread } from './Thread.tsx'
 import { useGame } from './useGame.ts'
 
-type Drawer = 'inventory' | 'status' | 'mind' | 'missions' | 'settings' | null
+type Drawer = 'inventory' | 'status' | 'mind' | 'events' | 'settings' | null
 
 export function App({ seed }: { seed?: number } = {}) {
   const game = useGame(seed)
@@ -278,7 +278,7 @@ export function App({ seed }: { seed?: number } = {}) {
               onOpenInventory={() => setDrawer('inventory')}
               onOpenStatus={() => setDrawer('status')}
               onOpenMind={() => setDrawer('mind')}
-              onOpenMissions={() => setDrawer('missions')}
+              onOpenEvents={() => setDrawer('events')}
               channel={game.channel}
             />
           </div>
@@ -302,7 +302,7 @@ export function App({ seed }: { seed?: number } = {}) {
                 if (event.key === 'ArrowRight') resizeBy('rail', -16)
               }}
             />
-            <aside className="col col--rail" aria-label={t(lang, 'missions')}>
+            <aside className="col col--rail" aria-label={t(lang, 'events')}>
               <div className="col__head">
                 <button
                   type="button"
@@ -366,7 +366,7 @@ export function App({ seed }: { seed?: number } = {}) {
 
       {/* On a phone the rail would eat half the screen, so it becomes a drawer. */}
       <Sheet
-        open={drawer === 'missions'}
+        open={drawer === 'events'}
         title={t(lang, 'railSheet')}
         lang={lang}
         onClose={() => setDrawer(null)}

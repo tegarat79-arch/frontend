@@ -70,15 +70,19 @@ describe('applyDelta', () => {
     expect(mira?.trust).toBe(-100)
   })
 
-  it('marks mission steps done without dropping the others', () => {
+  it("patches an event's status and urgency without touching its neighbours", () => {
     const state = base()
-    const next = applyDelta(state, { missions: [{ id: 'water-first', stepDone: ['reach'] }] })
-    const mission = next.missions.find((entry) => entry.id === 'water-first')
-    expect(mission?.steps?.find((step) => step.id === 'reach')?.done).toBe(true)
-    expect(mission?.steps?.find((step) => step.id === 'deal')?.done).toBe(false)
+    const next = applyDelta(state, { missions: [{ id: 'water-first', status: 'failed', urgency: 0 }] })
+    const patched = next.missions.find((entry) => entry.id === 'water-first')
+    expect(patched?.status).toBe('failed')
+    expect(patched?.urgency).toBe(0)
+    // An event the player never touched keeps whatever the world gave it.
+    expect(next.missions.find((entry) => entry.id === 'the-bus')?.status).toBe(
+      state.missions.find((entry) => entry.id === 'the-bus')?.status,
+    )
   })
 
-  it('adds a new mission once and keeps it on replay', () => {
+  it('adds a new event once and keeps it on replay', () => {
     const state = base()
     const added = applyDelta(state, {
       addMissions: [

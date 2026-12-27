@@ -191,27 +191,26 @@ export function seedState(
   ]
 
   const missions: Mission[] = [
+    // An event, not a quest. The reservoir is already being fought over by people
+    // who do not need the player to turn up: Karim is selling from it, the council
+    // is closing the list at noon, and the clock in `expires` runs whether or not
+    // anyone in the story lifts a finger.
     mission({
       id: 'water-first',
-      kind: 'mission',
+      kind: 'event',
       title: { fa: 'آب، پیش از ظهر', en: 'Water, before noon' },
       summary: {
-        fa: 'مخزن محلهٔ شرقی دیشب سوراخ شد. اگر تا ظهر راهی پیدا نکنی، سه روز آب نداری.',
-        en: 'The east reservoir was punctured last night. No route by noon means three dry days.',
+        fa: 'مخزن محلهٔ شرقی دیشب سوراخ شد. کریم از سحر دارد از آن می‌فروشد و شورای انبار تا ظهر سهمیه‌ها را می‌بندد — با تو یا بی‌تو.',
+        en: 'The east reservoir was punctured last night. Karim has been selling from it since dawn, and the depot council closes the ration list at noon — with or without you.',
       },
       status: 'active',
       urgency: 3,
       place: { fa: 'مخزن شرقی', en: 'East reservoir' },
       links: ['sgt-karim', 'mira'],
       expires: { day: 1, time: '12:00' },
-      steps: [
-        { id: 'reach', title: { fa: 'خودت را به مخزن برسان', en: 'Get to the reservoir' }, done: false },
-        { id: 'deal', title: { fa: 'با کریم معامله کن یا از او رد شو', en: 'Deal with Karim, or get past him' }, done: false },
-        { id: 'carry', title: { fa: 'آب را برگردان', en: 'Carry the water back' }, done: false },
-      ],
       stake: {
-        fa: 'اگر نرسی، انبار تو را از فهرست سهمیه حذف میکند.',
-        en: 'Miss it, and the depot strikes you off the ration list.',
+        fa: 'تا ظهر یا سهمیه‌ها بسته می‌شود، یا کسی سهم کریم را می‌شکند و کوچه می‌شود دعوا.',
+        en: 'By noon the list closes, or someone breaks Karim\'s share open and the alley becomes a fight.',
       },
     }),
     mission({
