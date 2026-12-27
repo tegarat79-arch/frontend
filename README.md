@@ -115,10 +115,24 @@ settings sheet prints the answer from the gateway, and the key field is optional
 in both routes; it is only written to `localStorage` if you tick the box.
 
 **Check it yourself:** `https://tegarat79-arch.github.io/frontend/check.html` makes
-exactly that `GET /models` from your browser, prints the status, the number of
-models, the id the game would pick and the milliseconds it took, and can send one
-real narration turn — so if the game says offline while the check page is green,
-the build you opened is stale, not the gateway.
+exactly that `GET /models` from your browser and prints the status, the number of
+models, the id the game would pick and the milliseconds it took;
+`?narrate=1` also spends one real narration turn and shows the prose. Measured on
+2026-12-26 from the published origin: **486 models in ~400 ms**, and Solar Mini
+returning Persian prose in **1.5 s**. So if the game says offline while the check
+page is green, the build you opened is stale, not the gateway.
+
+**Two things that were measured, not guessed:**
+
+- `reasoning: {enabled: false, effort: "none"}` has to be in the request. Without
+  it `nvidia/nemotron-3.5-super-vl:free` spent its whole token budget on private
+  reasoning and answered `200` with `finish_reason: "length"` and
+  `content: null` — a narration that looks exactly like an offline one.
+- `upstage/solar-mini-4-5-free` is the default because it was the only free model
+  tried whose Persian came back clean (`google/gemma-3-27b-it:free`,
+  `z-ai/glm-5:free` and three others in the old list now answer
+  `404 model_not_found`; the app asks the gateway for the catalogue and keeps only
+  ids it was actually told about).
 
 To be explicit: a static page cannot host the proxy. If the published build says
 offline, the honest fixes are (a) run it locally, or (b) put the ten-line

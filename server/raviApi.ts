@@ -123,6 +123,9 @@ async function narrate(req: IncomingMessage, res: ServerResponse): Promise<void>
         temperature: body.temperature ?? 0.85,
         max_tokens: body.maxTokens ?? 900,
         messages: [{ role: 'system', content: body.system }, ...body.messages],
+        // Without this the gateway can spend the entire budget on private
+        // reasoning and answer 200 with `content: null` — measured, not guessed.
+        reasoning: { enabled: false, effort: 'none' },
       }),
     })
 

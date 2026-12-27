@@ -189,8 +189,11 @@ describe('gateway endpoints', () => {
     expect(modelsEndpoint('https://host/v1/models')).toBe('https://host/v1/models')
   })
 
-  it('ships Nemotron 3.5 Super VL as the default narrator', () => {
-    expect(DEFAULT_MODEL).toBe('nvidia/nemotron-3.5-super-vl:free')
+  it('ships the model whose Persian came back clean as the default narrator', () => {
+    // Measured against the live gateway: Solar Mini answered in 1.5 s with clean
+    // Persian; Nemotron mixed Latin and Cyrillic into the same sentence, and the
+    // auto-router spent its whole budget on reasoning and returned no prose.
+    expect(DEFAULT_MODEL).toBe('upstage/solar-mini-4-5-free')
     expect(FREE_MODELS.some((model) => model.id === DEFAULT_MODEL)).toBe(true)
     expect(KILO_BASE_URL).toBe('https://api.kilo.ai/api/gateway')
   })

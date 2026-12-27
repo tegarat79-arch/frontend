@@ -99,28 +99,60 @@ export function createProxyTransport(
   }
 }
 
+/**
+ * The request body for one narration attempt.
+ *
+ * `reasoning: {enabled:false}` is not decoration. Measured against the live
+ * gateway, `nvidia/nemotron-3.5-super-vl:free` spent the *whole* 220-token budget
+ * on its private reasoning and answered `finish_reason: "length"` with
+ * `content: null` — a working model, a successful HTTP 200, and nothing for the
+ * player to read. With reasoning turned off, the same prompt returned prose in
+ * 3.5 s. Prose is what a narrator is for; the thinking was never the product.
+ */
+function chatBody(
+  request: Pick<NarrateRequest, 'system' | 'messages'>,
+  config: ProviderConfig,
+  options: { reasoning: boolean; scale: number },
+): Record<string, unknown> {
+  const maxTokens = Math.round((config.maxTokens ?? 900) * options.scale)
+  return {
+    model: config.model,
+    temperature: config.temperature ?? 0.85,
+    max_tokens: maxTokens,
+    messages: [{ role: 'system', content: request.system }, ...request.messages],
+    ...(options.reasoning ? {} : { reasoning: { enabled: false, effort: 'none' } }),
+  }
+}
+
 export function createDirectTransport(config: ProviderConfig): NarratorTransport {
   return async (request) => {
     const url = chatEndpoint(config.baseUrl)
-    const response = await fetch(url, {
-      method: 'POST',
-      headers: {
-        'content-type': 'application/json',
-        // Kilo Gateway accepts `anonymous` for every `:free` model, which is why
-        // no personal key is required to play.
-        authorization: `Bearer ${config.apiKey?.trim() || ANONYMOUS_TOKEN}`,
-      },
-      body: JSON.stringify({
-        model: config.model,
-        temperature: config.temperature ?? 0.85,
-        max_tokens: config.maxTokens ?? 900,
-        messages: [{ role: 'system', content: request.system }, ...request.messages],
-      }),
-      // A reasoning `:free` model thinking through a long scene can sit quiet
-      // for half a minute; cutting at 40 s turned a working turn into an
-      // offline one, so give the gateway the room it actually uses.
-      signal: AbortSignal.timeout(config.timeoutMs ?? 55_000),
-    })
+    const signal = () => AbortSignal.timeout(config.timeoutMs ?? 55_000)
+    const send = (options: { reasoning: boolean; scale: number }) =>
+      fetch(url, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          // Kilo Gateway accepts `anonymous` for every `:free` model, which is
+          // why no personal key is required to play.
+          authorization: `Bearer ${config.apiKey?.trim() || ANONYMOUS_TOKEN}`,
+        },
+        body: JSON.stringify(chatBody(request, config, options)),
+        // A scene is long and prose is slow: cutting at 40 s turned working
+        // turns into offline ones, so the gateway gets the room it uses.
+        signal: signal(),
+      })
+
+    // Attempt 1: no reasoning, the configured budget. Attempt 2: a provider that
+    // does not accept the parameter at all. Attempt 3: twice the budget, for a
+    // model that reasons regardless of being told not to.
+    let response = await send({ reasoning: false, scale: 1 })
+    if (!response.ok && (response.status === 400 || response.status === 422)) {
+      const detail = await response.clone().text().catch(() => '')
+      if (/reasoning|unsupported|unknown|unrecognized/i.test(detail)) {
+        response = await send({ reasoning: true, scale: 1 })
+      }
+    }
 
     if (!response.ok) {
       const detail = await response.text().catch(() => '')
@@ -131,12 +163,32 @@ export function createDirectTransport(config: ProviderConfig): NarratorTransport
     }
 
     const payload = (await response.json()) as {
-      choices?: Array<{ message?: { content?: string } }>
+      choices?: Array<{
+        message?: { content?: string | null; reasoning?: string | null }
+        finish_reason?: string
+      }>
       model?: string
     }
-    const raw = payload.choices?.[0]?.message?.content
-    if (!raw) throw new TransportError('provider returned no content')
-    return { raw, source: 'model', ...(payload.model ? { model: payload.model } : {}) }
+    const choice = payload.choices?.[0]
+    const raw = choice?.message?.content?.trim()
+    if (raw) return { raw, source: 'model', ...(payload.model ? { model: payload.model } : {}) }
+
+    // 200 with an empty message: the budget went to reasoning. Ask once more with
+    // double the room before calling it a failure.
+    if (choice?.finish_reason === 'length' || choice?.message?.reasoning) {
+      const retry = await send({ reasoning: true, scale: 2 })
+      if (retry.ok) {
+        const again = (await retry.json()) as {
+          choices?: Array<{ message?: { content?: string | null } }>
+          model?: string
+        }
+        const second = again.choices?.[0]?.message?.content?.trim()
+        if (second) return { raw: second, source: 'model', ...(again.model ? { model: again.model } : {}) }
+      }
+    }
+    throw new TransportError(
+      'the model answered but sent no prose — it used the whole budget on reasoning',
+    )
   }
 }
 
