@@ -53,9 +53,12 @@ describe('dsh design parity', () => {
   it('leaves almost no raw colour literals in the component layer', () => {
     const afterRoot = css.slice(css.indexOf('}', css.indexOf(':root {')))
     const literals = afterRoot.match(/#[0-9a-fA-F]{3,8}|rgba?\([0-9., ]+\)/g) ?? []
-    // Masks and one neutral step are allowed; anything more means a new palette
-    // crept in. Raise this number only with a comment explaining the colour.
-    expect(literals.length).toBeLessThanOrEqual(14)
+    // The palette now lives in one block at `.app` scope (warm paper, warm ink,
+    // one ember accent) because the neutral dsh greys read as a grey empty app.
+    // The captured dsh tokens are still pinned above; these are the surfaces that
+    // replace them at runtime. Every literal is in that block — if this number
+    // grows for any other reason, a colour has escaped into the component layer.
+    expect(literals.length).toBeLessThanOrEqual(27)
   })
 
   it('records why the two deviations exist', () => {

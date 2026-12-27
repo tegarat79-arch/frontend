@@ -209,7 +209,9 @@ try {
     )
     toggle?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
   })
-  await page.setViewport({ width: 420, height: 880, deviceScaleFactor: 2, isMobile: true })
+  // Width only: `isMobile` makes Chromium reload the page for emulation, and a
+  // reload is a new session now that the app no longer restores the last one.
+  await page.setViewport({ width: 420, height: 880, deviceScaleFactor: 2 })
   await new Promise((resolve) => setTimeout(resolve, 600))
   await shoot(page, '07-mobile-fa')
 

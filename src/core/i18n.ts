@@ -47,6 +47,7 @@ export type Dict = {
   originKeepsake: string
   originKeepsakeHint: string
   originBlankNote: string
+  originShelf: string
   originStart: string
   originSkip: string
   originRequired: string
@@ -237,6 +238,7 @@ export const fa: Dict = {
   originKeepsake: 'چیزی که همراهت داری',
   originKeepsakeHint: 'یک شیء کوچک که معنی دارد، از دارایی‌های اولیه جداست.',
   originBlankNote: 'هر کدام از این‌ها را خالی بگذاری، راوی از روی همین چند خط یکی می‌سازد — و بعد همان می‌ماند.',
+  originShelf: '{n} گفت‌وگوی قبلی در ستون کنار مانده؛ تا خودت بازشان نکنی، چیزی از آن‌ها اینجا نمی‌آید.',
   originStart: 'شروع',
   originSkip: 'رد کن و پیش‌فرض را بپذیر',
   originRequired: 'دست‌کم یک نام لازم است.',
@@ -429,6 +431,7 @@ export const en: Dict = {
   originKeepsake: 'What you carry',
   originKeepsakeHint: 'A small object that means something, separate from your starting kit.',
   originBlankNote: 'Anything you leave blank, the narrator builds from these lines — and then it stays.',
+  originShelf: '{n} earlier conversation(s) are still in the column beside this one; none of them opens until you ask.',
   originStart: 'Begin',
   originSkip: 'Skip and keep the default',
   originRequired: 'At least a name is required.',

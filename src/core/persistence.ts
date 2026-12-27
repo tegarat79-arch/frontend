@@ -15,12 +15,17 @@ import { resolveLoc } from './loc.ts'
 import { DEFAULT_MODEL, KILO_BASE_URL } from './freeModels.ts'
 import type { GameState, Lang } from './types.ts'
 
-const LEGACY_SAVE_KEY = 'ravi.save.v1'
-const INDEX_KEY = 'ravi.sessions.v1'
+/**
+ * The shelf moved to `v2` on purpose. Earlier builds wrote sessions whose prose
+ * came from a scripted stand-in narrator, and the first thing a returning player
+ * saw was a story they never played. A new namespace is the only honest repair
+ * for that: the old keys stay behind untouched and the app opens clean.
+ */
+const INDEX_KEY = 'ravi.sessions.v2'
 const SETTINGS_KEY = 'ravi.settings.v2'
 
 /** The save key for one session. */
-const sessionKey = (id: string) => `ravi.session.v1:${id}`
+const sessionKey = (id: string) => `ravi.session.v2:${id}`
 
 export interface SessionMeta {
   id: string
@@ -204,33 +209,6 @@ export function readSession(id: string, lang: Lang): GameState | undefined {
 export function deleteSession(id: string): void {
   storage()?.removeItem(sessionKey(id))
   writeIndex(loadIndex().filter((entry) => entry.id !== id))
-}
-
-/** The newest session, for the boot path. */
-export function lastSessionId(): string | undefined {
-  return loadIndex()[0]?.id
-}
-
-/**
- * One-time rescue of the single-slot save this app used before it had a shelf:
- * an old player opens the app and their run is the first session, not a stranger.
- */
-export function adoptLegacySave(lang: Lang): { id: string; state: GameState } | undefined {
-  const store = storage()
-  if (!store) return undefined
-  try {
-    const raw = store.getItem(LEGACY_SAVE_KEY)
-    if (!raw) return undefined
-    const parsed = JSON.parse(raw) as GameState
-    if (parsed?.version !== 1 || !Array.isArray(parsed.log)) return undefined
-    const id = newSessionId()
-    const state = normalise(parsed, lang)
-    writeSession(id, state)
-    store.removeItem(LEGACY_SAVE_KEY)
-    return { id, state }
-  } catch {
-    return undefined
-  }
 }
 
 export function freshGame(lang: Lang, seed?: number): GameState {
