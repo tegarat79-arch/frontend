@@ -17,7 +17,8 @@
     "shots": "node scripts/shots.mjs",
     "play": "vite-node scripts/play.mts",
     "verify": "npm run typecheck && npm test && npm run build:single",
-    "explore": "vite-node scripts/explore.mts"
+    "explore": "vite-node scripts/explore.mts",
+    "verify:standalone": "npm run build:single && node scripts/verify-standalone.mjs"
   },
   "keywords": [
     "dsh-plugin",

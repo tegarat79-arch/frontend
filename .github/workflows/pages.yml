@@ -32,6 +32,8 @@ jobs:
         run: npm test
       - name: Build the playable single file
         run: npm run build:single
+      - name: Verify the single file runs offline from file://
+        run: node scripts/verify-standalone.mjs
       - name: Lay out the site
         run: |
           mkdir -p site

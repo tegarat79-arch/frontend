@@ -61,6 +61,7 @@ npm run dev              # http://localhost:5173
 | `npm run explore` | Plays six scripted sessions (one of them 120 turns) and audits the result for broken clocks, thin competences, repeated prose, forgotten openings and prompt growth |
 | `npm run build:single` | The distributable: `dist/ravi-standalone.html` |
 | `npm run verify` | typecheck + tests + the single-file build, in the order CI runs them |
+| `npm run verify:standalone` | opens the built single file in a real browser from `file://` with the network cut, and plays three turns — the "does the package actually work" test |
 | `npm run shots` | Regenerates `docs/shots/*` against a running preview |
 
 Without a reachable model the game still runs: the deterministic **offline

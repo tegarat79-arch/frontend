@@ -18,3 +18,7 @@ jobs:
         run: npm test
       - name: Build
         run: npm run build
+      - name: Build the single file
+        run: npm run build:single
+      - name: Verify the single file really runs offline, from file://
+        run: node scripts/verify-standalone.mjs
