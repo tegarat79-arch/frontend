@@ -116,6 +116,8 @@ export type Dict = {
   openSettings: string
   collapseSidebar: string
   expandSidebar: string
+  expandRail: string
+  railSheet: string
   resizeHint: string
   resetWidths: string
   resetProvider: string
@@ -305,6 +307,8 @@ export const fa: Dict = {
   openSettings: 'تنظیمات',
   collapseSidebar: 'بستن نوار کنار',
   expandSidebar: 'باز کردن نوار کنار',
+  expandRail: 'باز کردن ماموریت‌ها',
+  railSheet: 'ماموریت‌ها و رخدادها',
   resizeHint: 'برای تغییر پهنا بکش',
   resetWidths: 'برگرداندن پهناها',
   resetProvider: 'برگرداندن به پیش‌فرض (مسیر و مدل)',
@@ -495,6 +499,8 @@ export const en: Dict = {
   openSettings: 'Settings',
   collapseSidebar: 'Collapse sidebar',
   expandSidebar: 'Expand sidebar',
+  expandRail: 'Show missions',
+  railSheet: 'Missions and events',
   resizeHint: 'Drag to resize',
   resetWidths: 'Reset widths',
   resetProvider: 'Reset route and model',

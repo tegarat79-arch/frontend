@@ -157,6 +157,20 @@ export function App({ seed }: { seed?: number } = {}) {
           } as React.CSSProperties
         }
       >
+        {/* A collapsed column leaves a control where its edge was: closing a panel
+            you cannot reopen is a trap, not a layout. */}
+        {layout.sidebarOpen ? null : (
+          <button
+            type="button"
+            className="iconbutton iconbutton--small sidebar-reopen"
+            onClick={() => setLayout({ ...layout, sidebarOpen: true })}
+            aria-label={t(lang, 'expandSidebar')}
+            title={t(lang, 'expandSidebar')}
+          >
+            ›
+          </button>
+        )}
+
         {layout.sidebarOpen ? (
           <Sidebar
           lang={lang}
@@ -297,7 +311,17 @@ export function App({ seed }: { seed?: number } = {}) {
               <MissionRail missions={state.missions} lang={lang} onJump={jumpTo} />
             </aside>
           </>
-        ) : null}
+        ) : (
+          <button
+            type="button"
+            className="iconbutton iconbutton--small rail-reopen"
+            onClick={() => setLayout({ ...layout, railOpen: true })}
+            aria-label={t(lang, 'expandRail')}
+            title={t(lang, 'expandRail')}
+          >
+            ‹
+          </button>
+        )}
       </div>
 
       <Sheet
@@ -337,7 +361,7 @@ export function App({ seed }: { seed?: number } = {}) {
       {/* On a phone the rail would eat half the screen, so it becomes a drawer. */}
       <Sheet
         open={drawer === 'missions'}
-        title={t(lang, 'missions')}
+        title={t(lang, 'railSheet')}
         lang={lang}
         onClose={() => setDrawer(null)}
       >
