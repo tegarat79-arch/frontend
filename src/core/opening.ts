@@ -14,7 +14,7 @@ import { appendEntry, applyDelta, newId, sanitiseCards } from './engine.ts'
 import { composeCards } from './cards.ts'
 import { originDigest } from './origin.ts'
 import { parseReply } from './parse.ts'
-import { buildSystemPrompt } from './prompt.ts'
+import { buildSystemPrompt, capFromMessage, notePromptCap, promptCap } from './prompt.ts'
 import { NarratorUnavailable } from './turn.ts'
 import type { NarratorTransport } from './transport.ts'
 import type { GameState } from './types.ts'
@@ -46,14 +46,12 @@ export interface OpenSceneOptions {
 export async function openScene(state: GameState, options: OpenSceneOptions): Promise<GameState> {
   const lang = state.lang
   const brief = [originDigest(state, lang)].filter(Boolean).join('\n')
-  const system = `${buildSystemPrompt(state)}\n\nOPENING\n${OPENING_ORDER[lang]}`
+  const order = `\n\nOPENING\n${OPENING_ORDER[lang]}`
+  const system = `${buildSystemPrompt(state, 'scene', undefined, '', undefined, promptCap() ? { maxChars: promptCap()! - order.length } : {})}${order}`
 
-  let raw: string
-  try {
-    const response = await options.transport({
-      system,
-      // A player who skipped the form still gets a scene: the narrator is told the
-      // world is empty and nobody has described this person yet.
+  const ask = async (text: string) =>
+    (await options.transport({
+      system: text,
       messages: [
         {
           role: 'user',
@@ -65,16 +63,32 @@ export async function openScene(state: GameState, options: OpenSceneOptions): Pr
         },
       ],
       lang,
-      // A scene *and* its first delta (place, cast, bag, event, three cards) is the
-      // longest answer in the game; 900 tokens cut it mid-JSON on the live gateway.
       maxTokens: 1_600,
-    })
-    raw = response.raw
+    })).raw
+
+  let raw: string
+  try {
+    raw = await ask(system)
   } catch (error) {
-    throw new NarratorUnavailable(
-      error instanceof Error ? error.message : 'the narrator did not answer',
-      'failed',
-    )
+    // A 413 that quotes a ceiling is a request to shrink, not a failure to report.
+    const cap = capFromMessage(error instanceof Error ? error.message : '')
+    if (!cap) {
+      throw new NarratorUnavailable(
+        error instanceof Error ? error.message : 'the narrator did not answer',
+        'failed',
+      )
+    }
+    notePromptCap(cap)
+    try {
+      raw = await ask(
+        `${buildSystemPrompt(state, 'scene', undefined, '', undefined, { maxChars: cap - order.length })}${order}`,
+      )
+    } catch (retry) {
+      throw new NarratorUnavailable(
+        retry instanceof Error ? retry.message : 'the narrator did not answer',
+        'failed',
+      )
+    }
   }
 
   const reply = parseReply(raw)
