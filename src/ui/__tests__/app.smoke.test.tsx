@@ -91,6 +91,14 @@ describe('<App />', () => {
     expect(appHtml).not.toContain('class="actions__row"')
   })
 
+  it('puts the shelf’s backup controls where the shelf is', () => {
+    // The saves are this browser's alone; exporting and importing them is part of
+    // the conversation list, not a hidden preference.
+    expect(appHtml).toContain('data-export')
+    expect(appHtml).toContain('data-import')
+    expect(appHtml).toContain('type="file"')
+  })
+
   it('renders the inventory, status and mind entries below the composer', () => {
     expect(appHtml).toContain('class="composer"')
     expect(appHtml).toContain(fa.inventory)

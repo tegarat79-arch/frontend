@@ -86,6 +86,20 @@ The authored demo world (one companion, one foreman, one ration clerk, a rifle i
 bag) lives in `src/test/fixture.ts` and is imported only by tests. It is a fixture:
 fixed ids and fixed prose are what a test wants and what a game must not have.
 
+## Where a save lives
+
+`localStorage`, keyed by origin — nothing else. `ravi.sessions.v2` is the shelf (id,
+title, turn, day, time, place, updatedAt), `ravi.session.v2:<id>` is one run, and
+`ravi.settings.v2` holds the provider route and model (never the key unless the
+player ticks "remember"). The published page, the dev server and a `file://` copy are
+three different origins and therefore three different shelves.
+
+Because that is the whole database, the shelf owns its own way out: `exportSessions`
+writes every run into one JSON file, `importSessions` reads one back, and the merge
+rule is "the newer run wins", so importing an old backup can never rewind a session
+that has moved on. The form lists the saved runs too, since a modal over the sidebar
+would otherwise make a returning player retype who they are.
+
 ## Where the DeepSeek Harness plugin plugs in
 
 The presentation layer is written so the dsh shell can mount it without changes:

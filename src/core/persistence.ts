@@ -192,6 +192,93 @@ export function writeSession(id: string, state: GameState): void {
   writeIndex([meta, ...list].slice(0, 40))
 }
 
+/**
+ * Everything the shelf holds, in one file.
+ *
+ * Saves live in this browser's localStorage and nowhere else — no account, no
+ * server, no copy in the repository. That is the right default for a story the
+ * player owns, and it is also why an honest app has to offer a way out: a browser
+ * profile, a cleared cache or a new laptop would otherwise be the end of a run.
+ */
+export interface SessionBackup {
+  app: 'ravi'
+  version: 2
+  exportedAt: number
+  sessions: Array<{ meta: SessionMeta; state: GameState }>
+}
+
+export function exportSessions(lang: Lang): SessionBackup {
+  const store = storage()
+  const sessions: SessionBackup['sessions'] = []
+  for (const meta of loadIndex()) {
+    const raw = store?.getItem(sessionKey(meta.id))
+    if (!raw) continue
+    try {
+      sessions.push({ meta, state: normalise(JSON.parse(raw) as GameState, lang) })
+    } catch {
+      // A corrupt key is skipped rather than poisoning the whole file.
+    }
+  }
+  return { app: 'ravi', version: 2, exportedAt: Date.now(), sessions }
+}
+
+/**
+ * Read a file back. Existing runs win when they are newer, so importing an old
+ * backup can never rewind a session that has moved on; anything unreadable is
+ * counted and skipped instead of throwing halfway through the file.
+ */
+export function importSessions(text: string, lang: Lang): { imported: number; skipped: number } {
+  const store = storage()
+  if (!store) return { imported: 0, skipped: 0 }
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(text)
+  } catch {
+    return { imported: 0, skipped: 0 }
+  }
+  const list = Array.isArray(parsed) ? parsed : (parsed as { sessions?: unknown } | null)?.sessions
+  if (!Array.isArray(list)) return { imported: 0, skipped: 0 }
+
+  const existing = new Map(loadIndex().map((meta) => [meta.id, meta]))
+  let imported = 0
+  let skipped = 0
+  for (const entry of list) {
+    const item = entry as { meta?: Partial<SessionMeta>; state?: GameState }
+    const id = typeof item?.meta?.id === 'string' ? item.meta.id : undefined
+    const state = item?.state
+    if (!id || !state || !Array.isArray(state.log)) {
+      skipped += 1
+      continue
+    }
+    const restored = normalise(state, state.lang ?? lang)
+    const known = existing.get(id)
+    const updatedAt = item.meta?.updatedAt ?? Date.now()
+    if (known && (known.updatedAt ?? 0) >= updatedAt) {
+      skipped += 1
+      continue
+    }
+    const meta: SessionMeta = {
+      id,
+      title: item.meta?.title ?? titleOf(restored, restored.lang),
+      turn: typeof restored.turn === 'number' ? restored.turn : 0,
+      day: restored.scene?.day ?? 1,
+      time: restored.scene?.time ?? '',
+      place: resolveLoc(restored.scene?.place ?? { fa: '', en: '' }, restored.lang),
+      updatedAt,
+    }
+    try {
+      store.setItem(sessionKey(id), JSON.stringify(restored))
+    } catch {
+      skipped += 1
+      continue
+    }
+    existing.set(id, meta)
+    imported += 1
+  }
+  writeIndex([...existing.values()].sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0)).slice(0, 40))
+  return { imported, skipped }
+}
+
 export function readSession(id: string, lang: Lang): GameState | undefined {
   const store = storage()
   if (!store) return undefined

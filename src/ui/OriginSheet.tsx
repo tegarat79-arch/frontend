@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { t } from '../core/i18n.ts'
+import { num, t } from '../core/i18n.ts'
 import { emptyOriginInput, isValidOrigin, makeOrigin } from '../core/origin.ts'
 import type { OriginInput } from '../core/origin.ts'
+import type { SessionMeta } from '../core/persistence.ts'
 import type { Lang, Origin } from '../core/types.ts'
 
 /**
@@ -15,14 +16,19 @@ import type { Lang, Origin } from '../core/types.ts'
 export function OriginSheet({
   lang,
   savedRuns = 0,
+  runs = [],
   onStart,
   onSkip,
+  onOpenRun,
 }: {
   lang: Lang
   /** How many earlier conversations this browser still holds. */
   savedRuns?: number
+  /** The shelf itself, so a returning player can go back in without typing again. */
+  runs?: SessionMeta[]
   onStart: (origin: Origin) => void
   onSkip: () => void
+  onOpenRun?: (id: string) => void
 }) {
   const [values, setValues] = useState<OriginInput>(emptyOriginInput())
   const [touched, setTouched] = useState(false)
@@ -110,6 +116,28 @@ export function OriginSheet({
             {t(lang, 'originSkip')}
           </button>
         </footer>
+
+        {/* The form is a modal, so the sidebar is behind it: a player who comes back
+            to finish yesterday's run would otherwise have to fill the form again
+            just to reach their own story. */}
+        {onOpenRun && runs.length ? (
+          <section className="origin__runs">
+            <h3>{t(lang, 'continueSaved')}</h3>
+            <ul>
+              {runs.slice(0, 5).map((run) => (
+                <li key={run.id}>
+                  <button type="button" data-run={run.id} onClick={() => onOpenRun(run.id)}>
+                    <span className="origin__run-title">{run.title}</span>
+                    <span className="origin__run-meta">
+                      {t(lang, 'day')} {num(lang, run.day)} · <span dir="ltr">{run.time}</span> ·{' '}
+                      {num(lang, run.turn)}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
       </form>
     </div>
   )

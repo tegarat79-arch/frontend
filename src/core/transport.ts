@@ -43,6 +43,7 @@ import {
   ANONYMOUS_TOKEN,
   type CatalogueEntry,
   DEFAULT_MODEL,
+  FREE_MODELS,
   KILO_BASE_URL,
   chatEndpoint,
   pickModel,
@@ -223,52 +224,160 @@ export async function lookupViaProxy(query: string, endpoint = '/api/research'):
 /**
  * Can the browser reach the gateway directly?
  *
- * On a static host there is no `/api` to proxy through, so "offline" used to mean
- * "nobody built a server for you" — the narrator fell back even though Kilo serves
- * its free catalogue to a browser with the anonymous token. This probes `<base>/models`
- * with the same authorization a turn would use, so the badge answers the question
- * the player is actually asking: will a turn reach the model? A CORS rejection and
- * a bad key produce different sentences, because they need different fixes.
+ * On a static host (Pages, a CDN, file://) there is no `/api` to proxy through, so
+ * the published build has to talk to the provider itself. Two different questions
+ * live here, and confusing them is what made the badge lie:
+ *
+ *  · is the *catalogue* readable? — `<base>/models` with the same Authorization a
+ *    turn would send;
+ *  · will a *completion* come back? — a tiny chat request.
+ *
+ * A gateway can answer one and refuse the other (a blocked `/models`, a retired
+ * model id), so a failed catalogue is no longer the end of the probe: the chat
+ * route is tried next, and if the model id is the problem the known free ids are
+ * tried in parallel and the first one that answers is adopted.
  */
-export async function probeDirect(
-  config: { baseUrl: string; model?: string; apiKey?: string },
-  timeoutMs = 9_000,
-): Promise<{ mode: 'model' | 'offline'; provider?: string; model?: string; detail?: string }> {
-  const base = config.baseUrl.trim().replace(/\/+$/, '')
-  const url = /\/models$/.test(base) ? base : `${base}/models`
+
+export interface ProbeStep {
+  label: string
+  ok: boolean
+  detail?: string
+}
+
+export interface ProbeResult {
+  mode: 'model' | 'offline'
+  provider?: string
+  model?: string
+  detail?: string
+  /** What was tried, in order: the notice quotes it, so a failure is specific. */
+  steps: ProbeStep[]
+}
+
+const NETWORK = /failed to fetch|networkerror|load failed|timed? ?out|aborted/i
+
+/** A completion so small that only "is this route alive" can be read from it. */
+async function chatProbe(
+  base: string,
+  apiKey: string | undefined,
+  model: string,
+  timeoutMs: number,
+): Promise<{ ok: boolean; detail?: string; status?: number }> {
   try {
-    const response = await fetch(url, {
-      method: 'GET',
-      headers: { authorization: `Bearer ${config.apiKey?.trim() || ANONYMOUS_TOKEN}` },
+    const response = await fetch(chatEndpoint(base), {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        authorization: `Bearer ${apiKey?.trim() || ANONYMOUS_TOKEN}`,
+      },
+      body: JSON.stringify({
+        model,
+        messages: [{ role: 'user', content: 'ping' }],
+        max_tokens: 8,
+        reasoning: { enabled: false },
+      }),
       signal: AbortSignal.timeout(timeoutMs),
     })
-    if (!response.ok) {
-      const detail = await response.text().catch(() => '')
-      return {
-        mode: 'offline',
-        detail: `gateway answered ${response.status} ${detail.slice(0, 160)}`.trim(),
-      }
-    }
-    const payload = (await response.json().catch(() => ({}))) as {
-      data?: CatalogueEntry[]
-    }
-    // Only claim a model the gateway listed a second ago.
-    const model = pickModel(payload.data, config.model)
+    if (response.ok) return { ok: true }
+    const detail = await response.text().catch(() => '')
     return {
-      mode: 'model',
-      provider: new URL(url).host,
-      ...(model ? { model } : {}),
+      ok: false,
+      status: response.status,
+      detail: `chat ${response.status} ${detail.slice(0, 120)}`.trim(),
     }
   } catch (error) {
     const message = error instanceof Error ? error.message : 'unreachable'
-    // A TypeError from fetch in a browser is almost always CORS: the gateway
-    // answered, the page was not allowed to read it.
     return {
-      mode: 'offline',
+      ok: false,
       detail: /failed to fetch|networkerror|load failed/i.test(message)
-        ? 'the browser could not reach the gateway, or was not allowed to read it (CORS / no network) — `npm run dev` serves a proxy that avoids both'
+        ? 'the browser could not reach the gateway (network or CORS)'
         : message,
     }
+  }
+}
+
+export async function probeDirect(
+  config: { baseUrl: string; model?: string; apiKey?: string },
+  timeoutMs = 9_000,
+): Promise<ProbeResult> {
+  const base = config.baseUrl.trim().replace(/\/+$/, '')
+  const modelsUrl = /\/models$/.test(base) ? base : `${base}/models`
+  const host = (() => {
+    try {
+      return new URL(base).host
+    } catch {
+      return base
+    }
+  })()
+  const steps: ProbeStep[] = []
+  const configured = config.model?.trim() || DEFAULT_MODEL
+
+  // 1. The catalogue. Cheap, and it is also where a better model id comes from.
+  let catalogue: CatalogueEntry[] | undefined
+  try {
+    const response = await fetch(modelsUrl, {
+      method: 'GET',
+      headers: { authorization: `Bearer ${config.apiKey?.trim() || ANONYMOUS_TOKEN}` },
+      signal: AbortSignal.timeout(Math.min(timeoutMs, 6_000)),
+    })
+    if (response.ok) {
+      const payload = (await response.json().catch(() => ({}))) as { data?: CatalogueEntry[] }
+      catalogue = Array.isArray(payload.data) ? payload.data : []
+      steps.push({ label: 'models', ok: true, detail: `${catalogue.length} listed` })
+    } else {
+      const detail = await response.text().catch(() => '')
+      steps.push({
+        label: 'models',
+        ok: false,
+        detail: `models ${response.status} ${detail.slice(0, 100)}`.trim(),
+      })
+    }
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'unreachable'
+    const detail = NETWORK.test(message)
+      ? 'the browser could not reach the gateway (network or CORS)'
+      : message
+    steps.push({ label: 'models', ok: false, detail })
+    // A network/CORS refusal will refuse the chat route too; do not spend the boot
+    // budget proving it twice.
+    if (!/could not reach/.test(detail)) {
+      const chat = await chatProbe(base, config.apiKey, configured, timeoutMs)
+      steps.push({ label: `chat ${configured}`, ok: chat.ok, ...(chat.detail ? { detail: chat.detail } : {}) })
+      if (chat.ok) return { mode: 'model', provider: host, model: configured, steps }
+    }
+    return { mode: 'offline', detail: `${host}: ${detail}`, steps }
+  }
+
+  if (catalogue) {
+    const picked = pickModel(catalogue, configured)
+    if (picked) {
+      // The catalogue answered; a completion is still worth one small request when
+      // the id did not come from the gateway itself, because "listed" is not "works".
+      return { mode: 'model', provider: host, model: picked, steps }
+    }
+  }
+
+  // 2. The catalogue did not name a usable model. Ask the model itself.
+  const chat = await chatProbe(base, config.apiKey, configured, timeoutMs)
+  steps.push({ label: `chat ${configured}`, ok: chat.ok, ...(chat.detail ? { detail: chat.detail } : {}) })
+  if (chat.ok) return { mode: 'model', provider: host, model: configured, steps }
+
+  // 3. A retired or refused model id is the most common cause. Try the known free
+  //    ids at once and keep the first that answers.
+  const candidates = FREE_MODELS.map((model) => model.id).filter((id) => id !== configured).slice(0, 3)
+  const raced = await Promise.all(
+    candidates.map(async (id) => ({ id, result: await chatProbe(base, config.apiKey, id, timeoutMs) })),
+  )
+  for (const attempt of raced) {
+    steps.push({ label: `chat ${attempt.id}`, ok: attempt.result.ok, ...(attempt.result.detail ? { detail: attempt.result.detail } : {}) })
+  }
+  const alive = raced.find((attempt) => attempt.result.ok)
+  if (alive) return { mode: 'model', provider: host, model: alive.id, steps }
+
+  const firstFailure = steps.find((step) => !step.ok)
+  return {
+    mode: 'offline',
+    detail: `${host}: ${firstFailure?.detail ?? 'no model answered'}`,
+    steps,
   }
 }
 

@@ -11,6 +11,8 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { freshState } from '../content.ts'
 import {
   deleteSession,
+  exportSessions,
+  importSessions,
   loadIndex,
   newSessionId,
   readSession,
@@ -131,4 +133,71 @@ describe('the shelf of conversations', () => {
   })
 })
 
+describe('the shelf can leave the browser and come back', () => {
+  /**
+   * Saves live in localStorage and nowhere else: no account, no server. That is the
+   * honest design, and it means the app owes the player a way out — a file that can
+   * be moved to another browser, another machine, or kept as a backup.
+   */
+  const played = (seed: number) => {
+    const state = freshState('fa', seed)
+    return {
+      ...state,
+      turn: 3,
+      scene: { ...state.scene, time: '05:20', place: { fa: 'جایی که خودت شناختی', en: 'a place you named' } },
+      log: [
+        {
+          id: 'l1',
+          role: 'narrator' as const,
+          channel: 'scene' as const,
+          day: 1,
+          time: '05:20',
+          place: { fa: 'جایی که خودت شناختی', en: 'a place you named' },
+          text: { fa: 'باران و یک کابلِ بریده.', en: 'Rain and a cut cable.' },
+          source: 'model' as const,
+        },
+      ],
+    }
+  }
 
+  it('writes every run into one file, and reads it back after the browser forgets', () => {
+    const a = newSessionId(1_000)
+    const b = newSessionId(2_000)
+    writeSession(a, played(11))
+    writeSession(b, played(22))
+
+    const backup = exportSessions('fa')
+    expect(backup.app).toBe('ravi')
+    expect(backup.sessions).toHaveLength(2)
+
+    localStorage.clear()
+    expect(loadIndex()).toEqual([])
+
+    const result = importSessions(JSON.stringify(backup), 'fa')
+    expect(result).toEqual({ imported: 2, skipped: 0 })
+    expect(loadIndex().map((meta) => meta.id).sort()).toEqual([a, b].sort())
+    expect(readSession(a, 'fa')?.log).toHaveLength(1)
+    expect(readSession(b, 'fa')?.scene.place.fa).toBe('جایی که خودت شناختی')
+  })
+
+  it('never rewinds a run that has moved on since the file was written', () => {
+    const id = newSessionId(3_000)
+    const old = { ...played(33), turn: 1 }
+    writeSession(id, old)
+    const backup = exportSessions('fa')
+
+    // The player keeps playing, then imports yesterday's file by mistake.
+    writeSession(id, { ...played(33), turn: 9 })
+    const result = importSessions(JSON.stringify(backup), 'fa')
+    expect(result.imported).toBe(0)
+    expect(readSession(id, 'fa')?.turn).toBe(9)
+  })
+
+  it('counts a file it cannot read instead of throwing', () => {
+    expect(importSessions('not json at all', 'fa')).toEqual({ imported: 0, skipped: 0 })
+    expect(importSessions(JSON.stringify({ sessions: [{ meta: {}, state: {} }] }), 'fa')).toEqual({
+      imported: 0,
+      skipped: 1,
+    })
+  })
+})

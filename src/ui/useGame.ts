@@ -7,7 +7,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { resolveLoc } from '../core/engine.ts'
 import {
   deleteSession,
+  exportSessions,
   freshGame,
+  importSessions,
   loadIndex,
   loadSettings,
   newSessionId,
@@ -84,6 +86,10 @@ export interface GameApi {
   /** The shelf: every run this browser knows about. */
   sessions: SessionMeta[]
   sessionId: string
+  /** Download every saved run as one JSON file; returns how many were written. */
+  exportRuns: () => number
+  /** Read that file back; existing newer runs win. */
+  importRuns: (file: File) => Promise<{ imported: number; skipped: number }>
   openSession: (id: string) => void
   newSession: () => void
   removeSession: (id: string) => void
@@ -356,6 +362,35 @@ export function useGame(seed?: number): GameApi {
     [lang, seed],
   )
 
+  /**
+   * The shelf leaves this browser only when the player asks it to.
+   *
+   * localStorage is the whole database, so the file below *is* the backup: it can
+   * be moved to another machine, kept in a repository, or read as plain JSON.
+   */
+  const exportRuns = useCallback(() => {
+    const backup = exportSessions(lang)
+    if (typeof document === 'undefined') return backup.sessions.length
+    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const anchor = document.createElement('a')
+    anchor.href = url
+    anchor.download = `ravi-${new Date().toISOString().slice(0, 10)}.json`
+    anchor.click()
+    URL.revokeObjectURL(url)
+    return backup.sessions.length
+  }, [lang])
+
+  const importRuns = useCallback(
+    async (file: File) => {
+      const text = await file.text()
+      const result = importSessions(text, lang)
+      setSessions(loadIndex())
+      return result
+    },
+    [lang],
+  )
+
   const restart = useCallback(() => freshRun(newSessionId()), [freshRun])
 
   const newSession = useCallback(() => freshRun(newSessionId()), [freshRun])
@@ -427,6 +462,8 @@ export function useGame(seed?: number): GameApi {
     state,
     lang,
     busy,
+    exportRuns,
+    importRuns,
     ...(error ? { error } : {}),
     ...(lastSource ? { lastSource } : {}),
     ...(lastMs ? { lastMs } : {}),

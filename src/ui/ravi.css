@@ -2766,11 +2766,93 @@ button:disabled {
 }
 
 .sidebar__label {
-  padding: 12px 6px 5px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 12px 2px 5px 6px;
   font-family: inherit;
   font-size: 0.62rem;
   letter-spacing: 0.08em;
   color: var(--dsh-label-quaternary);
+}
+
+.sidebar__transfer {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  opacity: 0.55;
+  transition: opacity 120ms ease;
+}
+
+.sidebar__label:hover .sidebar__transfer,
+.sidebar__transfer:focus-within {
+  opacity: 1;
+}
+
+.origin__runs {
+  border-top: 1px solid var(--dsh-border-subtle);
+  padding-top: 10px;
+  margin-top: 2px;
+}
+
+.origin__runs h3 {
+  margin: 0 0 6px;
+  font-size: 0.64rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.origin__runs ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 4px;
+}
+
+.origin__runs button {
+  width: 100%;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 8px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: color-mix(in oklab, var(--surface-sidebar), var(--ink) 6%);
+  color: var(--ink);
+  border-color: transparent;
+  text-align: start;
+  font: inherit;
+  font-size: 0.72rem;
+  cursor: pointer;
+}
+
+.origin__runs button:hover,
+.origin__runs button:focus-visible {
+  border-color: var(--line);
+  background: color-mix(in oklab, var(--surface-sidebar), var(--ink) 11%);
+}
+
+.origin__run-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.origin__run-meta {
+  flex: 0 0 auto;
+  font-size: 0.58rem;
+  color: var(--muted);
+}
+
+.sidebar__transfer-note {
+  margin: 0 6px 4px;
+  font-size: 0.6rem;
+  line-height: 1.5;
+  color: var(--dsh-label-tertiary);
 }
 
 .session {
