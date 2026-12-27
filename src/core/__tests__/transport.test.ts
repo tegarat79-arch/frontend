@@ -136,16 +136,17 @@ describe('pickModel', () => {
     expect(pickModel(catalogue, 'z-ai/glm-5:free')).toBe('upstage/solar-mini-4-5-free')
   })
 
-  it('does not let a remembered exotic id outrank a model known to answer', () => {
-    // The failure this pins: a session saved with an old default keeps asking for
-    // it, the gateway accepts the id, and every turn comes back empty. A model we
-    // measured wins unless the player picked one of ours on purpose.
+  it('uses the id the player typed, as long as the gateway lists it', () => {
+    // The field in Settings is a promise: an id the player wrote is not quietly
+    // replaced by the default. A retired id is a different thing — it is not in the
+    // catalogue, and the next known model takes over.
     const live = [
       { id: 'upstage/solar-mini-4-5-free', isFree: true },
       { id: 'someone/experimental-7b:free', isFree: true },
     ]
-    expect(pickModel(live, 'someone/experimental-7b:free')).toBe('upstage/solar-mini-4-5-free')
+    expect(pickModel(live, 'someone/experimental-7b:free')).toBe('someone/experimental-7b:free')
     expect(pickModel(live, 'nvidia/nemotron-3.5-super-vl:free')).toBe('upstage/solar-mini-4-5-free')
+    expect(pickModel(live, 'gone/retired-model:free')).toBe('upstage/solar-mini-4-5-free')
   })
 
   it('prefers a concrete free model over the auto-router', () => {
@@ -272,8 +273,8 @@ describe('the live catalogue', () => {
     expect(pickModel(live)).toBe('nvidia/nemotron-3.5-super-vl:free')
     // A remembered id that has since been retired must not survive the probe.
     expect(pickModel(live, 'google/gemma-3-27b-it:free')).toBe('nvidia/nemotron-3.5-super-vl:free')
-    // Nor does the auto router get in front of it when the save asks for it.
-    expect(pickModel(live, 'kilo-auto/free')).toBe('nvidia/nemotron-3.5-super-vl:free')
+    // A router the player asked for by name is the player's call, caveat and all.
+    expect(pickModel(live, 'kilo-auto/free')).toBe('kilo-auto/free')
   })
 
   it('falls back to the next known model when the default has vanished', () => {
@@ -293,9 +294,10 @@ describe('a provider with a smaller prompt budget', () => {
     expect(capFromMessage('model not found')).toBeUndefined()
   })
 
-  it('prefers a concrete free model over the auto router', () => {
+  it('prefers a concrete free model over the auto router when nobody has chosen', () => {
     const catalogue = [{ id: 'kilo-auto/free', isFree: true }, { id: 'upstage/solar-mini-4-5-free', isFree: true }]
-    expect(pickModel(catalogue, 'kilo-auto/free')).toBe('upstage/solar-mini-4-5-free')
-    expect(pickModel([{ id: 'kilo-auto/free', isFree: true }], 'kilo-auto/free')).toBe('kilo-auto/free')
+    expect(pickModel(catalogue)).toBe('upstage/solar-mini-4-5-free')
+    // And there is nothing else to pick from: the router is better than nothing.
+    expect(pickModel([{ id: 'kilo-auto/free', isFree: true }])).toBe('kilo-auto/free')
   })
 })
