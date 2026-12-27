@@ -114,6 +114,12 @@ could not reach the gateway, or was not allowed to read it (CORS / no network)"
 settings sheet prints the answer from the gateway, and the key field is optional
 in both routes; it is only written to `localStorage` if you tick the box.
 
+**Check it yourself:** `https://tegarat79-arch.github.io/frontend/check.html` makes
+exactly that `GET /models` from your browser, prints the status, the number of
+models, the id the game would pick and the milliseconds it took, and can send one
+real narration turn — so if the game says offline while the check page is green,
+the build you opened is stale, not the gateway.
+
 To be explicit: a static page cannot host the proxy. If the published build says
 offline, the honest fixes are (a) run it locally, or (b) put the ten-line
 `server/raviApi.ts` on any node host and point the base URL at it.
