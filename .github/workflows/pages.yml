@@ -2,9 +2,13 @@ name: Pages
 
 # The game is one self-contained HTML file, so "publish" is "build the single
 # file and put it at the root of the site". No server, no runtime, no secrets.
+# Pages needs the repository to be public (or a paid plan for private Pages). Until
+# then this job would fail on every push, so it waits for main or a manual run:
+#
+#   gh workflow run pages.yml --ref <branch>
 on:
   push:
-    branches: [main, 'arena/**']
+    branches: [main]
   workflow_dispatch:
 
 permissions:

@@ -273,7 +273,8 @@ Everything a person needs to run this without asking a question is in the repo:
 
 | Need | Where |
 |---|---|
-| Play immediately, no install | GitHub Pages build of the single file (`index.html`) |
+| Play immediately, no install | the committed build at [`site/index.html`](site/index.html) — download and open; GitHub Pages publishes the same file at the repo's Pages URL |
+| Publish a live link | `.github/workflows/pages.yml` (needs the repo public, or a plan with private Pages): `gh workflow run pages.yml --ref main` |
 | Build from source | `npm install && npm run verify` |
 | Run with a real model | `.env.example` + `npm run dev`; the offline narrator covers the rest |
 | Host the research desk on its own | `node mcp/ravi-research/server.mjs` (stdio, no build) |
