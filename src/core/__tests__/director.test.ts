@@ -8,7 +8,7 @@
 
 import { describe, expect, it } from 'vitest'
 import { composeCards } from '../cards.ts'
-import { seedState } from '../content.ts'
+import { seedState } from '../../test/fixture.ts'
 import {
   decisionDigest,
   decisionsAbout,

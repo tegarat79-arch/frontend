@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { seedState } from '../content.ts'
+import { seedState } from '../../test/fixture.ts'
 import { directoryPeople, directoryPlaces, rememberPlace } from '../directory.ts'
 import { applyOrigin, makeOrigin } from '../origin.ts'
 import { levelOf } from '../skills.ts'

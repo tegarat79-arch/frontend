@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { seedState } from '../content.ts'
+import { seedState } from '../../test/fixture.ts'
 import { openScene } from '../opening.ts'
 import { NarratorUnavailable } from '../turn.ts'
 import type { NarratorTransport } from '../transport.ts'

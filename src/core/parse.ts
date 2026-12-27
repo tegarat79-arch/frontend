@@ -483,6 +483,47 @@ export function coerceDelta(value: unknown): GameDelta | undefined {
   return Object.keys(delta).length ? delta : undefined
 }
 
+/**
+ * The prose, with a broken payload cut off the end.
+ *
+ * Free models like to write the paragraph and then start the delta anyway — often
+ * without a fence, often without closing it: `delta:` followed by half an object,
+ * or a bare `"vitals": {...` and a few lines of scrambled keys. The whole reply
+ * then parsed as nothing, and the fallback kept *everything*, so the player read
+ * «دلتا» and a line of JSON under every scene. Prose is what comes before the
+ * payload; the payload is never prose.
+ */
+export function stripTrailingPayload(raw: string): string {
+  // Fenced blocks — including an unclosed one — are never part of the paragraph.
+  let text = raw.replace(/```[\s\S]*?(```|$)/g, '\n')
+
+  const lines = text.split('\n')
+  const startsPayload = (line: string) =>
+    /^\s*(?:[#>*_\-\s]*)(?:delta|Δ|دلتا)\b/i.test(line) ||
+    /^\s*(?:[{[]\s*"?[a-zA-Z_]+"?\s*:|"[a-zA-Z_]+"\s*:)/.test(line)
+  const cut = lines.findIndex(startsPayload)
+  // `cut === 0` means the reply *begins* with a payload: there is no prose in it.
+  if (cut === 0) return ''
+  if (cut > 0) lines.length = cut
+
+  // A trailing run of `key: value` scraps or bare punctuation is payload too.
+  const isScrap = (line: string) =>
+    /^\s*(?:"?[\w\u0600-\u06FF ]+"?\s*[:=]|[{}\[\],;]+\s*$)/.test(line)
+  while (lines.length > 1 && (isScrap(lines[lines.length - 1] ?? '') || !(lines[lines.length - 1] ?? '').trim())) {
+    if (!(lines[lines.length - 1] ?? '').trim() && lines.slice(0, -1).some((line) => line.trim())) {
+      lines.pop()
+      continue
+    }
+    if (isScrap(lines[lines.length - 1] ?? '')) {
+      lines.pop()
+      continue
+    }
+    break
+  }
+
+  return lines.join('\n').replace(/\s+$/, '').trim()
+}
+
 export function parseReply(raw: string): NarratorReply {
   const parsed = extractJsonObject(raw)
   if (isRecord(parsed)) {
@@ -493,13 +534,11 @@ export function parseReply(raw: string): NarratorReply {
       return { narration, ...(delta ? { delta } : {}), ...(aside ? { aside } : {}) }
     }
   }
-  // A JSON object that carried no narration is not prose — it is an empty answer,
-  // and the caller has to be able to tell that apart from a paragraph.
-  if (isRecord(parsed)) return { narration: '' }
-  // Not the contract at all: keep whatever prose came back rather than losing a turn.
-  const plain = raw
-    .replace(/```[\s\S]*?```/g, '')
-    .replace(/^\s*\{[\s\S]*\}\s*$/, '')
-    .trim()
-  return { narration: plain || raw.trim() }
+  // A JSON object that carried no narration is either an empty answer or the
+  // scrap of a payload stuck under a real paragraph. If there is prose around it,
+  // the prose is the turn; if there is nothing but the object, it is an empty one.
+  if (isRecord(parsed)) return { narration: stripTrailingPayload(raw) }
+  // Not the contract at all: keep the prose, never the payload glued under it.
+  const plain = stripTrailingPayload(raw)
+  return { narration: plain }
 }

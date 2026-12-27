@@ -14,7 +14,7 @@
  */
 
 import { describe, expect, it } from 'vitest'
-import { seedState } from '../content.ts'
+import { seedState } from '../../test/fixture.ts'
 import { CHRONICLE_KEEP, OPENING_LINES, chronicleDigest, rememberTurn } from '../chronicle.ts'
 import { PROMPT_TOTAL_CAP, buildSystemPrompt, promptCachePrefix, promptReport } from '../prompt.ts'
 import type { NarratorTransport } from '../transport.ts'

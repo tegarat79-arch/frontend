@@ -38,14 +38,32 @@ export interface OpenSceneOptions {
   now?: () => number
 }
 
+/**
+ * The brief the narrator is given is a template with this session's names in it.
+ *
+ * The five entry points are fixed places to come in (a terminal, a stair, a
+ * laundry, a shed, a yard); everyone named in them is filled from the cast the
+ * seed drew, so the scene never introduces a person this run has not got.
+ */
+export function fillBrief(text: string, state: GameState): string {
+  const nameOf = (id: string) => state.characters.find((entry) => entry.id === id)?.name ?? { fa: '', en: '' }
+  const water = state.missions.find((entry) => entry.id === 'water')
+  const slots: Record<string, string> = {
+    companion: nameOf('companion').fa,
+    gatekeeper: nameOf('gatekeeper').fa,
+    keeper: nameOf('keeper').fa,
+    water: water?.place?.fa ?? '',
+  }
+  return text.replace(/\{\{(\w+)\}\}/g, (whole, key: string) => slots[key] ?? whole)
+}
+
 export async function openScene(state: GameState, options: OpenSceneOptions): Promise<GameState> {
   const opening = openingById(state.opening)
   const lang = state.lang
-  const brief = [
-    `${opening.place[lang]} — ${opening.time}`,
-    opening.weather[lang],
-    opening.brief[lang],
-  ].join('\n')
+  const brief = fillBrief(
+    [`${opening.place[lang]} — ${opening.time}`, opening.weather[lang], opening.brief[lang]].join('\n'),
+    state,
+  )
 
   const system = `${buildSystemPrompt(state)}\n\nOPENING\n${OPENING_ORDER[lang]}`
 

@@ -70,6 +70,19 @@ Two rules about that shelf, both learned the hard way:
   scripted stand-in narrator, so they are ignored rather than migrated. Content is stored as `{fa, en}` pairs, so the language switch never
 rewrites state — and a test asserts every seed string has both sides.
 
+## Generated worlds, fixed structure
+
+`worldgen.ts` is the only place a session's world is built. Fixed: a city under
+pressure has a water source somebody controls, a ration book somebody keeps, a
+companion who is hiding something, transport that keeps trying to start. Drawn per
+seed: every name (`NAME_POOL`), every place, the four things in the bag, the three
+events, the ledger, and the opening brief's slots. Two seeds do not meet the same
+people.
+
+The authored demo world (one companion, one foreman, one ration clerk, a G3 in the
+bag) lives in `src/test/fixture.ts` and is imported only by tests. It is a fixture:
+fixed ids and fixed prose are what a test wants and what a game must not have.
+
 ## Where the DeepSeek Harness plugin plugs in
 
 The presentation layer is written so the dsh shell can mount it without changes:

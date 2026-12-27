@@ -34,10 +34,13 @@ export interface Opening {
    * sessions do not open in the same yard at the same minute.
    */
   brief: Loc
-  /** Who is with the player at the start. Everyone else is offstage. */
-  present: Array<'mira' | 'sgt-karim' | 'nesa'>
-  /** The thread that is already running out. */
-  urgent: 'water-first' | 'the-bus' | 'mira-secret'
+  /**
+   * Who is with the player at the start, by *role*. The name is this session's,
+   * drawn in `worldgen.ts`; the brief below carries a `{{slot}}` for it.
+   */
+  present: Array<'companion' | 'gatekeeper' | 'keeper'>
+  /** The event that is already running out. */
+  urgent: 'water' | 'engine' | 'secret'
   /** Extra complaint the body already has here. */
   condition?: 'wet' | 'cold'
 }
@@ -51,25 +54,25 @@ const OPENINGS: Opening[] = [
     time: '03:40',
     threat: 1,
     brief: {
-      fa: 'چشم که باز می‌کنی، اول بوی گازوئیل است و بعد سنگینی چیزی که روی سینه‌ات نشسته. سقف ترمینال نیمه‌فرو‌ریخته و آسمان از شکافش خاکستری است. کنار تو، میرا نشسته و به چیزی خیره شده که در دستش است. سه ساعت تا روشن‌شدن هوا مانده و آب نداری.\n\nبلند می‌شوی. صدای خِرخِر فلزی از انتهای سالن می‌آید؛ سه بار، مثل همیشه.',
-      en: 'You open your eyes to diesel first, then the weight of something sitting on your chest. The terminal roof is half-collapsed and the sky through the break is grey. Beside you Mira sits, staring at whatever is in her hands. Three hours until light, and you have no water.\n\nYou get up. A metallic cough comes from the far end of the hall — three times, as always.',
+      fa: 'چشم که باز می‌کنی، اول بوی گازوئیل است و بعد سنگینی چیزی که روی سینه‌ات نشسته. سقف ترمینال نیمه‌فرو‌ریخته و آسمان از شکافش خاکستری است. کنار تو، {{companion}} نشسته و به چیزی خیره شده که در دستش است. سه ساعت تا روشن‌شدن هوا مانده و آب نداری.\n\nبلند می‌شوی. صدای خِرخِر فلزی از انتهای سالن می‌آید؛ سه بار، مثل همیشه.',
+      en: 'You open your eyes to diesel first, then the weight of something sitting on your chest. The terminal roof is half-collapsed and the sky through the break is grey. Beside you {{companion}} sits, staring at whatever is in her hands. Three hours until light, and you have no water.\n\nYou get up. A metallic cough comes from the far end of the hall — three times, as always.',
     },
-    present: ['mira'],
-    urgent: 'water-first',
+    present: ['companion'],
+    urgent: 'water',
   },
   {
     id: 'cistern',
     title: { fa: 'پلهٔ مخزن', en: 'Reservoir stair' },
-    place: { fa: 'پلهٔ مخزن شرقی', en: 'East reservoir stair' },
+    place: { fa: 'پلهٔ {{water}}', en: 'Stair of {{water}}' },
     weather: { fa: 'بخار بشکه', en: 'Barrel steam' },
     time: '05:10',
     threat: 2,
     brief: {
-      fa: 'پلهٔ بتنی مخزن را نشسته‌ای و پاهایت در دو بند انگشت آب است. لامپ کاربید بالای سرت به بشکه‌ای می‌تابد که کسی تازه جابه‌جایش کرده؛ جای خالی‌اش هنوز روی زمین مرطوب است. آن بالا، کریم با دفترش ایستاده و آرام دو بشکه را می‌شمارد، نه سه تا را.\n\nشمردنش که تمام شود، نوبت توست که توضیح بدهی چرا اینجایی.',
-      en: 'You are sitting on the concrete stair of the reservoir with your feet two inches deep in water. The carbide lamp above you lights a barrel somebody has just moved; the empty ring it left on the wet floor is still dark. Up there Karim stands with his ledger, quietly counting two barrels, not three.\n\nWhen he finishes counting, it is your turn to explain why you are here.',
+      fa: 'پلهٔ بتنی مخزن را نشسته‌ای و پاهایت در دو بند انگشت آب است. لامپ کاربید بالای سرت به بشکه‌ای می‌تابد که کسی تازه جابه‌جایش کرده؛ جای خالی‌اش هنوز روی زمین مرطوب است. آن بالا، {{gatekeeper}} با دفترش ایستاده و آرام دو بشکه را می‌شمارد، نه سه تا را.\n\nشمردنش که تمام شود، نوبت توست که توضیح بدهی چرا اینجایی.',
+      en: 'You are sitting on the concrete stair of the reservoir with your feet two inches deep in water. The carbide lamp above you lights a barrel somebody has just moved; the empty ring it left on the wet floor is still dark. Up there {{gatekeeper}} stands with his ledger, quietly counting two barrels, not three.\n\nWhen he finishes counting, it is your turn to explain why you are here.',
     },
-    present: ['sgt-karim'],
-    urgent: 'water-first',
+    present: ['gatekeeper'],
+    urgent: 'water',
     condition: 'wet',
   },
   {
@@ -80,11 +83,11 @@ const OPENINGS: Opening[] = [
     time: '23:20',
     threat: 1,
     brief: {
-      fa: 'روی نیمکت چوبی رختشوی‌خانه بیدار می‌شوی، جایی که بخار، سقف را چکه‌چکه می‌کند. دو دیگ هنوز روی آتش است و کسی که باید مراقبشان باشد نیست. ننه‌نسا آن طرف، پشت دفتر سهمیه نشسته و با انگشت روی اسمی می‌کشد که خط خورده؛ اسمی که پسرش نیست.\n\nوقتی سرش را بلند می‌کند، می‌گوید: «دیشب یکی اینجا دنبال تو بود.»',
-      en: 'You wake on the wooden bench of the laundry, where the steam drips off the ceiling in a slow rhythm. Two pots are still on the fire and whoever should be watching them is not here. Across the room Naneh Nesa sits behind the ration book, tracing a name that has been struck through — a name that is not her son’s.\n\nWhen she looks up she says: "Someone was here last night, asking for you."',
+      fa: 'روی نیمکت چوبی رختشوی‌خانه بیدار می‌شوی، جایی که بخار، سقف را چکه‌چکه می‌کند. دو دیگ هنوز روی آتش است و کسی که باید مراقبشان باشد نیست. {{keeper}} آن طرف، پشت دفتر سهمیه نشسته و با انگشت روی اسمی می‌کشد که خط خورده؛ اسمی که پسرش نیست.\n\nوقتی سرش را بلند می‌کند، می‌گوید: «دیشب یکی اینجا دنبال تو بود.»',
+      en: 'You wake on the wooden bench of the laundry, where the steam drips off the ceiling in a slow rhythm. Two pots are still on the fire and whoever should be watching them is not here. Across the room {{keeper}} sits behind the ration book, tracing a name that has been struck through — a name that is not her son’s.\n\nWhen she looks up she says: "Someone was here last night, asking for you."',
     },
-    present: ['nesa'],
-    urgent: 'mira-secret',
+    present: ['keeper'],
+    urgent: 'secret',
     condition: 'cold',
   },
   {
@@ -99,7 +102,7 @@ const OPENINGS: Opening[] = [
       en: 'The tin roof of the relay shed complains with every gust and you have been sleeping on the cables with your coat over you. Your hand is still on the set’s handle, exactly where you left it last night. Below the ridge a truck engine catches three times and dies each time; someone under the tower is testing something.\n\nNobody is up here with you. That is fine — until the engine catches a fourth time.',
     },
     present: [],
-    urgent: 'the-bus',
+    urgent: 'engine',
     condition: 'cold',
   },
   {
@@ -110,11 +113,11 @@ const OPENINGS: Opening[] = [
     time: '06:30',
     threat: 2,
     brief: {
-      fa: 'پشت فنس انبار، لای دو بشکهٔ خالی، به خودت آمده‌ای. هوا سرد است و باد نیست، و همین سکوت است که بیدارت کرده. میرا نزدیک درِ آهنی ایستاده و با تو حرف نمی‌زند. کریم آن طرف حیاط، با کلیدی در دست، همان‌طور که به تو نگاه می‌کند به میرا هم نگاه می‌کند.\n\nصف سهمیه تا سر کوچه است، و تو هنوز در فهرست نیستی.',
-      en: 'You come to behind the depot fence between two empty barrels. It is cold and there is no wind at all, and it is that silence that woke you. Mira stands by the steel door and does not speak to you. Across the yard Karim holds a key, and looks at Mira the same way he looks at you.\n\nThe ration queue runs to the end of the street, and your name is not on the list yet.',
+      fa: 'پشت فنس انبار، لای دو بشکهٔ خالی، به خودت آمده‌ای. هوا سرد است و باد نیست، و همین سکوت است که بیدارت کرده. {{companion}} نزدیک درِ آهنی ایستاده و با تو حرف نمی‌زند. {{gatekeeper}} آن طرف حیاط، با کلیدی در دست، همان‌طور که به تو نگاه می‌کند به {{companion}} هم نگاه می‌کند.\n\nصف سهمیه تا سر کوچه است، و تو هنوز در فهرست نیستی.',
+      en: 'You come to behind the depot fence between two empty barrels. It is cold and there is no wind at all, and it is that silence that woke you. {{companion}} stands by the steel door and does not speak to you. Across the yard {{gatekeeper}} holds a key, and looks at {{companion}} the same way he looks at you.\n\nThe ration queue runs to the end of the street, and your name is not on the list yet.',
     },
-    present: ['mira', 'sgt-karim'],
-    urgent: 'water-first',
+    present: ['companion', 'gatekeeper'],
+    urgent: 'water',
   },
 ]
 

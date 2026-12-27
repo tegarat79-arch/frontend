@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { dicts, dir, num, t } from '../i18n.ts'
-import { seedState } from '../content.ts'
+import { seedState } from '../../test/fixture.ts'
 
 describe('dictionaries', () => {
   it('have exactly the same keys in both languages', () => {

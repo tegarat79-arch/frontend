@@ -8,7 +8,8 @@
  */
 
 import { beforeEach, describe, expect, it } from 'vitest'
-import { freshState, seedState } from '../content.ts'
+import { freshState } from '../content.ts'
+import { seedState } from '../../test/fixture.ts'
 import { allOpenings, pickOpening } from '../openings.ts'
 import {
   deleteSession,

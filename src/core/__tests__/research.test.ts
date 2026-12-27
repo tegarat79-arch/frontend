@@ -19,7 +19,7 @@ import {
   safeUrl,
 } from '../../../server/research.ts'
 import { addNote, DOSSIER_LIMIT, dossierDigest } from '../dossier.ts'
-import { seedState } from '../content.ts'
+import { seedState } from '../../test/fixture.ts'
 import { buildSystemPrompt } from '../prompt.ts'
 import type { NarratorTransport } from '../transport.ts'
 import type { GameState } from '../types.ts'

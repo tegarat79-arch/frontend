@@ -11,7 +11,8 @@
 
 import { describe, expect, it } from 'vitest'
 import { renderToString } from 'react-dom/server'
-import { freshState, seedState } from '../../core/content.ts'
+import { freshState } from '../../core/content.ts'
+import { seedState } from '../../test/fixture.ts'
 import { applyOrigin, makeOrigin } from '../../core/origin.ts'
 import { resolveLoc } from '../../core/engine.ts'
 import { dicts } from '../../core/i18n.ts'
