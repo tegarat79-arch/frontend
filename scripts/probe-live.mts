@@ -32,7 +32,10 @@ if (probe.mode !== 'model') {
 }
 
 const baseUrl = probe.baseUrl ?? settings.baseUrl
-const model = probe.model ?? settings.model
+// `RAVI_FORCE_MODEL=1` keeps the requested id even when the catalogue offers a better
+// one — the only way to reproduce a specific upstream's ceilings on purpose.
+const forced = process.env.RAVI_FORCE_MODEL === '1' && process.env.RAVI_MODEL
+const model = forced ? process.env.RAVI_MODEL! : (probe.model ?? settings.model)
 console.log('=== OPENING ===', baseUrl, model, 'cap:', promptCap() ?? 'unknown')
 
 const state = applyOrigin(
@@ -54,7 +57,7 @@ const transport = createDirectTransport({ baseUrl, model, timeoutMs: 60_000 })
 const started = Date.now()
 try {
   const next = await openScene(state, { transport })
-  console.log('OPENED IN', Date.now() - started, 'ms')
+  console.log('OPENED IN', Date.now() - started, 'ms', 'cap now:', promptCap() ?? 'unknown')
   console.log('PLACE', JSON.stringify(next.scene.place), 'TIME', next.scene.time, 'WEATHER', JSON.stringify(next.scene.weather))
   console.log('CAST', next.characters.map((c) => c.name.fa).join(' | '))
   console.log('ITEMS', next.inventory.map((i) => i.name.fa).join(' | '))

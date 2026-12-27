@@ -17,6 +17,7 @@ jobs:
       - name: Auto router (the 16k-capped upstream)
         env:
           RAVI_MODEL: kilo-auto/free
+          RAVI_FORCE_MODEL: '1'
         run: npx vite-node scripts/probe-live.mts > /tmp/b.txt 2>&1 || true
       - name: Publish
         if: always()
