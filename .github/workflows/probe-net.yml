@@ -1,8 +1,6 @@
 name: Probe network
 on:
   workflow_dispatch:
-  push:
-    branches: [arena/0e1dca00-frontend]
 permissions:
   contents: read
   issues: write
@@ -14,7 +12,7 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - name: Default route
         run: npx vite-node scripts/probe-live.mts > /tmp/a.txt 2>&1 || true
-      - name: The requested model, forced
+      - name: Nemotron, forced (the shipped narrator)
         env:
           RAVI_MODEL: nvidia/nemotron-3.5-super-vl:free
           RAVI_FORCE_MODEL: '1'
@@ -27,7 +25,7 @@ jobs:
           {
             echo "== DEFAULT =="
             cat /tmp/a.txt
-            echo "== NEMOTRON FORCED =="
+            echo "== NEMOTRON =="
             cat /tmp/b.txt
           } > /tmp/out.txt
           gh issue create --repo "${{ github.repository }}" --title "net-probe" --body-file /tmp/out.txt || true

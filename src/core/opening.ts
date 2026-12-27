@@ -14,6 +14,7 @@ import { appendEntry, applyDelta, newId, sanitiseCards } from './engine.ts'
 import { composeCards } from './cards.ts'
 import { originDigest } from './origin.ts'
 import { parseReply } from './parse.ts'
+import { repairScript } from './script.ts'
 import { buildSystemPrompt, capFromMessage, notePromptCap, promptCap } from './prompt.ts'
 import { NarratorUnavailable } from './turn.ts'
 import type { NarratorTransport } from './transport.ts'
@@ -92,7 +93,7 @@ export async function openScene(state: GameState, options: OpenSceneOptions): Pr
   }
 
   const reply = parseReply(raw)
-  const narration = reply.narration.trim()
+  const narration = repairScript(reply.narration, lang).trim()
   if (!narration) {
     // Say what came back, not just that it was unusable: a reply cut off mid-JSON
     // and a reply that is only a payload need different repairs, and the difference

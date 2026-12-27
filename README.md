@@ -160,7 +160,7 @@ page is green, the build you opened is stale, not the gateway.
 
 **Watch it happen:** `https://tegarat79-arch.github.io/frontend/?demo=1` opens a
 fresh session, takes one action for you and prints who wrote that turn above the
-thread — `این نوبت را مدل نوشت — upstage/solar-mini-4-5-free · 4312 ms`, or
+thread — `این نوبت را مدل نوشت — nvidia/nemotron-3.5-super-vl:free · 20565 ms`, or
 `این نوبت را موتور محلی نوشت — <the reason>`. The same label is on every narrator
 turn in the DOM (`data-source`), so a local turn cannot quietly pass as a model's.
 
@@ -170,11 +170,18 @@ turn in the DOM (`data-source`), so a local turn cannot quietly pass as a model'
   it `nvidia/nemotron-3.5-super-vl:free` spent its whole token budget on private
   reasoning and answered `200` with `finish_reason: "length"` and
   `content: null` — a narration that looks exactly like an offline one.
-- `upstage/solar-mini-4-5-free` is the default because it was the only free model
-  tried whose Persian came back clean (`google/gemma-3-27b-it:free`,
-  `z-ai/glm-5:free` and three others in the old list now answer
-  `404 model_not_found`; the app asks the gateway for the catalogue and keeps only
-  ids it was actually told about).
+- `nvidia/nemotron-3.5-super-vl:free` is the default **because the player asked for
+  it by name**. It has a 1M context (the full prompt fits, no compact fallback
+  needed) and it is slow: 20–30 s for an opening scene against 1.5 s for
+  `upstage/solar-mini-4-5-free`, which stays one row below it in Settings.
+- Its Persian leaks fragments of other scripts into Persian words —
+  `آجرها می-ciocchiد`, `این ‌خالی است`. `src/core/script.ts` cuts those clusters out
+  (and the leaked whole words with them) before the prose reaches the log; the
+  style prompt also asks for Persian letters only. Neither is a rewrite of the
+  model's story: the letters are cleaned, the sentences are the model's.
+- `google/gemma-3-27b-it:free`, `z-ai/glm-5:free` and three others in the old list
+  now answer `404 model_not_found`; the app asks the gateway for the catalogue and
+  keeps only ids it was actually told about.
 
 To be explicit: a static page cannot host the proxy. If the published build says
 offline, the honest fixes are (a) run it locally, or (b) put the ten-line

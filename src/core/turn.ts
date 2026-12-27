@@ -39,6 +39,7 @@ import {
 } from './engine.ts'
 import { tickClock } from './missions.ts'
 import { parseReply } from './parse.ts'
+import { repairScript } from './script.ts'
 import { assessAttempt, attemptLine } from './resolve.ts'
 import type { Attempt } from './resolve.ts'
 import { buildPromptBundle, capFromMessage, notePromptCap } from './prompt.ts'
@@ -199,6 +200,9 @@ export async function runTurn(
   const ask = async (system: string, messages: typeof bundle.messages) => {
     const response = await options.transport({ system, messages, lang: staged.lang })
     const parsed = parseReply(response.raw)
+    // The shipped narrator leaks fragments of other scripts into Persian words; the
+    // repair is mechanical and touches only the letters, never the story.
+    parsed.narration = repairScript(parsed.narration, staged.lang)
     if (!parsed.narration.trim()) throw new Error('the model answered with an empty turn')
     return parsed
   }
