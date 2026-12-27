@@ -77,7 +77,14 @@ export async function openScene(state: GameState, options: OpenSceneOptions): Pr
   const reply = parseReply(raw)
   const narration = reply.narration.trim()
   if (!narration) {
-    throw new NarratorUnavailable('the narrator answered with an empty scene', 'failed')
+    // Say what came back, not just that it was unusable: a reply cut off mid-JSON
+    // and a reply that is only a payload need different repairs, and the difference
+    // is visible in the first eighty characters.
+    const head = raw.replace(/\s+/g, ' ').slice(0, 120)
+    throw new NarratorUnavailable(
+      `the narrator answered with an empty scene (${raw.length} chars, beginning: ${head})`,
+      'failed',
+    )
   }
 
   const seed = options.now?.() ?? Date.now()
