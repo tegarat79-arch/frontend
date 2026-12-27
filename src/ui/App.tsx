@@ -10,6 +10,7 @@ import { MindSheet } from './MindSheet.tsx'
 import { OriginSheet } from './OriginSheet.tsx'
 import { MissionRail } from './MissionRail.tsx'
 import { SettingsSheet } from './SettingsSheet.tsx'
+import { Sidebar } from './Sidebar.tsx'
 import { Sheet } from './Sheet.tsx'
 import { StatusPanel } from './StatusPanel.tsx'
 import { Thread } from './Thread.tsx'
@@ -17,8 +18,8 @@ import { useGame } from './useGame.ts'
 
 type Drawer = 'inventory' | 'status' | 'mind' | 'missions' | 'settings' | null
 
-export function App() {
-  const game = useGame()
+export function App({ seed }: { seed?: number } = {}) {
+  const game = useGame(seed)
   const { lang, state } = game
   const [drawer, setDrawer] = useState<Drawer>(null)
   const [draft, setDraft] = useState('')
@@ -65,10 +66,23 @@ export function App() {
       {game.originOpen ? (
         <OriginSheet lang={lang} onStart={game.startOrigin} onSkip={game.skipOrigin} />
       ) : null}
-      <Header state={state} lang={lang} onLang={game.setLang} onSettings={() => setDrawer('settings')} />
-
       <div className="shell">
+        <Sidebar
+          lang={lang}
+          sessions={game.sessions}
+          activeId={game.sessionId}
+          health={game.health}
+          modelBadge={modelBadge}
+          modelTitle={modelTitle}
+          onNew={game.newSession}
+          onOpen={game.openSession}
+          onDelete={game.removeSession}
+          onSettings={() => setDrawer('settings')}
+          onLang={game.setLang}
+        />
+
         <main className="col col--thread">
+          <Header state={state} lang={lang} />
           <Thread state={state} lang={lang} busy={game.busy} />
 
           {game.error ? (

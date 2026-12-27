@@ -7,26 +7,13 @@ const THREAT_LABEL = ['threatCalm', 'threatStirring', 'threatClose', 'threatImmi
 export function Header({
   state,
   lang,
-  onLang,
-  onSettings,
 }: {
   state: GameState
   lang: Lang
-  onLang: (lang: Lang) => void
-  onSettings: () => void
+  onLang?: (lang: Lang) => void
 }) {
   return (
     <header className="topbar">
-      <div className="topbar__brand">
-        <span className="topbar__mark" aria-hidden="true">
-          را
-        </span>
-        <span className="topbar__titles">
-          <strong>{t(lang, 'appName')}</strong>
-          <small>{t(lang, 'tagline')}</small>
-        </span>
-      </div>
-
       <div className="topbar__scene">
         <span className="chiplet">
           {t(lang, 'day')} {num(lang, state.scene.day)}
@@ -43,33 +30,9 @@ export function Header({
         </span>
       </div>
 
-      <div className="topbar__controls">
-        <div className="langtoggle" role="group" aria-label={t(lang, 'language')}>
-          <button
-            type="button"
-            aria-pressed={lang === 'fa'}
-            onClick={() => onLang('fa')}
-          >
-            فا
-          </button>
-          <button
-            type="button"
-            aria-pressed={lang === 'en'}
-            onClick={() => onLang('en')}
-          >
-            EN
-          </button>
-        </div>
-        <button
-          type="button"
-          className="iconbutton"
-          onClick={onSettings}
-          aria-label={t(lang, 'settings')}
-          title={t(lang, 'settings')}
-        >
-          ⚙
-        </button>
-      </div>
+      {/* Language and settings live in the sidebar's footer, where a chat client
+          keeps them: the header is only about this scene. */}
+      <span className="topbar__controls" aria-hidden="true" />
     </header>
   )
 }

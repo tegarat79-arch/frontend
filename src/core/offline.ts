@@ -31,6 +31,10 @@ type Line = { fa: string; en: string }
 const LINES: Record<'observe' | 'move' | 'say' | 'use' | 'do', ReadonlyArray<Line>> = {
   observe: [
     {
+      fa: 'از فاصلهٔ ده قدم چیزی که انتظار داشتی نیست؛ یک لکهٔ تازه روی بتن است و بویش با بوی این‌جا نمی‌خواند. نگاه می‌کنی و باز نمی‌فهمی.',
+      en: 'At ten paces the thing you expected is not there; a fresh mark on the concrete, and its smell does not belong to this room. You look, and still cannot read it.',
+    },
+    {
       fa: 'بی‌حرکت می‌مانی و گوش می‌دهی. زیر صدای باد، چیزی هست که منظم نیست: یک تق‌تق فلزی، با فاصله‌های برابر. از سمت شرق می‌آید و هر بار یک قدم نزدیک‌تر است.',
       en: 'You stay still and listen. Under the wind there is something irregular: a metallic tap, evenly spaced. It comes from the east, and each round is one step closer.',
     },
@@ -40,6 +44,14 @@ const LINES: Record<'observe' | 'move' | 'say' | 'use' | 'do', ReadonlyArray<Lin
     },
   ],
   move: [
+    {
+      fa: 'از پله‌ها پایین می‌روی و پلهٔ هشتم جای پای خودت را پس می‌دهد؛ کسی همین حالا از این‌جا گذشته، در همان جهتی که تو می‌روی.',
+      en: 'You take the stairs and the eighth step gives back your own print: somebody passed this way just now, in the direction you are going.',
+    },
+    {
+      fa: 'راهت را از میان آوار باز می‌کنی، آجر به آجر، و آخرش همان‌جایی می‌رسی که شروع کردی؛ فقط حالا دستت زخم است و وقت گذشته.',
+      en: 'You clear a way through the rubble brick by brick and end up where you started — only now your hands are cut and the hour is gone.',
+    },
     {
       fa: 'راه می‌افتی. آسفالت زیر پوتین‌هایت نرم است، مثل چیزی که زیرش خالی باشد. دو کوچه که رد می‌کنی، سایه‌ای هست که با تو راه نمی‌آید ولی می‌ایستد وقتی می‌ایستی.',
       en: 'You move. The asphalt is soft under your boots, like something hollow beneath it. Two alleys on, there is a shadow that does not walk with you but stops when you stop.',
@@ -73,6 +85,14 @@ const LINES: Record<'observe' | 'move' | 'say' | 'use' | 'do', ReadonlyArray<Lin
   ],
   use: [
     {
+      fa: 'درش را باز می‌کنی و لولای زنگ‌زده، پیش از تو، جواب می‌دهد و می‌شکند؛ حالا چیزی هست که باید با دو دست نگهش داری.',
+      en: 'You open it and the rusted hinge answers before you do, and breaks; now it is something you have to carry with both hands.',
+    },
+    {
+      fa: 'به آن دست می‌زنی و زبانت را می‌سوزاند: فلز زیر آفتاب، آب را نگه داشته و گرم کرده. یک قلپ هم ندارد که بخوری.',
+      en: 'You touch it and it burns your tongue: metal in the sun has held the water and warmed it. Not a mouthful left worth drinking.',
+    },
+    {
       fa: 'درش را باز می‌کنی. آنچه انتظار داشتی نیست: بوی فلز و کهنگی، و حس اینکه چیزی از دستت کم شد که دیگر برنمی‌گردد.',
       en: 'You open it. It is not what you expected: metal and staleness, and the sense that something left your hands that will not come back.',
     },
@@ -86,6 +106,34 @@ const LINES: Record<'observe' | 'move' | 'say' | 'use' | 'do', ReadonlyArray<Lin
     },
   ],
   do: [
+    {
+      fa: 'وزنه را که بلند می‌کنی، از دستت می‌لغزد و لبه‌اش روی انگشتت می‌نشیند؛ چیزی نشکست، جز اعتمادت به دست خودت.',
+      en: 'The weight slips as you lift and its edge lands on your finger. Nothing broke, except your trust in your own hands.',
+    },
+    {
+      fa: 'تلاش می‌کنی و مانع جواب نمی‌دهد؛ بعد می‌فهمی که از اول اشتباه ایستاده‌ای و باید از سمت دیگر می‌آمدی. حالا باید برگردی.',
+      en: 'You try and the obstacle does not answer; then you see you have been standing on the wrong side and should have come from the other. Now you have to go around.',
+    },
+    {
+      fa: 'دستت را می‌فرستی و چیزی که فکر می‌کردی ثابت است، جابه‌جا می‌شود؛ حالا دو کار داری: همان، و چیزی که با افتادنش شکست.',
+      en: 'You reach and the thing you took for fixed shifts. Now you have two jobs: it, and whatever it broke on the way down.',
+    },
+    {
+      fa: 'کار را که شروع می‌کنی، صدایی از آن طرف دیوار می‌آید و دست نگه می‌داری. کسی هست. صبر می‌کنی؛ وقتت را هم صبر می‌خورد.',
+      en: 'You start and a sound comes from the other side of the wall, and you hold still. Someone is there. You wait, and the waiting eats the hour.',
+    },
+    {
+      fa: 'شروع می‌کنی و دستت بلد نیست کجا را بگیرد: یک دقیقه بعد هم همان‌جایی هستی که بودی، با کف دستی که می‌سوزد.',
+      en: 'You start and your hands do not know where to hold: a minute later you are where you were, with a palm that stings.',
+    },
+    {
+      fa: 'کار را تا نیمه می‌بری و همان‌جا می‌ماند؛ چیزی که لازم داشتی، یک اندازه اشتباه است و تو تا آن لحظه نفهمیده بودی.',
+      en: 'You get halfway and it stops there: the thing you needed is one size wrong, and you did not notice until now.',
+    },
+    {
+      fa: 'مسیر را اشتباه حساب می‌کنی و وقتِ کار، خودش را روی انگشتانت می‌سوزاند. کسی هم ندید که تقصیر ابزار بود، نه تو.',
+      en: 'You misjudge the angle and the work burns itself onto your fingers. Nobody saw that it was the tool, not you.',
+    },
     {
       fa: 'دستت را دراز می‌کنی و کار را انجام می‌دهی. ساده‌تر از آن بود که فکر می‌کردی، و همین نگران‌کننده است. چیزی که ساده باشد، معمولاً قبلاً انتخاب شده است.',
       en: 'You reach out and do it. It is easier than you expected, which is the worrying part. Anything this easy has usually been chosen for you already.',

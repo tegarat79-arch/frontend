@@ -11,7 +11,7 @@
 
 import { describe, expect, it } from 'vitest'
 import { renderToString } from 'react-dom/server'
-import { seedState } from '../../core/content.ts'
+import { freshState, seedState } from '../../core/content.ts'
 import { applyOrigin, makeOrigin } from '../../core/origin.ts'
 import { resolveLoc } from '../../core/engine.ts'
 import { dicts } from '../../core/i18n.ts'
@@ -23,7 +23,11 @@ import { StatusPanel } from '../StatusPanel.tsx'
 
 const fa = dicts.fa
 const state = seedState('fa', 1)
-const html = renderToString(<App />)
+// The app draws its opening from a seed, so the render test pins one and compares
+// against the same draw — otherwise it would be asserting the canonical scenario
+// while the app was showing a different room.
+const composed = freshState('fa', 1)
+const appHtml = renderToString(<App seed={1} />)
 
 describe('<App />', () => {
   it('describes competences in words, and never in figures', () => {
@@ -49,42 +53,51 @@ describe('<App />', () => {
   })
 
   it('renders the narrator thread with the opening scene', () => {
-    expect(html).toContain('class="thread"')
-    expect(html).toContain('turn--narrator')
-    expect(html).toContain(resolveLoc(state.log[0]!.place, 'fa'))
-    expect(html).toContain(state.log[0]!.text.fa.slice(0, 40))
+    expect(appHtml).toContain('class="thread"')
+    expect(appHtml).toContain('turn--narrator')
+    expect(appHtml).toContain(resolveLoc(composed.log[0]!.place, 'fa'))
+    expect(appHtml).toContain(composed.log[0]!.text.fa.slice(0, 40))
+  })
+
+  it('starts where the seed says, not where every other run starts', () => {
+    // Two different seeds must not open on the same paragraph — that was the
+    // complaint: a session that reads identical because the text is a script.
+    const other = freshState('fa', 97531)
+    const otherHtml = renderToString(<App seed={97531} />)
+    expect(otherHtml).toContain(resolveLoc(other.log[0]!.place, 'fa'))
+    expect(otherHtml).not.toContain(composed.log[0]!.text.fa.slice(0, 40))
   })
 
   it('renders the mission rail with both groups and every seed thread', () => {
-    expect(html).toContain(fa.missions)
-    expect(html).toContain(fa.events)
-    for (const mission of state.missions) {
-      expect(html).toContain(resolveLoc(mission.title, 'fa'))
+    expect(appHtml).toContain(fa.missions)
+    expect(appHtml).toContain(fa.events)
+    for (const mission of composed.missions) {
+      expect(appHtml).toContain(resolveLoc(mission.title, 'fa'))
     }
-    expect(html.match(/class="urgency"/g)?.length).toBe(state.missions.length)
+    expect(appHtml.match(/class="urgency"/g)?.length).toBe(composed.missions.length)
   })
 
   it('renders the action cards above the composer, one per card', () => {
-    expect(html).toContain('class="actions__row"')
-    for (const card of state.cards) {
-      expect(html).toContain(resolveLoc(card.title, 'fa'))
+    expect(appHtml).toContain('class="actions__row"')
+    for (const card of composed.cards) {
+      expect(appHtml).toContain(resolveLoc(card.title, 'fa'))
     }
-    expect(html.match(/class="action" /g)?.length).toBe(state.cards.length)
+    expect(appHtml.match(/class="action" /g)?.length).toBe(composed.cards.length)
   })
 
   it('renders the inventory, status and mind entries below the composer', () => {
-    expect(html).toContain('class="composer"')
-    expect(html).toContain(fa.inventory)
-    expect(html).toContain(fa.status)
-    expect(html).toContain(fa.mindButton)
-    expect(html).toContain('composer__model')
+    expect(appHtml).toContain('class="composer"')
+    expect(appHtml).toContain(fa.inventory)
+    expect(appHtml).toContain(fa.status)
+    expect(appHtml).toContain(fa.mindButton)
+    expect(appHtml).toContain('composer__model')
   })
 
   it('renders the scene header right-to-left with the scene chips', () => {
-    expect(html).toContain('dir="rtl"')
-    expect(html).toContain(fa.day)
-    expect(html).toContain(fa.threat)
-    expect(html).toContain(state.scene.time)
+    expect(appHtml).toContain('dir="rtl"')
+    expect(appHtml).toContain(fa.day)
+    expect(appHtml).toContain(fa.threat)
+    expect(appHtml).toContain(composed.scene.time)
   })
 })
 
@@ -125,12 +138,12 @@ describe('sheets', () => {
       'originFear',
       'originKeepsake',
     ] as const) {
-      expect(html).toContain(fa[key])
+      expect(appHtml).toContain(fa[key])
     }
-    expect(html).toContain(fa.originStart)
-    expect(html).toContain(fa.originSkip)
-    expect(html).toContain('origin__field')
-    expect(html).toContain(fa.originBlankNote)
+    expect(appHtml).toContain(fa.originStart)
+    expect(appHtml).toContain(fa.originSkip)
+    expect(appHtml).toContain('origin__field')
+    expect(appHtml).toContain(fa.originBlankNote)
     expect(html.match(/<textarea/g)?.length).toBe(8)
   })
 

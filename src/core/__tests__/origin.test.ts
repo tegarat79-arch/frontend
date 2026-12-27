@@ -45,14 +45,35 @@ describe('the origin form', () => {
     expect(origin.recordedAt).toBe(1000)
   })
 
-  it('renames the player and rewrites the opening address', () => {
-    const next = applyOrigin(state(), makeOrigin(filled))
+  it('renames the player and leaves the opening scene standing', () => {
+    const base = state()
+    const next = applyOrigin(base, makeOrigin(filled))
     expect(next.player.name.fa).toBe('سارا')
     expect(next.player.name.en).toBe('سارا')
     expect(next.origin?.name).toBe('سارا')
+    // The room the seed built is the first line, not a form letter saying who you
+    // are: the name and body belong to the ORIGIN section the narrator reads.
+    const before = base.log.find((entry) => entry.role === 'narrator')!
+    const after = next.log.find((entry) => entry.role === 'narrator')!
+    expect(after.text).toEqual(before.text)
+    expect(originDigest(next, 'fa')).toContain('سارا')
+    expect(originDigest(next, 'fa')).toContain('لاغر')
+  })
+
+  it('puts the player’s own starting point in front of the opening, not instead of it', () => {
+    const base = state()
+    const next = applyOrigin(
+      base,
+      makeOrigin({
+        ...filled,
+        start: 'سه شب است در زیرزمین متروک ایستگاه شرقی پنهان شده‌ام.',
+      }),
+    )
     const first = next.log.find((entry) => entry.role === 'narrator')!
-    expect(first.text.fa).toContain('سارا')
-    expect(first.text.fa).toContain('لاغر')
+    expect(first.text.fa.startsWith('سه شب است در زیرزمین')).toBe(true)
+    // The hook of the composed opening survives: their sentence, then the room.
+    const baseParagraphs = base.log[0]!.text.fa.split('\n\n')
+    expect(first.text.fa).toContain(baseParagraphs[baseParagraphs.length - 1]!)
   })
 
   it('carries a free starting point into the prompt, and lets a place be recorded from it', () => {

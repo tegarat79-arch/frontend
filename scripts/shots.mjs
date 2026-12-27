@@ -155,6 +155,18 @@ try {
   await page.keyboard.press('Escape')
   await new Promise((resolve) => setTimeout(resolve, 300))
 
+  // 5d — the shelf: start a second conversation and come back to the first
+  await page.evaluate(() => {
+    document.querySelector('.sidebar__new')?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+  })
+  await new Promise((resolve) => setTimeout(resolve, 900))
+  await page.evaluate(() => {
+    const sessions = [...document.querySelectorAll('.session')]
+    sessions.at(-1)?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+  })
+  await new Promise((resolve) => setTimeout(resolve, 900))
+  await shoot(page, '05d-sessions-fa')
+
   // 6 — the same session in English
   await page.evaluate(() => {
     const toggle = [...document.querySelectorAll('.langtoggle button')].find((button) =>
