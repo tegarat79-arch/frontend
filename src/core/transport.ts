@@ -184,6 +184,22 @@ export function createDirectTransport(config: ProviderConfig): NarratorTransport
     }
     const choice = payload.choices?.[0]
     const raw = choice?.message?.content?.trim()
+    // `length` means the answer was cut mid-sentence — mid-JSON, for a narrator that
+    // answers in the contract's shape. One retry with room, then take the longer text.
+    if (raw && choice?.finish_reason === 'length') {
+      const retry = await send({ reasoning: false, scale: 2 })
+      if (retry.ok) {
+        const again = (await retry.json()) as {
+          choices?: Array<{ message?: { content?: string | null }; finish_reason?: string }>
+          model?: string
+        }
+        const second = again.choices?.[0]?.message?.content?.trim()
+        if (second && second.length > raw.length) {
+          return { raw: second, source: 'model', ...(again.model ? { model: again.model } : {}) }
+        }
+      }
+      return { raw, source: 'model', ...(payload.model ? { model: payload.model } : {}) }
+    }
     if (raw) return { raw, source: 'model', ...(payload.model ? { model: payload.model } : {}) }
 
     // 200 with an empty message: the budget went to reasoning. Ask once more with

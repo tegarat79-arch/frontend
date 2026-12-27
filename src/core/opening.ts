@@ -65,6 +65,9 @@ export async function openScene(state: GameState, options: OpenSceneOptions): Pr
         },
       ],
       lang,
+      // A scene *and* its first delta (place, cast, bag, event, three cards) is the
+      // longest answer in the game; 900 tokens cut it mid-JSON on the live gateway.
+      maxTokens: 1_600,
     })
     raw = response.raw
   } catch (error) {

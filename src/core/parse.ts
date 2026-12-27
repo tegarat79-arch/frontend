@@ -36,7 +36,10 @@ const DECISION_KINDS = [
 
 export function extractJsonObject(text: string): unknown | undefined {
   const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/i)
-  const candidates = [fenced?.[1], text]
+  // A reply cut off by the token budget has an opening fence and no closing one.
+  // Dropping the whole block loses the only copy of the prose, so keep the rest.
+  const openFence = text.match(/```(?:json)?\s*([\s\S]+)$/i)
+  const candidates = [fenced?.[1], openFence?.[1], text]
 
   for (const candidate of candidates) {
     if (!candidate) continue
@@ -524,6 +527,36 @@ export function stripTrailingPayload(raw: string): string {
   return lines.join('\n').replace(/\s+$/, '').trim()
 }
 
+/**
+ * The narration out of a reply that never finished.
+ *
+ * A model that runs out of budget mid-JSON leaves something like
+ * `{"narration": "پشت بام مسجد، سارا …` — not parseable, and not prose either. The
+ * paragraph is still there, in front of the cut, so it is read out by hand: the
+ * string after `"narration":` up to its closing quote *or* the end of the reply.
+ */
+export function salvageNarration(raw: string): string | undefined {
+  const key = /"narration"\s*:\s*"/.exec(raw) ?? /"text"\s*:\s*"/.exec(raw)
+  if (!key) return undefined
+  let index = key.index + key[0].length
+  let out = ''
+  while (index < raw.length) {
+    const char = raw[index]!
+    if (char === '\\') {
+      const next = raw[index + 1]
+      if (next === undefined) break
+      out += next === 'n' ? '\n' : next === 't' ? '\t' : next
+      index += 2
+      continue
+    }
+    if (char === '"') break
+    out += char
+    index += 1
+  }
+  const text = out.trim()
+  return text.length > 0 ? text : undefined
+}
+
 export function parseReply(raw: string): NarratorReply {
   const parsed = extractJsonObject(raw)
   if (isRecord(parsed)) {
@@ -534,6 +567,10 @@ export function parseReply(raw: string): NarratorReply {
       return { narration, ...(delta ? { delta } : {}), ...(aside ? { aside } : {}) }
     }
   }
+  // Not parseable, or parseable without prose: the paragraph may still be sitting
+  // in a reply that was cut off mid-JSON.
+  const salvaged = salvageNarration(raw)
+  if (salvaged) return { narration: salvaged }
   // A JSON object that carried no narration is either an empty answer or the
   // scrap of a payload stuck under a real paragraph. If there is prose around it,
   // the prose is the turn; if there is nothing but the object, it is an empty one.
