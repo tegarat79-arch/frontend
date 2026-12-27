@@ -39,6 +39,13 @@ export const IconPlus = (props: IconProps) => glyph(['M12 5v14', 'M5 12h14'], pr
 
 export const IconChevronLeft = (props: IconProps) => glyph(['M14.5 5.5 8 12l6.5 6.5'], props)
 
+/** Take the shelf out of this browser (a file), and put one back. */
+export const IconDownload = (props: IconProps) =>
+  glyph(['M12 4v10', 'M8 10.5 12 14.5 16 10.5', 'M5 18.5h14'], props)
+
+export const IconUpload = (props: IconProps) =>
+  glyph(['M12 14.5V4.5', 'M8 8.5 12 4.5 16 8.5', 'M5 18.5h14'], props)
+
 export const IconChevronRight = (props: IconProps) => glyph(['M9.5 5.5 16 12l-6.5 6.5'], props)
 
 export const IconClose = (props: IconProps) => glyph(['M6.5 6.5l11 11', 'M17.5 6.5l-11 11'], props)

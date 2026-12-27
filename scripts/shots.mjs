@@ -78,6 +78,13 @@ try {
   await page.type('.origin__field[data-field="context"] textarea', lantern.context)
   await page.type('.origin__field[data-field="start"] textarea', lantern.start)
   await page.type('.origin__field[data-field="want"] textarea', lantern.want)
+  // Typing scrolls the panel; the shot is the top of the form, where the title and
+  // the first fields are, not wherever the last textarea happened to be.
+  await page.evaluate(() => {
+    const panel = document.querySelector('.origin__panel')
+    if (panel) panel.scrollTop = 0
+  })
+  await new Promise((resolve) => setTimeout(resolve, 200))
   await shoot(page, '01-origin-fa')
 
   // 1b — the bottom of the form: the blanks the narrator is allowed to fill

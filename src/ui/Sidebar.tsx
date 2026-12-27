@@ -1,5 +1,6 @@
 import { num, t } from '../core/i18n.ts'
-import { IconChevronLeft, IconClose, IconPlus, IconSliders } from './icons.tsx'
+import { useRef } from 'react'
+import { IconChevronLeft, IconClose, IconDownload, IconPlus, IconSliders, IconUpload } from './icons.tsx'
 import type { SessionMeta } from '../core/persistence.ts'
 import type { Health } from './useGame.ts'
 import type { Lang } from '../core/types.ts'
@@ -22,6 +23,9 @@ export function Sidebar({
   onNew,
   onOpen,
   onDelete,
+  onExport,
+  onImport,
+  transfer,
   onSettings,
   onLang,
   onCollapse,
@@ -35,10 +39,15 @@ export function Sidebar({
   onNew: () => void
   onOpen: (id: string) => void
   onDelete: (id: string) => void
+  onExport: () => void
+  onImport: (file: File) => void
+  /** One line under the shelf: what the last export/import did. */
+  transfer?: string
   onSettings: () => void
   onLang: (lang: Lang) => void
   onCollapse: () => void
 }) {
+  const fileInput = useRef<HTMLInputElement>(null)
   return (
     <aside className="sidebar" aria-label={t(lang, 'sessions')}>
       <div className="sidebar__brand">
@@ -65,7 +74,49 @@ export function Sidebar({
         {t(lang, 'newSession')}
       </button>
 
-      <div className="sidebar__label">{t(lang, 'sessions')}</div>
+      <div className="sidebar__label">
+        <span>{t(lang, 'sessions')}</span>
+        {/* The saves are this browser's alone, so getting them out — and back in —
+            is part of the shelf, not a hidden preference. */}
+        <span className="sidebar__transfer">
+          <button
+            type="button"
+            className="iconbutton iconbutton--small"
+            data-export
+            onClick={onExport}
+            aria-label={t(lang, 'exportRuns')}
+            title={`${t(lang, 'exportRuns')} — ${t(lang, 'shelfHint')}`}
+          >
+            <IconDownload size={14} />
+          </button>
+          <button
+            type="button"
+            className="iconbutton iconbutton--small"
+            data-import
+            onClick={() => fileInput.current?.click()}
+            aria-label={t(lang, 'importRuns')}
+            title={`${t(lang, 'importRuns')} — ${t(lang, 'shelfHint')}`}
+          >
+            <IconUpload size={14} />
+          </button>
+          <input
+            ref={fileInput}
+            type="file"
+            accept="application/json,.json"
+            hidden
+            onChange={(event) => {
+              const file = event.target.files?.[0]
+              if (file) onImport(file)
+              event.target.value = ''
+            }}
+          />
+        </span>
+      </div>
+      {transfer ? (
+        <p className="sidebar__transfer-note" role="status" dir="auto">
+          {transfer}
+        </p>
+      ) : null}
 
       <ul className="sidebar__list">
         {sessions.length ? (

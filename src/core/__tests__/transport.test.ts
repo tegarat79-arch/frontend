@@ -40,7 +40,37 @@ describe('probeDirect', () => {
     const [url, init] = spy.mock.calls[0] as unknown as [string, RequestInit]
     expect(url).toBe('https://api.kilo.ai/api/gateway/models')
     expect((init.headers as Record<string, string>).authorization).toBe('Bearer anonymous')
-    expect(spy.mock.calls.length).toBe(1)
+    // An empty catalogue is not proof that a completion comes back, so the probe
+    // asks the model itself once — a listed id is not a working id.
+    const chat = spy.mock.calls[1] as unknown as [string, RequestInit]
+    expect(chat[0]).toBe('https://api.kilo.ai/api/gateway/chat/completions')
+  })
+
+  it('keeps the narrator alive when only the catalogue is refused', async () => {
+    // A host where `/models` is blocked (or retired) but completions work: the old
+    // probe called that "offline" and the page showed a dead narrator.
+    globalThis.fetch = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input)
+      if (url.endsWith('/models')) return new Response('nope', { status: 403 })
+      return new Response(JSON.stringify({ choices: [{ message: { content: 'ok' } }] }), { status: 200 })
+    }) as unknown as typeof fetch
+    const result = await probeDirect({ baseUrl: 'https://api.kilo.ai/api/gateway', model: 'upstage/solar-mini-4-5-free' })
+    expect(result.mode).toBe('model')
+    expect(result.model).toBe('upstage/solar-mini-4-5-free')
+    expect(result.steps.map((step) => step.label)).toEqual(['models', 'chat upstage/solar-mini-4-5-free'])
+  })
+
+  it('adopts another free id when the configured one has been retired', async () => {
+    globalThis.fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input)
+      if (url.endsWith('/models')) return new Response(JSON.stringify({ data: [] }), { status: 200 })
+      const body = JSON.parse(String(init?.body ?? '{}')) as { model?: string }
+      if (body.model === 'gone/model:free') return new Response('model_not_found', { status: 404 })
+      return new Response(JSON.stringify({ choices: [{ message: { content: 'ok' } }] }), { status: 200 })
+    }) as unknown as typeof fetch
+    const result = await probeDirect({ baseUrl: 'https://api.kilo.ai/api/gateway', model: 'gone/model:free' })
+    expect(result.mode).toBe('model')
+    expect(result.model).not.toBe('gone/model:free')
   })
 
   it('says CORS out loud when the browser is not allowed to read the gateway', async () => {

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { resolveLoc } from '../core/engine.ts'
-import { dir, t } from '../core/i18n.ts'
+import { dir, num, t } from '../core/i18n.ts'
 import {
   RAIL_MAX,
   RAIL_MIN,
@@ -93,6 +93,8 @@ export function App({ seed }: { seed?: number } = {}) {
     [layout, setLayout],
   )
   const [draft, setDraft] = useState('')
+  /** What the last export/import did, under the shelf. */
+  const [transfer, setTransfer] = useState<string>()
   const [highlight, setHighlight] = useState<string | undefined>(undefined)
 
   useEffect(() => {
@@ -148,8 +150,10 @@ export function App({ seed }: { seed?: number } = {}) {
         <OriginSheet
           lang={lang}
           savedRuns={game.sessions.length}
+          runs={game.sessions}
           onStart={game.startOrigin}
           onSkip={game.skipOrigin}
+          onOpenRun={game.openSession}
         />
       ) : null}
       <div
@@ -188,6 +192,24 @@ export function App({ seed }: { seed?: number } = {}) {
           onNew={game.newSession}
           onOpen={game.openSession}
           onDelete={game.removeSession}
+            onExport={() => {
+              const count = game.exportRuns()
+              setTransfer(
+                count
+                  ? `${num(lang, count)} ${t(lang, 'runsExported')}`
+                  : t(lang, 'importNothing'),
+              )
+            }}
+            onImport={(file) => {
+              void game.importRuns(file).then((result) => {
+                setTransfer(
+                  result.imported
+                    ? `${num(lang, result.imported)} ${t(lang, 'runsImported')}`
+                    : t(lang, 'importNothing'),
+                )
+              })
+            }}
+            {...(transfer ? { transfer } : {})}
             onSettings={() => setDrawer('settings')}
             onLang={game.setLang}
             onCollapse={() => setLayout({ ...layout, sidebarOpen: false })}

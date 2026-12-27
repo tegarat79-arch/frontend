@@ -11,6 +11,13 @@ export type Dict = {
   sessions: string
   newSession: string
   sessionsEmpty: string
+  continueSaved: string
+  exportRuns: string
+  importRuns: string
+  runsExported: string
+  runsImported: string
+  importNothing: string
+  shelfHint: string
   deleteSession: string
   restart: string
   restartConfirm: string
@@ -203,6 +210,13 @@ export const fa: Dict = {
   sessions: 'گفت‌وگوها',
   newSession: 'گفت‌وگوی تازه',
   sessionsEmpty: 'هنوز چیزی شروع نکرده‌ای؛ اولین گفت‌وگو همین‌جاست.',
+  continueSaved: 'یا از جایی که رفتی ادامه بده',
+  exportRuns: 'برون‌بردنِ همه',
+  importRuns: 'درون‌ریزی',
+  runsExported: 'نشست در یک فایل ذخیره شد',
+  runsImported: 'نشست درون‌آمد',
+  importNothing: 'فایل چیزی نداشت که بشود بازگرداند',
+  shelfHint: 'ذخیره‌ها فقط در همین مرورگرند؛ فایلِ برون‌برده پشتیبانِ آن‌هاست.',
   deleteSession: 'حذف این گفت‌وگو',
   restart: 'شروع دوباره',
   restartConfirm: 'بازی از ابتدا شروع شود؟ پیشرفت فعلی پاک میشود.',
@@ -303,7 +317,7 @@ export const fa: Dict = {
   modelBadge: 'مدل متصل',
   noNarratorTitle: 'راوی وصل نیست',
   noNarratorBody:
-    'این بازی متنش را خودِ مدل مینویسد؛ متن پیشساخته ندارد. تا وقتی راوی وصل نشود، صفحهای ساخته نمیشود. اتصال را یک بار دیگر امتحان کن، یا آدرس سرویس و مدل را در تنظیمات ببین.',
+    'این بازی متنش را خودِ مدل می‌نویسد؛ متن پیش‌ساخته ندارد. تا وقتی راوی وصل نشود، صفحه‌ای ساخته نمی‌شود. روی گیت‌هاب سروری نیست و مرورگر باید خودش به دروازه برسد: اگر نرسید، در تنظیمات «آزمایش اتصال» را بزن، مدل را عوض کن، یا کلید خودت را بگذار.',
   openingNow: 'راوی دارد صحنه را مینویسد…',
   probingNow: 'اتصال به راوی بررسی می‌شود…',
   openFailed: 'صحنه نوشته نشد',
@@ -397,6 +411,13 @@ export const en: Dict = {
   sessions: 'Conversations',
   newSession: 'New conversation',
   sessionsEmpty: 'Nothing started yet. The first one is right here.',
+  continueSaved: 'Or continue where you stopped',
+  exportRuns: 'Export all',
+  importRuns: 'Import',
+  runsExported: 'runs saved to a file',
+  runsImported: 'runs imported',
+  importNothing: 'that file had nothing to restore',
+  shelfHint: 'Saves live in this browser only; the exported file is their backup.',
   deleteSession: 'Delete this conversation',
   restart: 'Restart',
   restartConfirm: 'Start over? Current progress will be lost.',
@@ -497,7 +518,7 @@ export const en: Dict = {
   modelBadge: 'Model connected',
   noNarratorTitle: 'The narrator is not connected',
   noNarratorBody:
-    'This game writes its prose with the model itself; there is no pre-written text to fall back on. Nothing is written until the narrator answers. Try the connection again, or look at the service URL and the model in settings.',
+    'This game writes its prose with the model itself; there is no pre-written text to fall back on. Nothing is written until the narrator answers. On a static host there is no server, so the browser has to reach the gateway itself: if it cannot, open settings, run the connection test, change the model, or paste your own key.',
   openingNow: 'The narrator is writing the scene…',
   probingNow: 'Checking the connection to the narrator…',
   openFailed: 'The scene was not written',

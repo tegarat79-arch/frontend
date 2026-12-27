@@ -137,7 +137,15 @@ export function SettingsSheet({
                 setProbe(
                   result.mode === 'model'
                     ? { status: 'ok', detail: [result.provider, result.model].filter(Boolean).join(' · ') }
-                    : { status: 'fail', detail: result.detail ?? 'no answer' },
+                    : {
+                        status: 'fail',
+                        // The steps are the answer to "why": which route was tried,
+                        // and what the gateway said to each one.
+                        detail: [
+                          result.detail ?? 'no answer',
+                          ...result.steps.filter((step) => !step.ok).map((step) => `${step.label}: ${step.detail ?? 'failed'}`),
+                        ].join(' — '),
+                      },
                 ),
               )
             }}
