@@ -150,77 +150,95 @@ export function bandOf(level: number): TraitBand {
  * What a band means *for this trade*, so four competences at the same level do
  * not read as one sentence copied four times.
  */
-const TRAIT_EDGE: Record<string, { low: Loc; high: Loc }> = {
+const TRAIT_EDGE: Record<string, { low: Loc; mid: Loc; high: Loc }> = {
   strength: {
     low: { fa: 'یک قوطی را دو دستی بلند میکنی و بعد نفس کم میآوری.', en: 'You lift a tin with both hands and then need a minute.' },
+    mid: { fa: 'قوطی و کیسه را تنها جابه‌جا می‌کنی؛ آدمِ سنگین را نه.', en: 'You move a crate or a sack alone; a heavy man, no.' },
     high: { fa: 'چیزی که دو نفر بلند میکنند، تو تنها جابهجا میکنی.', en: 'What takes two people, you move alone.' },
   },
   endurance: {
     low: { fa: 'بعد از نیم ساعت راه، پاهایت جواب نمیدهند.', en: 'Half an hour of walking and your legs stop answering.' },
+    mid: { fa: 'یک شیفت کار را تمام می‌کنی و شب خوابت می‌برد.', en: 'You finish a shift of work and sleep at night.' },
     high: { fa: 'می‌توانی تمام شب راه بروی و صبح هم چیزی برای گفتن داشته باشی.', en: 'You can walk all night and still have something left in the morning.' },
   },
   agility: {
     low: { fa: 'از لبهٔ دیوار که بالا میروی، دستت جای درست را نمیشناسد.', en: 'On a wall edge your hand does not know where to hold.' },
+    mid: { fa: 'از دیوار کوتاه بالا می‌روی، از لبهٔ باریک نه.', en: 'You get over a low wall, not along a narrow ledge.' },
     high: { fa: 'از جاهایی بالا میروی که دیگران فقط نگاه میکنند.', en: 'You climb places other people only look at.' },
   },
   stealth: {
     low: { fa: 'در سکوت راه میروی و کفشت روی شیشه صدا میدهد.', en: 'You try to be quiet and your shoe finds the glass.' },
+    mid: { fa: 'در سایه راه می‌روی؛ زیر نور، همان کفش صدا می‌دهد.', en: 'You move in the shadows; under a lamp the same shoe gives you away.' },
     high: { fa: 'کسی نمیفهمد از کجا آمدی، حتی وقتی رفته باشی.', en: 'Nobody works out where you came from, even after you have gone.' },
   },
   technical: {
     low: { fa: 'میدانی تیر بار دارد، ولی نمیدانی چهقدر.', en: 'You know a beam carries something; not how much.' },
+    mid: { fa: 'تیر بار را می‌فهمی؛ حساب سقف را نه.', en: 'You understand a loaded beam; you cannot do the arithmetic for a roof.' },
     high: { fa: 'با یک نگاه میفهمی این سقف تا کِی میماند.', en: 'One look tells you how long a roof will stay up.' },
   },
   mechanical: {
     low: { fa: 'صدا را میشنوی و حدس میزنی از کجاست، همین.', en: 'You hear the noise and guess where it comes from — that is all.' },
+    mid: { fa: 'موتور را باز می‌کنی و با کمک دوباره می‌بندی.', en: 'You can open an engine, and close it with help.' },
     high: { fa: 'از صدای موتور میفهمی چه چیزی دارد میشکند.', en: 'You hear the engine and know which part is failing.' },
   },
   electrical: {
     low: { fa: 'میدانی سیم برق دارد و دست نمیزنی.', en: 'You know a wire is live, and you keep your hands off it.' },
+    mid: { fa: 'سیم را پیدا می‌کنی و با احتیاط وصل می‌کنی.', en: 'You find the wire and connect it carefully.' },
     high: { fa: 'یک مدار را در تاریکی هم پیدا میکنی و میبندی.', en: 'You can trace and rewire a circuit in the dark.' },
   },
   medical: {
     low: { fa: 'زخم را میشویی و امیدوار میمانی.', en: 'You wash a wound and hope.' },
+    mid: { fa: 'زخم را می‌بندی و خونریزی را نگه می‌داری؛ جراحی نه.', en: 'You close a wound and stop the bleeding; surgery, no.' },
     high: { fa: 'از رنگ خون و بویش میفهمی چه چیزی را باید ببندی.', en: 'The colour and smell of blood tell you what to tie off.' },
   },
   cooking: {
     low: { fa: 'سهمیهٔ خشک را با آب گرم میکنی و اسمش را غذا میگذاری.', en: 'You soften a dry ration in warm water and call it food.' },
+    mid: { fa: 'از سهمیهٔ خام چیزی می‌پزی که خورده می‌شود.', en: 'Raw rations become something people will eat.' },
     high: { fa: 'از سه چیز بیمزه چیزی میسازی که مردم برایش صف میبندند.', en: 'Three bland things become something people queue for.' },
   },
   shooting: {
     low: { fa: 'ماشه را میکشی و منتظر میمانی ببینی چه شد.', en: 'You pull the trigger and wait to see what happened.' },
+    mid: { fa: 'از ده قدم به هدف می‌زنی؛ از پشت بام کمتر.', en: 'You hit at ten paces; from a roof, less often.' },
     high: { fa: 'قبل از شلیک میدانی گلوله کجا مینشیند.', en: 'Before you fire you already know where the round lands.' },
   },
   melee: {
     low: { fa: 'در کشمکش، اول تو زمین میخوری.', en: 'In a grapple you are the first one on the ground.' },
+    mid: { fa: 'یک نفر را از سرت رد می‌کنی؛ دو نفر را نه.', en: 'You get past one of them; not two.' },
     high: { fa: 'فاصله را تو تعیین میکنی، نه طرف مقابل.', en: 'You decide the distance, not the other one.' },
   },
   survival: {
     low: { fa: 'آب را پیدا میکنی، اگر خوششانس باشی.', en: 'You find water, if you are lucky.' },
+    mid: { fa: 'آب و سرپناه را پیدا می‌کنی، اگر شهر همان شهری باشد که می‌شناسی.', en: 'You find water and shelter, as long as the city is the one you know.' },
     high: { fa: 'قبل از تشنگی میفهمی آب کجاست و کی کم میشود.', en: 'You know where the water is, and when it runs low, before you are thirsty.' },
   },
   navigation: {
     low: { fa: 'دو کوچه که شبیه هم باشند، گم میشوی.', en: 'Two alleys that look alike and you are lost.' },
+    mid: { fa: 'راه برگشت را پیدا می‌کنی؛ میان‌بر ناشناس را نه.', en: 'You find the way back; not an unfamiliar shortcut.' },
     high: { fa: 'از روی باد و آفتاب مسیر را میسازی، بیآنکه نقشه داشته باشی.', en: 'You find the route by wind and sun, no map needed.' },
   },
   scavenging: {
     low: { fa: 'چیزها را برمیداری، بعد میفهمی به هیچ دردی نمیخورند.', en: 'You pick things up and find they are worth nothing.' },
+    mid: { fa: 'چیز به‌دردخور پیدا می‌کنی؛ خریدار خوب را نه.', en: 'You find something worth carrying; not the buyer who pays for it.' },
     high: { fa: 'در یک انبار خالی، چیزی پیدا میکنی که کسی دنبالش نمیگشت.', en: 'In an empty room you find the one thing nobody thought to look for.' },
   },
   nerve: {
     low: { fa: 'حرف را در سرت میسازی و بعد سرت را پایین میاندازی.', en: 'You build the sentence in your head, then look at the floor.' },
+    mid: { fa: 'حرفت را می‌زنی، ولی بلعیدنش وقت می‌برد.', en: 'You say the sentence, and it takes you a while to swallow it.' },
     high: { fa: 'در جمعی که ساکت است، تو حرف را میزنی.', en: 'In a room that has gone quiet, you are the one who speaks.' },
   },
   persuasion: {
     low: { fa: 'پیشنهادت را میگویی و منتظر میمانی کسی جدی بگیرد.', en: 'You make the offer and wait to be taken seriously.' },
+    mid: { fa: 'قرار ساده می‌بندی؛ کسی را که تصمیمش را گرفته، نه.', en: 'You close a simple deal; not the one who has already decided.' },
     high: { fa: 'طرف مقابل فکر میکند خودش تصمیم گرفته، ولی تو هدایتش کردی.', en: 'They think they decided; you steered them.' },
   },
   deception: {
     low: { fa: 'دروغت را با جزئیات زیاد میگویی و همین لو میرود.', en: 'You over-explain the lie, and that is what gives it away.' },
+    mid: { fa: 'بهانهٔ کوچک باور می‌شود؛ دروغ بزرگ سؤال می‌سازد.', en: 'A small excuse lands; a big lie makes people ask questions.' },
     high: { fa: 'نیمهٔ راست را میگویی و بقیهاش را کسی نمیپرسد.', en: 'You say the true half, and nobody asks the rest.' },
   },
   reading: {
     low: { fa: 'حرفها را میشنوی و لحن را از دست میدهی.', en: 'You hear the words and miss the tone.' },
+    mid: { fa: 'می‌فهمی کسی ناراحت است؛ نه که از چه.', en: 'You can tell someone is upset; not why.' },
     high: { fa: 'میفهمی چه کسی دروغ میگوید، قبل از آنکه جملهاش تمام شود.', en: 'You know who is lying before the sentence ends.' },
   },
 }

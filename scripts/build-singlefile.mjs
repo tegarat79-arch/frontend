@@ -21,7 +21,25 @@ const cssFile = assets.find((name) => name.endsWith('.css') && name.startsWith('
 if (!jsFile) throw new Error('no index-*.js in dist/assets — run `npm run build` first')
 
 const js = await readFile(join(DIST.pathname, 'assets', jsFile), 'utf8')
-const css = cssFile ? await readFile(join(DIST.pathname, 'assets', cssFile), 'utf8') : ''
+let css = cssFile ? await readFile(join(DIST.pathname, 'assets', cssFile), 'utf8') : ''
+
+// Fonts, inlined.
+//
+// The stylesheet asks for `/fonts/Vazirmatn-*.woff2`, which is right for the dev
+// server and wrong for a file that claims to be the whole game: opened from disk
+// those requests resolve to `file:///fonts/…` and quietly fall back to whatever
+// the system has, so the Persian text loses its typeface and nobody notices. The
+// three faces are ~150 kB together; base64 makes the file ~50% bigger and truly
+// self-contained.
+const PUBLIC_FONTS = new URL('../public/fonts/', import.meta.url)
+for (const name of await readdir(PUBLIC_FONTS)) {
+  if (!name.endsWith('.woff2')) continue
+  const bytes = await readFile(new URL(name, PUBLIC_FONTS))
+  css = css.replaceAll(`url(/fonts/${name})`, `url(data:font/woff2;base64,${bytes.toString('base64')})`)
+}
+if (/url\(\/fonts\//.test(css)) {
+  throw new Error('a font is still referenced by path — the single file would fall back silently')
+}
 
 // An inline module script ends at the first `</script`, even inside a string.
 const safeJs = js.replaceAll('</script', '<\\/script')

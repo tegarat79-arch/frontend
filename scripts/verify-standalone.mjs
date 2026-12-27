@@ -94,6 +94,16 @@ try {
     console.log(`✓ turn ${index + 1} lands offline`)
   }
 
+  // The typeface has to come from inside the file. A `/fonts/…` path resolves to
+  // file:///fonts/… from disk, fails silently and leaves the page in a fallback
+  // font — which is how a "single file" quietly stops being one.
+  const fontInside = await page.evaluate(async () => {
+    await document.fonts.ready
+    return document.fonts.check('16px Vazirmatn')
+  })
+  if (fontInside) console.log('✓ Vazirmatn is inlined and loaded')
+  else fail('the page is not using the inlined font (a /fonts/ path survived the build)')
+
   // The status sheet: competences in words, no digits in the section.
   await page.evaluate(() => {
     const pills = [...document.querySelectorAll('.composer .pill')]
