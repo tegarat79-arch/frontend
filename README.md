@@ -122,6 +122,12 @@ models, the id the game would pick and the milliseconds it took;
 returning Persian prose in **1.5 s**. So if the game says offline while the check
 page is green, the build you opened is stale, not the gateway.
 
+**Watch it happen:** `https://tegarat79-arch.github.io/frontend/?demo=1` opens a
+fresh session, takes one action for you and prints who wrote that turn above the
+thread — `این نوبت را مدل نوشت — upstage/solar-mini-4-5-free · 4312 ms`, or
+`این نوبت را موتور محلی نوشت — <the reason>`. The same label is on every narrator
+turn in the DOM (`data-source`), so a local turn cannot quietly pass as a model's.
+
 **Two things that were measured, not guessed:**
 
 - `reasoning: {enabled: false, effort: "none"}` has to be in the request. Without
