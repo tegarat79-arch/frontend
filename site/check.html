@@ -203,6 +203,10 @@
        * runs it during load (blocking, like the probe) because a promise of
        * prose that a reader has to click to see is still a promise.
        */
+      const Q = new URLSearchParams(location.search)
+      const REASONING = Q.get('reasoning') // 'off' adds reasoning:{enabled:false}
+      const TOKENS = Number(Q.get('tokens') ?? 220)
+
       function narrate() {
         const state = $('narrate')
         state.textContent = 'در حال فرستادن…'
@@ -217,7 +221,8 @@
             JSON.stringify({
               model,
               temperature: 0.85,
-              max_tokens: 220,
+              max_tokens: TOKENS,
+              ...(REASONING === 'off' ? { reasoning: { enabled: false, effort: 'none' } } : {}),
               messages: [
                 {
                   role: 'system',
@@ -240,9 +245,15 @@
             return
           }
           const payload = JSON.parse(xhr.responseText)
+          const choice = payload?.choices?.[0]
+          const prose = choice?.message?.content
           state.textContent = `✓ ${ms} ms`
-          state.className = 'state state--ok'
-          $('out').textContent = payload?.choices?.[0]?.message?.content ?? xhr.responseText.slice(0, 600)
+          state.className = prose ? 'state state--ok' : 'state state--bad'
+          $('out').textContent = prose
+            ? `${prose}\n\n— ${payload?.model ?? model} · finish: ${choice?.finish_reason} · max_tokens: ${TOKENS} · reasoning: ${REASONING ?? 'default'}`
+            : `بدون متن برگشت. finish_reason: ${choice?.finish_reason} · max_tokens: ${TOKENS} · reasoning: ${REASONING ?? 'default'}\n\n` +
+              `طول استدلال: ${(choice?.message?.reasoning ?? '').length} کاراکتر\n\n` +
+              xhr.responseText.slice(0, 400)
           if (payload?.model) $('picked').textContent = `${model}${payload.model !== model ? ` → ${payload.model}` : ''}`
         } catch (error) {
           state.textContent = '✗ نشد'
