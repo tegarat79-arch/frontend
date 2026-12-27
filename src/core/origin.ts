@@ -126,7 +126,26 @@ export function applyOrigin(state: GameState, origin: Origin): GameState {
         })
       : state.log
 
-  return { ...state, player, origin, log }
+  // What the player wrote is the only thing the world starts with: the keepsake
+  // becomes the first thing in the bag, in their own words, because they are the one
+  // who said they carry it. Their starting point is *not* pasted into the scene's
+  // place label — an answer is a sentence, not a place name; the narrator reads it
+  // (originDigest) and names the ground itself in the first delta.
+  const carried = resolveLoc(origin.keepsake ?? { fa: '', en: '' }, state.lang).trim()
+  const inventory =
+    carried && !state.inventory.some((item) => item.id === 'keepsake')
+      ? [
+          ...state.inventory,
+          {
+            id: 'keepsake',
+            name: origin.keepsake!,
+            qty: 1,
+            category: 'misc' as const,
+          },
+        ]
+      : state.inventory
+
+  return { ...state, player, origin, log, inventory }
 }
 
 export function hasOrigin(state: GameState): boolean {

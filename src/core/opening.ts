@@ -1,15 +1,18 @@
 /**
- * The opening scene, written by the narrator.
+ * The opening scene, written by the narrator from the player's own words.
  *
- * There is no opening paragraph in the build. A new session knows where it is,
- * what the hour smells like and who is standing there — that is the brief — and
- * the narrator turns that into the first paragraph. If the narrator cannot answer,
- * the session does not open: an empty page with a reason beats five authored
- * scenes that are the same every time and are not the game's story to tell.
+ * There is no opening paragraph in the build and no fixed situation to open in.
+ * The brief is the origin form: who this person is, in the words they used, plus
+ * the one instruction that matters — the city is theirs to invent, and whatever
+ * they invent has to be recorded so the next turn remembers it.
+ *
+ * If the narrator cannot answer, the session does not open. An empty page with a
+ * reason beats a scene the build wrote.
  */
 
-import { appendEntry, newId } from './engine.ts'
-import { openingById } from './openings.ts'
+import { appendEntry, applyDelta, newId, sanitiseCards } from './engine.ts'
+import { composeCards } from './cards.ts'
+import { originDigest } from './origin.ts'
 import { parseReply } from './parse.ts'
 import { buildSystemPrompt } from './prompt.ts'
 import { NarratorUnavailable } from './turn.ts'
@@ -19,16 +22,18 @@ import type { GameState } from './types.ts'
 const OPENING_ORDER: Record<'fa' | 'en', string> = {
   fa: [
     'این اولین پاراگرافِ بازی است: صحنه را از همین‌جا باز کن.',
-    'قواعد: دوم‌شخص، زمان حال، ملموس. سه تا شش جمله. بدون مقدمه‌چینی و بدون توضیحِ جهان.',
-    'بازیکن همین حالا چشم باز کرده؛ چیزی که می‌بیند، می‌شنود و بویش را حس می‌کند بنویس.',
-    'با یک چیز مشخص تمامش کن که می‌شود به آن دست زد یا از آن ترسید.',
+    'جهان تازه است و خالی — شهر، ساعت، هوا، آدم‌ها و اشیا را خودت بساز؛ هیچ‌کدام از پیش نوشته نشده‌اند.',
+    'اگر جایی را که در آن ایستاده‌اند گفته‌اند، صحنه را دقیقاً همان‌جا باز کن و جابه‌جا نکن.',
+    'دوم‌شخص، زمان حال، ملموس. سه تا شش جمله. بدون مقدمه‌چینی و بدون توضیحِ جهان.',
+    'در delta اول، place و weather و time و threat را پر کن، و هر آدم یا شیئی را که اسم بردی با addCharacters و addItems ثبت کن تا فراموش نشود.',
     'پاسخ را در همان قالب JSON بده (narration، delta، cards) — نه چیز دیگری.',
   ].join(' '),
   en: [
     'This is the first paragraph of the game: open the scene here.',
-    'Rules: second person, present tense, concrete. Three to six sentences. No preamble, no world-building exposition.',
-    'The player has just opened their eyes; write what they see, hear and smell.',
-    'End on one specific thing that can be touched or feared.',
+    'The world is new and empty — the city, the hour, the weather, the people and the objects are yours to invent; none of them is written in advance.',
+    'If they said where they are standing, open exactly there — do not move them.',
+    'Second person, present tense, concrete. Three to six sentences. No preamble, no world-building exposition.',
+    'In the first delta, fill place, weather, time and threat, and record every person and object you name with addCharacters and addItems so it survives.',
     'Answer in the same JSON shape (narration, delta, cards) — nothing else.',
   ].join(' '),
 }
@@ -38,40 +43,27 @@ export interface OpenSceneOptions {
   now?: () => number
 }
 
-/**
- * The brief the narrator is given is a template with this session's names in it.
- *
- * The five entry points are fixed places to come in (a terminal, a stair, a
- * laundry, a shed, a yard); everyone named in them is filled from the cast the
- * seed drew, so the scene never introduces a person this run has not got.
- */
-export function fillBrief(text: string, state: GameState): string {
-  const nameOf = (id: string) => state.characters.find((entry) => entry.id === id)?.name ?? { fa: '', en: '' }
-  const water = state.missions.find((entry) => entry.id === 'water')
-  const slots: Record<string, string> = {
-    companion: nameOf('companion').fa,
-    gatekeeper: nameOf('gatekeeper').fa,
-    keeper: nameOf('keeper').fa,
-    water: water?.place?.fa ?? '',
-  }
-  return text.replace(/\{\{(\w+)\}\}/g, (whole, key: string) => slots[key] ?? whole)
-}
-
 export async function openScene(state: GameState, options: OpenSceneOptions): Promise<GameState> {
-  const opening = openingById(state.opening)
   const lang = state.lang
-  const brief = fillBrief(
-    [`${opening.place[lang]} — ${opening.time}`, opening.weather[lang], opening.brief[lang]].join('\n'),
-    state,
-  )
-
+  const brief = [originDigest(state, lang)].filter(Boolean).join('\n')
   const system = `${buildSystemPrompt(state)}\n\nOPENING\n${OPENING_ORDER[lang]}`
 
   let raw: string
   try {
     const response = await options.transport({
       system,
-      messages: [{ role: 'user', content: brief }],
+      // A player who skipped the form still gets a scene: the narrator is told the
+      // world is empty and nobody has described this person yet.
+      messages: [
+        {
+          role: 'user',
+          content:
+            brief ||
+            (lang === 'fa'
+              ? 'هیچ‌چیز از این آدم نوشته نشده و هیچ‌چیز از این شهر. از همین‌جا بساز.'
+              : 'Nothing has been written about this person and nothing about this city. Start from here.'),
+        },
+      ],
       lang,
     })
     raw = response.raw
@@ -100,5 +92,12 @@ export async function openScene(state: GameState, options: OpenSceneOptions): Pr
     },
     seed,
   )
-  return { ...next, cards: reply.delta?.cards ?? next.cards }
+
+  // The first delta is where the city comes into existence: place, weather, hour,
+  // threat, the people in the room and the things in reach. Without it the world
+  // stays empty, so it is applied here exactly like a turn's delta.
+  const withDelta = reply.delta ? applyDelta(next, reply.delta) : next
+  const modelCards = reply.delta?.cards?.length ? sanitiseCards(reply.delta.cards) : undefined
+  const cards = modelCards ?? composeCards(withDelta).slice(0, 3)
+  return { ...withDelta, cards: cards.slice(0, 3) }
 }

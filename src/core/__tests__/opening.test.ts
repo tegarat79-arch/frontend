@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { seedState } from '../../test/fixture.ts'
+import { applyOrigin, makeOrigin } from '../origin.ts'
 import { openScene } from '../opening.ts'
 import { NarratorUnavailable } from '../turn.ts'
 import type { NarratorTransport } from '../transport.ts'
@@ -32,9 +33,16 @@ describe('opening a session', () => {
     await openScene(state, { transport: spy })
     const prompt = seen[0]!
     expect(prompt.system).toContain('OPENING')
-    // The brief names the place the seed drew; nothing pre-written leaks into it.
-    expect(prompt.messages[0]?.content).toContain(state.scene.place.fa)
-    expect(state.log).toHaveLength(0)
+    // Nothing of the world is pre-written: the brief is the player's own answers.
+    const origin = applyOrigin(state, makeOrigin({ name: 'سارا', temperament: 'آرام', looks: 'لاغر', past: 'کارگر بارانداز', context: 'دیشب دیر رسیدم' }, 1))
+    const spy2: NarratorTransport = async (request) => {
+      seen.push({ system: request.system, messages: request.messages })
+      return { raw: JSON.stringify({ narration }), source: 'model' }
+    }
+    await openScene(origin, { transport: spy2 })
+    expect(seen[1]!.messages[0]?.content).toContain('سارا')
+    expect(seen[1]!.messages[0]?.content).toContain('کارگر بارانداز')
+    expect(origin.log).toHaveLength(0)
   })
 
   it('leaves the page empty when the narrator cannot answer', async () => {

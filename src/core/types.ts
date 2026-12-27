@@ -37,7 +37,7 @@ export interface Item {
   wear?: number
   /** The last state the player actually got eyes/hands on, and when. */
   seen?: { wear: number; day: number; time: string }
-  /** Entry in the gear catalogue: how this specific thing behaves. */
+  /** A free label from the narrator (no catalogue reads it). */
   model?: string
   note?: Loc
 }
@@ -360,8 +360,8 @@ export interface GameState {
   log: NarrativeEntry[]
   /** Completed narrator exchanges; drives pacing and fatigue. */
   turn: number
-  /** Which seed this run began from — the narrator's opening brief hangs off it. */
-  opening?: 'terminal' | 'cistern' | 'laundry' | 'relay' | 'yard'
+  /** A label for how this run began; nothing is looked up from it. */
+  opening?: string
   /** Reproducibility: the same seed builds the same city. */
   seed: number
   /** The living world: attention, consequences in flight, offscreen beats. */

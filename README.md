@@ -42,7 +42,7 @@ fetched at runtime: fonts, art, the engine and the narrator prompt are inlined.
 | Conversation list (left) | A shelf of runs, newest first, each with its own save: the hour and place it is standing in, and the first thing you said as its title. "گفت‌وگوی تازه" starts another without erasing this one; × deletes just that one. The language switch and provider badge live in its footer, where a chat client keeps them. |
 | Narrator thread | Second-person prose, stamped with day / time / place, streaming into a comfortable reading column |
 | Window controls | The left list collapses to a rail (`‹`), the right rail collapses too, and the divider between thread and rail is drag-resizable (or arrow keys); every width is clamped 200–420 / 220–480 and remembered in `ravi.layout.v1` |
-| The world is generated | Nothing about the cast, the bag, the places or the events is authored per session: `worldgen.ts` draws names, places, gear (never a rifle you did not find), three events and the ledger from the seed; what is fixed is structure — a water source somebody controls, a ration book somebody keeps, a companion hiding something. The five opening briefs carry `{{slots}}` filled from *this* session's cast |
+| Nothing is authored | A session starts empty: no cast, no bag, no district, no event, no name pool, no opening paragraph. The origin form is the only thing that exists before the first line, and the narrator writes the city from it — then records what it invented (`addCharacters`, `addItems`, `addMissions`, place/weather/hour) so the next turn remembers it. `src/test/fixture.ts` is a test fixture, never shipped |
 | Starting a run | A reload is a clean page: the form, plus a note saying how many earlier conversations are in the sidebar. Nothing older opens by itself; a `v1` save namespace is ignored rather than migrated |
 | Action cards | One non-wrapping row, 26px tall, icon + title; the kind word and the caption are gone, the cost stays on the reveal |
 | Icon set & theme | One 16px stroke-icon set (`src/ui/icons.tsx`) instead of font glyphs; one raised object on the page (the composer) with an inset highlight; thin scrollbars, tinted selection, 1.5px focus ring |
@@ -61,18 +61,20 @@ fetched at runtime: fonts, art, the engine and the narrator prompt are inlined.
 
 ## Two runs do not start the same way
 
-`src/core/openings.ts` holds authored openings: the dead terminal at 03:40 with
-Mira awake beside you; the reservoir stair at 05:10 with Karim counting barrels;
-the laundry at 23:20 with Naneh Nesa behind the ration book; the relay shed at
-04:50 with nobody but a truck engine below the ridge; the depot yard at 06:30 with
-two people who will not look at each other. Each carries its own place, weather,
-hour, threat level, company and the one deadline that is already running — so a
-seed decides where you come in, not the script.
+They do not start *anywhere*. `src/core/content.ts` builds an empty state — no
+characters, no inventory, no missions, no facts, no place, no hour, no weather, no
+cards — and `src/core/opening.ts` asks the narrator for the first paragraph with the
+player's own answers as the brief. Whatever it names (a street, a man at a cut cable,
+a key with no lock) comes back in the delta and becomes the world.
 
-The seed picks the opening and the app holds it: same seed, same first paragraph
-(tested). A new conversation draws another. If you fill in your own starting point
-on the origin form, your sentence becomes the first line and the opening's hook is
-kept after it — your answer outranks ours.
+Nothing in the build can collide with that invention: there is no name pool, no cast
+list, no gear catalogue, no event table. `src/core/names.ts` only *checks* for
+duplicates, and `src/core/kit.ts` only simulates wear. If the player filled in a
+starting point, `applyOrigin` puts that place in the header before the first line and
+the brief tells the narrator to open exactly there.
+
+The authored demo world (one companion, one foreman, one ration clerk, a rifle in the
+bag) lives in `src/test/fixture.ts` and is imported only by tests.
 
 ## Quick start
 

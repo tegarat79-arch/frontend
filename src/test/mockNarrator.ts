@@ -11,13 +11,14 @@
  */
 
 import { makeDecision } from '../core/decisions.ts'
+import type { Character, Item } from '../core/types.ts'
 import { fnv1a } from '../core/hash.ts'
 import { unknownReferences } from '../core/improv.ts'
 import { tickClock } from '../core/missions.ts'
 import { makeFact } from '../core/memory.ts'
 import { analyseRhythm } from '../core/rhythm.ts'
 import type { Beat } from '../core/rhythm.ts'
-import { GEAR, wearBand } from '../core/kit.ts'
+import { wearBand } from '../core/kit.ts'
 import type { Inspection } from '../core/kit.ts'
 import { consequences, sourceOf } from '../core/ripple.ts'
 import type { Attempt } from '../core/resolve.ts'
@@ -583,6 +584,78 @@ interface OfflineOptions {
   inspection?: Inspection
 }
 
+/**
+ * The first paragraph — invented, not looked up.
+ *
+ * This mock stands in for the model when the app runs offline, so it has to do the
+ * one thing the real narrator does on turn one: put a city around the player. The
+ * names below are the mock's own invention, the way a model's would be; the game
+ * ships no cast, no place and no event of its own. The player's own words win —
+ * if they said where they are, that is where this opens.
+ */
+function firstParagraph(state: GameState): NarratorReply {
+  const mine = state.origin?.start
+  const place = mine && (mine.fa || mine.en) ? mine : { fa: 'چهارراهِ سیم‌کشی', en: 'The wiring crossroads' }
+  const narrator: { fa: string; en: string } = {
+    fa: `بارانِ ریزِ خاک‌آلود روی صورتت می‌نشیند و تو تازه می‌فهمی که ایستاده‌ای. اینجا خالی است، جز مردی که پشت به تو، سرِ کابلِ بریده زانو زده و با چاقو لاستیکش را می‌تراشد. صدای برق در ستون چراغ خفه می‌شود، یک بار، مثل کسی که گلویش را صاف می‌کند. مرد بدون اینکه برگردد می‌گوید: «دیر کردی. تا روشن شود، این‌جا می‌شود ملکِ من.»`,
+    en: `Thin muddy rain settles on your face and you notice you are standing up. This place is empty except for a man with his back to you, on his knees at a cut cable, shaving its rubber with a knife. The current dies in the lamp post once, like someone clearing their throat. Without turning he says: "You're late. By first light this is mine."`,
+  }
+  const person: Character = {
+    id: 'cable-man',
+    name: { fa: 'یونس بهرامی', en: 'Younes Bahrami' },
+    surname: { fa: 'بهرامی', en: 'Bahrami' },
+    role: { fa: 'سیم‌کشِ محله', en: 'the district’s wireman' },
+    speech: { fa: 'کوتاه، بی‌تعارف', en: 'short, no ceremony' },
+    drives: {
+      want: { fa: 'شب را روشن بگذراند', en: 'to get through the night lit' },
+      fear: { fa: 'که کابل مالِ کسِ دیگری باشد', en: 'that the cable is somebody else’s' },
+    },
+    agenda: {
+      id: 'agenda-cable-man',
+      title: { fa: 'کابل را به خانهٔ خودش برساند', en: 'run the cable to his own house' },
+      progress: 12,
+      onComplete: { fa: 'خانه‌اش روشن می‌شود و محل می‌فهمد', en: 'his house lights up and the block knows' },
+      targetId: 'cable-cut',
+    },
+    presence: 'present',
+    pull: 55,
+  }
+  const item: Item = {
+    id: 'cut-key',
+    name: { fa: 'کلیدی که قفلش را ندارد', en: 'a key without its lock' },
+    qty: 1,
+    category: 'misc',
+    note: { fa: 'در جیبت بود وقتی بیدار شدی؛ یادت نیست از کجا.', en: 'It was in your pocket when you woke; you do not remember from where.' },
+  }
+  return {
+    narration: narrator[state.lang],
+    delta: {
+      scene: {
+        day: 1,
+        time: '02:40',
+        place,
+        weather: { fa: 'بارانِ ریزِ خاک‌آلود', en: 'thin muddy rain' },
+        threat: 2,
+      },
+      addCharacters: [person],
+      addItems: [item],
+      addMissions: [
+        {
+          id: 'cable-cut',
+          kind: 'event',
+          title: { fa: 'کابلِ بریده', en: 'The cut cable' },
+          summary: {
+            fa: 'کسی کابلِ ستون چراغ را بریده و یونس دارد سرِ آن معامله می‌کند.',
+            en: 'Someone cut the lamp post’s cable, and Younes is bargaining over it.',
+          },
+          status: 'open',
+          urgency: 2,
+        },
+      ],
+    },
+  }
+}
+
 /** Deterministic narration + delta for the current turn. */
 /**
  * The inner voice is not a fortune teller. It gets the character's own words and
@@ -665,6 +738,19 @@ export function scriptedReply({
   // What the player can still see, not just the line above: repetition is only
   // noticeable while it is on screen.
   const recentLines = narratorLines.slice(-10).map((entry) => entry.text[state.lang])
+
+  // Nothing has been written yet: this is the first paragraph, and the world it
+  // stands in does not exist until it is written here.
+  if (
+    state.turn === 0 &&
+    state.log.length === 0 &&
+    state.characters.length === 0 &&
+    state.missions.length === 0 &&
+    !inspection &&
+    channel === 'scene'
+  ) {
+    return firstParagraph(state)
+  }
 
   // Handling gear is a scene of its own: the answer comes from the engine, so
   // the fallback narrates the discovery rather than a status readout.
@@ -809,19 +895,19 @@ export function scriptedReply({
   // report, the hot casing, and the weapon's actual state deciding how many
   // rounds leave the barrel.
   if (/شلیک|تیر می‌زنم|fire|shoot/i.test(input)) {
+    // No catalogue: whatever the player is holding, and whatever state it is in.
     const weapon =
       state.inventory.find((item) => item.category === 'weapon' && input.includes(item.name.fa.slice(0, 4))) ??
-      state.inventory.find((item) => item.model === 'g3') ??
       state.inventory.find((item) => item.category === 'weapon')
-    const model = weapon?.model ? GEAR[weapon.model] : undefined
+    const name = weapon ? weapon.name[state.lang] : state.lang === 'fa' ? 'سلاح' : 'weapon'
     const band = wearBand(typeof weapon?.wear === 'number' ? weapon.wear : 0)
-    const jammed = Boolean(model?.hidesFault) && (band === 'failing' || band === 'broken')
+    const jammed = band === 'failing' || band === 'broken'
     const fa = jammed
-      ? `ژ۳ را به شانه می‌چسبانی و ماشه را می‌کشی. یک شلیک می‌آید — کوتاه، خشک، آن‌قدر بلند که گوشت زنگ بزند — و گلنگدن تا نیمه برمی‌گردد و همان‌جا می‌ماند. فشنگ بعدی در نمی‌آید. پوکهٔ داغ روی خاکستر می‌افتد و خشاب، به‌اندازهٔ نوزده شلیک، دیگر فقط وزن است.`
-      : `ژ۳ را به شانه می‌چسبانی، نفس را نگه می‌داری و ماشه را می‌کشی. پس‌زمینه‌اش شانه‌ات را عقب می‌اندازد و صدا از دیوارها برمی‌گردد؛ پوکه داغ روی خاکستر می‌افتد.`
+      ? `${name} را به شانه می‌چسبانی و ماشه را می‌کشی. یک شلیک می‌آید — کوتاه، خشک — و بعد گلنگدن تا نیمه برمی‌گردد و همان‌جا می‌ماند. فشنگ بعدی در نمی‌آید و آن‌چه در دست داری، بیشتر از یک بار، فقط وزن است.`
+      : `${name} را به شانه می‌چسبانی، نفس را نگه می‌داری و ماشه را می‌کشی. پس‌زمینه‌اش شانه‌ات را عقب می‌اندازد و صدا از دیوارها برمی‌گردد؛ پوکه داغ روی خاکستر می‌افتد.`
     const en = jammed
-      ? `You seat the G3 and pull. One shot — short, dry, loud enough to set your ears ringing — and the bolt comes halfway back and stops. The next round never feeds. The hot casing lands in the ash, and nineteen rounds of that magazine are now just weight.`
-      : `You seat the G3, hold your breath, and pull. The recoil shoves your shoulder back and the report comes off the walls; the hot casing lands in the ash.`
+      ? `You seat the ${name} and pull. One shot — short, dry — and then the part that should come back does not. The next round never feeds, and what you are holding is weight.`
+      : `You seat the ${name}, hold your breath, and pull. The recoil shoves your shoulder back and the report comes off the walls; the hot casing lands in the ash.`
     const consecutive = consequences(state, input, attempt)
     const echo = consecutive.ripples.find((ripple) => ripple.kind === 'sound')
     const witness = consecutive.ripples.find((ripple) => ripple.kind === 'witness')

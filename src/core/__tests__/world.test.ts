@@ -151,7 +151,7 @@ describe('the player is a disturbance, not the centre', () => {
     expect(cleanShot.odds).toBeGreaterThan(shot.odds)
     expect(cleanShot.modifiers.some((modifier) => modifier.label.fa.includes('تمیز'))).toBe(true)
 
-    // And the prose matches the mechanism: one round, bolt stuck.
+    // And the prose matches the mechanism: one shot, then it stops feeding.
     const { result } = await play(failing, 'شلیک می‌کنم.')
     expect(result.reply.narration).toContain('گلنگدن')
     expect(result.reply.narration).toContain('فشنگ بعدی در نمی‌آید')

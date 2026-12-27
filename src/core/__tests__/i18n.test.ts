@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { dicts, dir, num, t } from '../i18n.ts'
+import { freshState } from '../content.ts'
 import { seedState } from '../../test/fixture.ts'
 
 describe('dictionaries', () => {
@@ -47,12 +48,14 @@ describe('seed content', () => {
     }
   })
 
-  it('opens with an empty page: the first paragraph is the narrator’s', () => {
-    const state = seedState('fa', 1)
+  it('opens with an empty page and an empty world: the first paragraph is the narrator’s', () => {
+    const state = freshState('fa', 1)
     expect(state.log).toHaveLength(0)
-    // Everything the opening needs to be written from is already in the seed.
-    expect(state.scene.place.fa.length).toBeGreaterThan(2)
-    expect(state.scene.time).toMatch(/^\d{2}:\d{2}$/)
-    expect(state.opening).toBe('terminal')
+    // No place, no hour, no cast, no bag: the narrator invents them and records
+    // them in the first delta.
+    expect(state.scene.place.fa).toBe('')
+    expect(state.scene.time).toBe('')
+    expect(state.characters).toHaveLength(0)
+    expect(state.inventory).toHaveLength(0)
   })
 })

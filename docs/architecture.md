@@ -70,16 +70,19 @@ Two rules about that shelf, both learned the hard way:
   scripted stand-in narrator, so they are ignored rather than migrated. Content is stored as `{fa, en}` pairs, so the language switch never
 rewrites state — and a test asserts every seed string has both sides.
 
-## Generated worlds, fixed structure
+## An empty world, written by the narrator
 
-`worldgen.ts` is the only place a session's world is built. Fixed: a city under
-pressure has a water source somebody controls, a ration book somebody keeps, a
-companion who is hiding something, transport that keeps trying to start. Drawn per
-seed: every name (`NAME_POOL`), every place, the four things in the bag, the three
-events, the ledger, and the opening brief's slots. Two seeds do not meet the same
-people.
+There is no world-building module, and that is the design. `content.ts` returns an
+empty state; `openings.ts`, `worldgen.ts`, `NAME_POOL`, the gear catalogue and the
+event table are gone. The form is the only authored thing in a session, and the first
+paragraph — plus the delta that records the place, the hour, the weather, the cast,
+the objects and the first event — is the model's.
 
-The authored demo world (one companion, one foreman, one ration clerk, a G3 in the
+The engine's job is to keep that invention honest: `applyDelta` records it, `names.ts`
+refuses a duplicate person or place, `kit.ts` tracks wear without a spec sheet,
+`chronicle.ts` compacts long sessions without losing the beginning.
+
+The authored demo world (one companion, one foreman, one ration clerk, a rifle in the
 bag) lives in `src/test/fixture.ts` and is imported only by tests. It is a fixture:
 fixed ids and fixed prose are what a test wants and what a game must not have.
 
